@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#28483f">
+<title>FEMH Pixel World｜核醫科數位園區 v1.5</title>
+<style>
+:root{--ink:#263f38;--muted:#5f756b;--cream:#f4efe3;--panel:#fffdf7;--green:#dce8d8;--line:#cbd9cc;--shadow:0 12px 32px #203c3226}
+*{box-sizing:border-box}body{margin:0;background:#e9eee5;color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(16px,4vw,42px);background:#263f38;color:#fffaf0;border-bottom:4px solid #c5a879}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;background:#d8e8c8;border:3px solid #f6f1d9;border-radius:10px;font-size:23px;box-shadow:inset 0 -4px #9dbb91}.brand h1{font-size:clamp(18px,2.5vw,25px);letter-spacing:1px;margin:0}.brand p{font-size:12px;letter-spacing:2px;color:#c4d7c6;margin:4px 0 0}.top-actions{display:flex;align-items:center;gap:10px}.clock{font:700 17px monospace;color:#d8efbd;white-space:nowrap}.ui-btn{border:1px solid #799487;background:#35594d;color:#f8f5e9;padding:9px 12px;border-radius:9px;cursor:pointer;font:inherit;font-size:14px}.ui-btn:hover{background:#477260}.wrap{max-width:1260px;margin:auto;padding:22px clamp(12px,3vw,30px) 38px}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 2px 14px}.intro h2{font-size:20px;margin:0 0 5px}.intro p{font-size:14px;color:#5f756b;margin:0}.weather{font-size:13px;color:#526b5e;background:#e0ead8;border:1px solid #cbdcc5;border-radius:99px;padding:7px 12px;white-space:nowrap}
+.scene-frame{position:relative;border:7px solid #567b63;border-radius:16px;background:#9dc68f;box-shadow:var(--shadow);overflow:hidden}.scene-frame:after{content:"";pointer-events:none;position:absolute;inset:0;border:3px solid #e7e5c8;border-radius:9px}.scene-head{position:absolute;z-index:2;top:14px;left:16px;padding:7px 11px;border-radius:8px;background:#29483edb;color:#f8f5e8;font-size:12px;letter-spacing:1px;pointer-events:none}.scene-hint{position:absolute;z-index:2;right:15px;bottom:13px;padding:7px 10px;border-radius:8px;background:#29483edb;color:#fff8e8;font-size:11px;pointer-events:none}
+canvas{display:block;width:100%;height:auto;image-rendering:auto;cursor:default}canvas.pointer{cursor:pointer}
+.below{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 17px;box-shadow:0 4px 14px #28483f0b}.panel h3{font-size:14px;margin:0 0 10px}.panel p{font-size:14px;color:#5f756b;line-height:1.8;margin:0}.search-row{display:flex;gap:8px}.search-row input{width:100%;min-width:0;border:1px solid #cbd9c8;background:#fff;border-radius:8px;padding:10px 12px;font:inherit;font-size:13px;outline-color:#7ea88a}.quick-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.quick-list button{border:1px solid #d5e2d0;background:#edf4e9;color:#365b47;border-radius:7px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}.quick-list button:hover{background:#dcebd8}.statusline{display:flex;align-items:center;gap:7px;font-size:12px;color:#71877b;margin-top:10px}.dot{width:8px;height:8px;border-radius:50%;background:#75ad79;box-shadow:0 0 0 3px #75ad7922}.footer{text-align:center;color:#8b9b8b;font-size:12px;padding:22px 10px 0}
+.toast{position:fixed;z-index:10;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#29483f;color:#fff8e8;padding:11px 16px;border-radius:9px;box-shadow:var(--shadow);font-size:13px;transition:.22s}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.topbar{align-items:flex-start}.brand p{letter-spacing:1px}.clock{font-size:14px}.top-actions{flex-direction:column;align-items:flex-end}.ui-btn{padding:7px 9px;font-size:11px}.intro{align-items:flex-start;flex-direction:column}.below{grid-template-columns:1fr}.scene-frame{border-width:4px}.scene-head{top:8px;left:8px;font-size:10px}.scene-hint{right:8px;bottom:8px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">☘</div><div><h1>FEMH PIXEL WORLD</h1><p>NUCLEAR MEDICINE DIGITAL CAMPUS</p></div></div>
+  <div class="top-actions"><div class="clock" id="clock">--:--:--</div><button class="ui-btn" id="dayBtn" type="button">☾ 夜間模式</button><button class="ui-btn" id="motionBtn" type="button">Ⅱ 暫停動畫</button></div>
+</header>
+<main class="wrap">
+  <div class="intro"><div><h2>🌿 核醫科數位園區</h2><p>兩橫兩直道路構成九宮格，中央為公園，其餘八區配置功能建築。</p></div><div class="weather" id="weather">☀ 晴朗・園區開放中</div></div>
+  <section class="scene-frame" aria-label="可互動的核醫科像素園區地圖">
+    <div class="scene-head">FEMH · NUCLEAR MEDICINE CAMPUS</div>
+    <canvas id="world" width="1440" height="900" aria-label="核醫科園區地圖，點擊建築物開啟系統"></canvas>
+    <div class="scene-hint">⌖ 移到建築物查看資訊・點擊進入</div>
+  </section>
+  <section class="below">
+    <div class="panel"><h3>🔎 快速尋找工作系統</h3><div class="search-row"><input id="search" type="search" placeholder="輸入功能名稱，例如：廢棄物、班表、FDG" aria-label="搜尋功能入口"><button class="ui-btn" id="searchBtn" type="button">搜尋</button></div><div class="quick-list" id="quickList"></div><div class="statusline"><span class="dot"></span> 園區場景已載入・功能入口可使用</div></div>
+    <div class="panel"><h3>📌 使用小提醒</h3><p>電腦版可將滑鼠移到建築物上查看功能名稱，再點擊進入。手機或平板可使用下方快速搜尋。所有系統會在新分頁開啟，方便保留入口網站。</p><p style="margin-top:8px">本首頁僅負責導覽，不儲存病人資料或院內作業紀錄。</p></div>
+  </section>
+  <div class="footer">FEMH Nuclear Medicine · Pixel Campus · 森林系像素園區 v1.5</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// 原始七個功能網址：保留自使用者提供的 index.html
+const portals = [
+ {name:"教學回饋撰寫",desc:"AI 臨床教學回饋與評估工具",icon:"📝",x:72,y:70,w:150,h:105,url:"https://femh14020.github.io/nm-feedback/",roof:"#b77c63",wall:"#f1dfbd"},
+ {name:"地震安全回報",desc:"地震後設備與環境安全檢查回報系統",icon:"🚨",x:402,y:70,w:160,h:112,url:"https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/7733fb14-12bb-4548-9643-d018756630e6?tenantId=f611cf53-b686-4814-b035-58908d4900be&hint=ea4d718f-7cc7-47f6-9c4a-73250ad2c0b3&sourcetime=1796880452507&source=portal",roof:"#7899a0",wall:"#e4e8d8"},
+ {name:"放射性廢棄物處置",desc:"放射性廢棄物分類與處置管理系統",icon:"☢",x:728,y:70,w:155,h:108,url:"https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/5936d073-1188-4185-977e-63f0e3b4e12e?tenantId=f611cf53-b686-4814-b035-58908d4900be&hint=f7b1ecd1-d725-45b2-9aca-607fe84917fa&sourcetime=1796879129837&source=portal",roof:"#9b8b68",wall:"#eee5ca"},
+ {name:"碘131病房輻射偵測紀錄",desc:"碘131病房輻射偵測與紀錄表單",icon:"☢",x:72,y:267,w:160,h:108,url:"https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BC8732BEF-E9BC-4FDB-B7AD-CE0390EAE49A%7D&file=%E4%BA%9E%E6%9D%B1%E7%B4%80%E5%BF%B5%E9%86%AB%E9%99%A2%20%E6%A0%B8%E5%AD%90%E9%86%AB%E5%AD%B8%E7%A7%91%20%E7%A2%98131%E7%97%85%E6%88%BF%E8%BC%BB%E5%B0%84%E5%81%B5%E6%B8%AC%E7%B4%80%E9%8C%84.xlsx&action=default&mobileredirect=true",roof:"#789c9b",wall:"#e4e9d9"},
+ {name:"FDG藥物到貨確認",desc:"FDG 藥物到貨與確認紀錄",icon:"💉",x:728,y:267,w:160,h:108,url:"https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B1EA4B8CA-9EA5-479A-8B1F-308FA2CB8D58%7D&file=2025FDG%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&action=default&mobileredirect=true",roof:"#b99a61",wall:"#f0e4c8"},
+ {name:"每日病人排程",desc:"核醫每日病人檢查與排程查詢",icon:"📅",x:72,y:462,w:155,h:108,url:"https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA",roof:"#7d8da8",wall:"#e5e5dc"},
+ {name:"放射師班表",desc:"放射師每日排班與班表查詢",icon:"📋",x:402,y:462,w:160,h:108,url:"https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&action=default&mobileredirect=true&wdwpf=doclib-t",roof:"#8b9a83",wall:"#e9e5d3"},
+ {name:"estoHome",desc:"質感家具與居家生活品牌",icon:"⌂",x:728,y:455,w:180,h:100,url:"https://estohome.com.tw/?srsltid=AY6E963cC5suuuTDOelXVWtGidz17hTaiZuGD7Yo1cTOk9LyRDaKxUto",type:"estate",roof:"#6c6257",wall:"#e8ddc9"}
+];
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const W=960,H=600;ctx.scale(1.5,1.5);let tick=0,night=false,moving=true,hover=-1,toastTimer;
+const rand=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function text(t,x,y,size=13,color='#345447',align='center'){ctx.fillStyle=color;ctx.font=`bold ${size*1.12}px "Microsoft JhengHei",sans-serif`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+function path(points,color){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function drawBase(){
+ rect(0,0,W,H,night?'#465e59':'#b4c99e');
+ // pixel grass pattern
+ for(let i=0;i<380;i++){let x=rand(i+2)*W,y=rand(i+900)*H;rect(x,y,3,3,night?'#526d62':(i%3?'#a8c49a':'#c4d5a8'))}
+ // perimeter hedges
+ for(let x=18;x<944;x+=28){rect(x,18,19,9,'#527b5b');rect(x,573,19,9,'#527b5b')}
+ for(let y=30;y<570;y+=28){rect(18,y,9,18,'#527b5b');rect(933,y,9,18,'#527b5b')}
+ // 兩條橫向＋兩條縱向道路，將園區切分為九個清楚區塊
+ rect(0,205,W,50,'#cdbd9c');rect(0,211,W,3,'#f1e7d0');rect(0,246,W,3,'#f1e7d0');
+ rect(0,405,W,50,'#cdbd9c');rect(0,411,W,3,'#f1e7d0');rect(0,446,W,3,'#f1e7d0');
+ rect(300,0,54,H,'#cdbd9c');rect(306,0,3,H,'#f1e7d0');rect(345,0,3,H,'#f1e7d0');
+ rect(630,0,54,H,'#cdbd9c');rect(636,0,3,H,'#f1e7d0');rect(675,0,3,H,'#f1e7d0');
+ // 道路中央的短虛線
+ for(let x=12;x<950;x+=48){rect(x,229,22,3,'#f5edcf');rect(x,429,22,3,'#f5edcf')}
+ for(let y=8;y<590;y+=45){rect(325,y,3,20,'#f5edcf');rect(655,y,3,20,'#f5edcf')}
+ // 中央九宮格核心：獨立公園，草地、環形步道、噴泉、花圃與座椅
+ rect(354,255,276,150,'#8fb77f');rect(360,261,264,138,'#a9c991');
+ rect(374,272,236,116,'#b9d3a0');
+ // 淺色步道環繞噴泉
+ rect(382,278,220,8,'#d9cba7');rect(382,374,220,8,'#d9cba7');
+ rect(382,286,8,88,'#d9cba7');rect(594,286,8,88,'#d9cba7');
+ // 噴泉石座與水池
+ rect(452,296,56,56,'#829d83');rect(458,302,44,44,'#78b9bd');rect(466,310,28,28,'#a9dcd4');
+ rect(478,289,5,13,'#d8eee0');rect(474,286,13,4,'#e6f2d8');
+ if(moving&&tick%36<18){rect(477,281,7,7,'#d9f0df');rect(469,291,4,5,'#d9f0df');rect(489,291,4,5,'#d9f0df')}
+ // 公園草地細節、花叢與長椅
+ for(let i=0;i<12;i++){let gx=398+(i%4)*42,gy=294+Math.floor(i/4)*27;rect(gx,gy,3,3,'#7ca86d');rect(gx+8,gy+8,3,3,'#c4d99c')}
+ [[400,286],[566,286],[400,365],[566,365]].forEach(([bx,by],i)=>{rect(bx,by,24,5,'#956f4e');rect(bx+3,by+5,3,5,'#795b43');rect(bx+18,by+5,3,5,'#795b43')});
+ for(let i=0;i<8;i++){let fx=410+(i%4)*38,fy=359+Math.floor(i/4)*12;rect(fx,fy,8,5,'#6f9e64');rect(fx+3,fy+1,3,3,['#e9a9a0','#f1d58a','#d8b4d9'][i%3])}
+
+}
+function drawCloud(x,y){rect(x,y,54,12,night?'#9eb7b0':'#edf3df');rect(x+10,y-9,27,12,night?'#9eb7b0':'#edf3df');rect(x+34,y-5,20,9,night?'#9eb7b0':'#edf3df')}
+function drawTree(x,y,s=1){let sway=moving?Math.sin(tick*.035+x)*2:0;ctx.save();ctx.translate(x,y);ctx.scale(s,s);rect(-5,12,12,22,'#795b40');rect(-17,-2,34,22,'#39764d');rect(-12,-13,25,20,'#4e9259');rect(-5,-19,15,14,'#69a66b');rect(-13,1,9,8,'#78b979');rect(7,-5,10,9,'#80bb78');rect(-1,-9,5,5,'#a5cf8b');ctx.restore();}
+function drawLamp(x,y){rect(x,y,5,25,'#6f6246');rect(x-5,y-7,15,8,'#647a5b');rect(x-2,y-5,9,4,night?'#ffe69b':'#fff2bd');if(night){ctx.globalAlpha=.12;rect(x-10,y-12,25,25,'#fff0a8');ctx.globalAlpha=1}}
+function drawBuilding(b,i){let {x,y,w,h}=b,selected=hover===i;ctx.save();
+ if(b.type==='estate'){
+   // estoHome 精品家具宅邸：大理石色牆面、深色斜屋頂、對稱落地窗與門廊
+   rect(x-14,y+h-1,w+28,15,'#78936f');rect(x-8,y+h+5,w+16,4,'#607b60');
+   rect(x+8,y+35,w-16,h-35,'#c9bba5');rect(x+3,y+27,w-6,h-29,b.wall);
+   rect(x-8,y+14,w+16,24,'#51483f');rect(x-2,y+7,w+4,10,'#776b5d');
+   rect(x+8,y+18,w-16,5,'#a99a83');rect(x+14,y+24,w-28,4,'#e7dcc8');
+   // 屋頂中央山牆與金色飾線
+   path([[x+48,y+28],[x+w/2,y-5],[x+w-48,y+28]],'#62574b');
+   path([[x+63,y+26],[x+w/2,y+4],[x+w-63,y+26]],'#9d8a70');
+   rect(x+31,y+31,w-62,3,'#c8ad7b');
+   // 對稱的大面積玻璃窗
+   [x+20,x+w-52].forEach(wx=>{rect(wx,y+48,32,39,'#587d7d');rect(wx+4,y+52,24,31,'#a9c7bd');rect(wx+14,y+48,3,39,'#f0e4cf');rect(wx,y+65,32,3,'#f0e4cf');rect(wx+5,y+54,7,8,'#dce8dc')});
+   // 中央入口、門廊柱與階梯
+   rect(x+w/2-17,y+54,34,54,'#6a5545');rect(x+w/2-12,y+59,24,49,'#9d8265');rect(x+w/2-2,y+61,3,47,'#e7d8bd');
+   rect(x+w/2-29,y+49,58,5,'#d9c7a6');rect(x+w/2-25,y+50,5,49,'#f0e6d4');rect(x+w/2+20,y+50,5,49,'#f0e6d4');
+   rect(x+w/2-23,y+107,46,5,'#d9c7a6');rect(x+w/2-31,y+112,62,4,'#b9a88d');
+   // 門前景觀花台與暖色燈
+   rect(x+4,y+91,18,8,'#718b64');rect(x+w-22,y+91,18,8,'#718b64');
+   rect(x+11,y+83,4,7,'#e8c77f');rect(x+w-15,y+83,4,7,'#e8c77f');
+   rect(x+w/2-58,y-16,116,20,'#f1e6d2');rect(x+w/2-55,y-13,110,15,'#3d5147');
+   text('estoHome',x+w/2,y-2,12,'#f3dfb7');
+   if(selected){rect(x-12,y-20,w+24,3,'#ffe5a0');rect(x-12,y-20,3,h+35,'#ffe5a0');rect(x+w+9,y-20,3,h+35,'#ffe5a0');rect(x-12,y+h+12,w+24,3,'#ffe5a0')}
+   ctx.restore();return;
+ }
+ // shadow and yard tile
+ rect(x-9,y+h-1,w+18,13,'#7da477');rect(x-5,y+h+3,w+10,4,'#668b69');
+ // side walls
+ rect(x+8,y+23,w-5,h-20,'#b8b49a');rect(x+3,y+18,w-5,h-20,b.wall);
+ // roof shape with pixel eaves
+ rect(x-5,y+8,w+10,23,b.roof);rect(x,y+2,w,9,b.roof);rect(x+7,y+5,w-14,5,'#ffffff22');
+ rect(x+12,y+13,w-24,5,'#ffffff33');
+ // roof edge highlights
+ rect(x-5,y+28,w+10,5,'#786b55');rect(x+2,y+31,w-4,3,'#f1e8cf');
+ // windows
+ for(let wx=x+17;wx<x+w-12;wx+=34){rect(wx,y+43,18,20,'#6e9ca0');rect(wx+7,y+43,3,20,'#d8e9d9');rect(wx,y+52,18,3,'#d8e9d9');rect(wx+2,y+45,4,5,night?'#ffe5a0':'#b9d9d0')}
+ // entrance
+ rect(x+w/2-11,y+h-29,23,29,'#765e49');rect(x+w/2-7,y+h-25,15,25,'#9ab6a0');rect(x+w/2+4,y+h-14,2,2,'#f5d78d');
+ // sign plate
+ rect(x+w/2-48,y-10,96,18,'#f4eed9');rect(x+w/2-46,y-8,92,14,'#355e4c');
+ text(b.name,x+w/2,y+2,10,'#fff8df');
+ // little icon badge
+ rect(x+w/2-10,y+65,20,18,'#fff8e5');text(b.icon,x+w/2,y+79,12,'#315344');
+ if(selected){rect(x-8,y-15,w+16,3,'#fff1a4');rect(x-8,y-15,3,h+28,'#fff1a4');rect(x+w+5,y-15,3,h+28,'#fff1a4');rect(x-8,y+h+10,w+16,3,'#fff1a4')}
+ ctx.restore();}
+// 角色繪製：放射師穿白袍，學生穿深藍色制服
+function drawWalker(p){
+ let bob=moving?Math.sin(tick*.22+p.phase)*1.6:0, x=p.x, y=p.y+bob;
+ let step=moving&&Math.floor(tick/8+p.phase)%2?2:0;
+ rect(x+2,y+20,16,4,'#405d4b');
+ // 男女角色以髮型、輪廓及配件區分，不只依靠顏色
+ if(p.gender==='female'){
+   // 女性：較長髮型、兩側髮束與較柔和的臉部輪廓
+   rect(x+4,y-1,13,8,p.hair);rect(x+2,y+3,4,12,p.hair);rect(x+15,y+3,4,12,p.hair);
+   rect(x+6,y+3,10,9,'#edc49e');
+ }else{
+   // 男性：短髮與較方正的頭部輪廓
+   rect(x+4,y,13,6,p.hair);rect(x+5,y+4,11,8,'#d9a77e');
+ }
+ rect(x+8,y+7,2,2,'#493d35');rect(x+13,y+7,2,2,'#493d35');
+ if(p.role==='staff'){
+   // 白袍放射師：領口、口袋、識別證清楚呈現
+   rect(x+3,y+12,15,13,'#fffdf4');rect(x+8,y+12,5,12,p.shirt||'#7899a0');
+   rect(x+3,y+14,3,8,'#fffdf4');rect(x+16,y+14,3,8,'#fffdf4');
+   rect(x+4,y+19,4,3,'#d8e2d6');rect(x+14,y+15,3,5,'#d6b66f');
+   if(p.gender==='female') rect(x+7,y+11,7,2,'#e8c5b7');
+ }else{
+   // 學生制服：白襯衫、深藍領結與制服裙／長褲
+   rect(x+3,y+12,15,13,'#f0f2ef');rect(x+8,y+12,5,5,'#526d91');
+   if(p.gender==='female'){
+     rect(x+3,y+20,15,5,'#526d91');rect(x+4,y+24,6,3,'#40566f');rect(x+12,y+24,6,3,'#40566f');
+   }else{
+     rect(x+3,y+20,15,5,'#526d91');
+   }
+   rect(x+8,y+12,5,3,'#9e5360');
+ }
+ rect(x+1,y+14,3,8,'#edc49e');rect(x+17,y+14,3,8,'#edc49e');
+ rect(x+5-step,y+25,5,7,'#354b43');rect(x+13+step,y+25,5,7,'#354b43');
+}
+// 對話泡泡：每位放射師有自己的台詞；第一位輪流播放兩句
+function drawSpeech(p){
+ if(p.role!=='staff') return;
+ let cycle=(tick+p.speechOffset)%p.speechCycle;
+ if(cycle>p.speechDuration) return;
+ let message=p.lines[Math.floor((tick+p.speechOffset)/p.lineEvery)%p.lines.length];
+ ctx.save();ctx.font='bold 14px "Microsoft JhengHei",sans-serif';
+ let width=Math.min(190,Math.max(118,ctx.measureText(message).width+22));
+ let bx=Math.max(4,Math.min(W-width-4,p.x+9-width/2));
+ let by=Math.max(30,p.y-35);
+ rect(bx+2,by+2,width,23,'#365344');rect(bx,by,width,27,'#fffdf2');
+ rect(bx,by,width,2,'#668b68');rect(bx,by+25,width,2,'#668b68');
+ path([[p.x+7,by+27],[p.x+13,by+27],[p.x+10,by+32]],'#fffdf2');
+ text(message,bx+width/2,by+19,12,'#345447');ctx.restore();
+}
+const walkers=[
+ // 放射師 3 男 2 女；人物起點分散，分布於不同步道
+ {x:55,y:214,dx:.34,phase:0,role:'staff',gender:'male',hair:'#58473a',shirt:'#7396a0',lines:['中午要吃什麼？','飲料要茶詠春嗎？'],lineEvery:150,speechCycle:300,speechDuration:245,speechOffset:0},
+ {x:245,y:218,dx:.27,phase:3,role:'staff',gender:'female',hair:'#49382f',shirt:'#7899a0',lines:['抱歉改8半'],lineEvery:9999,speechCycle:390,speechDuration:220,speechOffset:40},
+ {x:440,y:214,dx:.31,phase:7,role:'staff',gender:'male',hair:'#624b3e',shirt:'#7899a0',lines:['台北順起來'],lineEvery:9999,speechCycle:420,speechDuration:220,speechOffset:120},
+ {x:665,y:418,dx:-.29,phase:2,role:'staff',gender:'female',hair:'#493b32',shirt:'#7899a0',lines:['我跟你說齁，這個床包齁'],lineEvery:9999,speechCycle:450,speechDuration:230,speechOffset:180},
+ {x:865,y:414,dx:-.33,phase:5,role:'staff',gender:'male',hair:'#51443a',shirt:'#7899a0',lines:['這是長期投資不是套牢'],lineEvery:9999,speechCycle:480,speechDuration:230,speechOffset:240},
+ // 學生 1 男 2 女；在道路上分散走動，不進入建築區
+ {x:135,y:418,dx:.24,phase:8,role:'student',gender:'female',hair:'#302f35'},
+ {x:510,y:218,dx:.26,phase:4,role:'student',gender:'male',hair:'#493b32'},
+ {x:790,y:218,dx:-.23,phase:9,role:'student',gender:'female',hair:'#302f35'}
+];
+function drawWorld(){ctx.clearRect(0,0,W,H);drawBase();
+ // clouds drift in the far background
+ drawCloud((tick*.22)%1100-80,45);drawCloud((tick*.14+420)%1100-80,90);
+ // trees, shrubs and flowers around paths
+ [[35,35,1],[260,42,.85],[370,35,.85],[600,38,.9],[700,38,.85],[920,35,1],[35,175,.9],[260,175,.85],[370,175,.85],[600,175,.85],[700,175,.85],[920,175,.9],[35,485,.95],[260,485,.85],[370,485,.85],[600,485,.85],[700,485,.85],[920,485,.95],[35,555,.9],[260,555,.8],[370,555,.8],[600,555,.8],[700,555,.8],[920,555,.9]].forEach(a=>drawTree(...a));
+ for(let i=0;i<24;i++){let x=25+(i*71)%910,y=30+(i*43)%535;rect(x,y,4,4,['#f3d78a','#e9a6a0','#e8e5bd'][i%3]);}
+ drawLamp(288,220);drawLamp(688,420);drawLamp(615,220);drawLamp(288,420);
+ portals.forEach(drawBuilding);
+ // people move only in the open road / plaza lanes
+ walkers.forEach((p)=>{
+   if(moving){p.x+=p.dx;let left=p.role==='staff'?28:65,right=p.role==='staff'?W-28:W-65;if(p.x>right){p.x=right;p.dx=-Math.abs(p.dx)}if(p.x<left){p.x=left;p.dx=Math.abs(p.dx)}}
+   drawWalker(p);
+ });
+ // 對話泡泡最後繪製，避免被建築或人物遮住
+ walkers.forEach(p=>drawSpeech(p));
+ // subtle day/night overlay
+ if(night){rect(0,0,W,H,'#142b4b66');for(let i=0;i<24;i++){let sx=rand(i+77)*W,sy=rand(i+177)*210;rect(sx,sy,2,2,'#f7edb4')}}
+ // title ribbon and hover tooltip
+ if(hover>=0){let b=portals[hover],tx=Math.min(Math.max(b.x+b.w/2,120),840),ty=Math.max(35,b.y-35);rect(tx-112,ty-20,224,28,'#29483fee');text(b.name,tx,ty-1,13,'#fff8e8');}
+}
+function loop(){if(moving)tick++;drawWorld();requestAnimationFrame(loop)}
+function hitTest(px,py){for(let i=portals.length-1;i>=0;i--){let b=portals[i];if(px>=b.x-7&&px<=b.x+b.w+7&&py>=b.y-15&&py<=b.y+b.h+12)return i}return -1}
+function canvasPoint(e){let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+canvas.addEventListener('pointermove',e=>{let p=canvasPoint(e);hover=hitTest(p.x,p.y);canvas.classList.toggle('pointer',hover>=0)});
+canvas.addEventListener('pointerleave',()=>{hover=-1;canvas.classList.remove('pointer')});
+canvas.addEventListener('click',e=>{let p=canvasPoint(e),i=hitTest(p.x,p.y);if(i>=0)openPortal(i)});
+function openPortal(i){const b=portals[i];window.open(b.url,'_blank','noopener,noreferrer');showToast('正在開啟：'+b.name)}
+function showToast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800)}
+function renderQuick(items=portals){let box=document.getElementById('quickList');box.innerHTML='';items.forEach((b)=>{let btn=document.createElement('button');btn.type='button';btn.textContent=b.icon+' '+b.name;btn.addEventListener('click',()=>openPortal(portals.indexOf(b)));box.appendChild(btn)})}
+function doSearch(){let q=document.getElementById('search').value.trim().toLowerCase();let found=portals.filter(b=>(b.name+' '+b.desc).toLowerCase().includes(q));renderQuick(found);showToast(q?(found.length?'找到 '+found.length+' 個功能':'沒有找到符合的功能'):'顯示全部功能')}
+document.getElementById('searchBtn').addEventListener('click',doSearch);document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+document.getElementById('dayBtn').addEventListener('click',()=>{night=!night;document.getElementById('dayBtn').textContent=night?'☀ 白天模式':'☾ 夜間模式';document.getElementById('weather').textContent=night?'☾ 夜色降臨・園區燈光已亮起':'☀ 晴朗・園區開放中'});
+document.getElementById('motionBtn').addEventListener('click',()=>{moving=!moving;document.getElementById('motionBtn').textContent=moving?'Ⅱ 暫停動畫':'▶ 恢復動畫'});
+function updateClock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour12:false})}setInterval(updateClock,1000);updateClock();renderQuick();loop();
+</script>
+</body>
+</html>
