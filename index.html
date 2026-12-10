@@ -1,5 +1,45 @@
+對，你現在這階段：
+
+「本機改 HTML → 測試 → 再上傳 GitHub」
+
+會比直接在 GitHub 網頁改快很多。
+
+這也是大部分人真正的做法。
+
+GitHub 網頁編輯：
+適合小改字。
+
+但你現在已經開始：
+- 調版型
+- 響應式設計
+- 增加卡片
+
+本機改會舒服很多。
+
+你現在之後的流程可以固定成：
+
+1. 電腦改 index.html
+2. 雙擊預覽
+3. 滿意後
+4. 上傳覆蓋 GitHub
+
+這才是正確 workflow。
+
+＝＝＝＝＝＝
+
+下面是你「已修正版完整 HTML」：
+
+- 新增放射師班表
+- 手機改成兩欄
+- 卡片縮小
+- 手機更舒服
+
+你直接全部覆蓋即可。
+
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,24 +90,24 @@ body{
 </header>
 
 <!-- Main -->
-<main class="max-w-6xl mx-auto px-6 py-10">
+<main class="max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-10">
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
 
         <!-- 教學回饋 -->
         <a href="https://femh14020.github.io/nm-feedback/"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 📝
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 教學回饋撰寫
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 AI 臨床教學回饋與評估工具
             </p>
 
@@ -76,17 +116,17 @@ body{
         <!-- 地震安全回報 -->
         <a href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/7733fb14-12bb-4548-9643-d018756630e6?tenantId=f611cf53-b686-4814-b035-58908d4900be&hint=ea4d718f-7cc7-47f6-9c4a-73250ad2c0b3&sourcetime=1796880452507&source=portal"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 🚨
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 地震安全回報
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 地震後設備與環境安全檢查回報系統
             </p>
 
@@ -95,17 +135,17 @@ body{
         <!-- 放射性廢棄物 -->
         <a href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/5936d073-1188-4185-977e-63f0e3b4e12e?tenantId=f611cf53-b686-4814-b035-58908d4900be&hint=f7b1ecd1-d725-45b2-9aca-607fe84917fa&sourcetime=1796879129837&source=portal"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 ☢️
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 放射性廢棄物處置
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 放射性廢棄物分類與處置管理系統
             </p>
 
@@ -114,17 +154,17 @@ body{
         <!-- 碘131病房輻射偵測紀錄 -->
         <a href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BC8732BEF-E9BC-4FDB-B7AD-CE0390EAE49A%7D&file=%E4%BA%9E%E6%9D%B1%E7%B4%80%E5%BF%B5%E9%86%AB%E9%99%A2%20%E6%A0%B8%E5%AD%90%E9%86%AB%E5%AD%B8%E7%A7%91%20%E7%A2%98131%E7%97%85%E6%88%BF%E8%BC%BB%E5%B0%84%E5%81%B5%E6%B8%AC%E7%B4%80%E9%8C%84.xlsx&action=default&mobileredirect=true"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 ☢️
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 碘131病房輻射偵測紀錄
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 碘131病房輻射偵測與紀錄表單
             </p>
 
@@ -133,17 +173,17 @@ body{
         <!-- FDG藥物到貨確認 -->
         <a href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B1EA4B8CA-9EA5-479A-8B1F-308FA2CB8D58%7D&file=2025FDG%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&action=default&mobileredirect=true"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 💉
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 FDG藥物到貨確認
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 FDG 藥物到貨與確認紀錄
             </p>
 
@@ -152,18 +192,37 @@ body{
         <!-- 每日病人排程 -->
         <a href="https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA"
            target="_blank"
-           class="portal-card bg-white rounded-3xl p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
 
-            <div class="text-5xl mb-6">
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
                 📅
             </div>
 
-            <h2 class="text-2xl font-bold text-slate-800 mb-3">
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
                 每日病人排程
             </h2>
 
-            <p class="text-slate-500 leading-relaxed">
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
                 核醫每日病人檢查與排程查詢
+            </p>
+
+        </a>
+
+        <!-- 放射師班表 -->
+        <a href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&action=default&mobileredirect=true&wdwpf=doclib-t"
+           target="_blank"
+           class="portal-card bg-white rounded-3xl p-6 md:p-8 shadow-sm hover:shadow-xl border border-slate-100 block">
+
+            <div class="text-4xl md:text-5xl mb-4 md:mb-6">
+                📋
+            </div>
+
+            <h2 class="text-lg md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">
+                放射師班表
+            </h2>
+
+            <p class="text-sm md:text-base text-slate-500 leading-relaxed">
+                放射師每日排班與班表查詢
             </p>
 
         </a>
@@ -174,3 +233,4 @@ body{
 
 </body>
 </html>
+```
