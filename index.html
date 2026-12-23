@@ -1,9 +1,4 @@
 <!doctype html>
-<!-- GitHub Pages 版：素材以 base64 文字檔放在 assets-b64/，由 loader 解碼播放
-     （Muse GitHub 連接器只能推文字檔、二進位會被擋）。首頁不卡優先：
-     封面圖與右上角身分按鈕先呈現、可先點進內頁，影片首屏後才背景載入、
-     分段解碼不卡畫面；內頁圖與字體進內頁才載。影片畫質不變，
-     之後若把真實 assets/ 資料夾拖上 GitHub，只要拿掉 loader 並還原素材路徑即可。 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -11,63 +6,9 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>亞東紀念醫院 核子醫學科</title>
-<!-- 字體與內頁圖延到進內頁才載入，不搶入口資源；入口先以系統字呈現 -->
-<script>
-/* 素材 loader（GitHub Pages 版）：assets-b64/*.txt 為 base64 文字，
-   圖片轉 data URI、影片轉 Blob URL。首屏只先抓封面圖，
-   影片等首屏呈現後由主程式背景載入，不阻塞封面與右上角按鈕。 */
-(function(){
-  var PARTS = {"assets/queue-ambient.mp4": 6, "assets/queue-enter.mp4": 5};
-  var VERSIONED = {"assets/queue-ambient-lite.mp4": 1, "assets/queue-poster-mobile.webp": 1};
-  var textPromises = {}, urlCache = {};
-  function fetchText(path){
-    if(textPromises[path]) return textPromises[path];
-    var base = "assets-b64/" + path.replace("assets/", "") + ".txt";
-    var urls = PARTS[path]
-      ? Array.apply(null, {length: PARTS[path]}).map(function(_, i){ return base + "." + i; })
-      : [base + (VERSIONED[path] ? "?v=20261223c" : "")];
-    textPromises[path] = Promise.all(urls.map(function(u){
-        return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
-      })).then(function(parts){ return parts.join(""); });
-    textPromises[path].catch(function(){});
-    return textPromises[path];
-  }
-  /* 影片分段解碼、段間讓出主執行緒，解碼期間畫面與點按不卡 */
-  function decodeMp4(t, cb){
-    var CHUNK = 262144; /* base64 字元數，須為 4 的倍數 */
-    var bytes = new Uint8Array(Math.floor(t.length * 3 / 4));
-    var pos = 0, out = 0;
-    function step(){
-      var end = Math.min(t.length, pos + CHUNK);
-      var bin = atob(t.slice(pos, end));
-      for(var i = 0; i < bin.length; i++) bytes[out++] = bin.charCodeAt(i);
-      pos = end;
-      if(pos < t.length){ setTimeout(step, 0); return; }
-      cb(URL.createObjectURL(new Blob([bytes.subarray(0, out)], {type: "video/mp4"})));
-    }
-    step();
-  }
-  window.__resolveAsset = function(path, cb){
-    if(urlCache[path]){ cb(urlCache[path]); return; }
-    fetchText(path).then(function(t){
-        t = t.replace(/\s+/g, "");
-        if(/\.mp4$/.test(path)){
-          decodeMp4(t, function(url){ urlCache[path] = url; cb(url); });
-        }else{
-          var url = "data:image/webp;base64," + t;
-          urlCache[path] = url;
-          cb(url);
-        }
-      })
-      .catch(function(){ /* 素材載入失敗時保留漸層底與按鈕，仍可點進內頁 */ });
-  };
-  var small = window.matchMedia("(max-width: 900px)").matches ||
-              window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
-  window.__posterSmall = small;
-  window.__posterPath = small ? "assets/queue-poster-mobile.webp" : "assets/queue-poster.webp";
-  fetchText(window.__posterPath); /* HTML 解析中就先下載封面，其餘素材都不搶 */
-})();
-</script>
+<!-- 字體與內頁圖延到進內頁才載入，不搶入口影片頻寬；入口先以系統字呈現 -->
+<link rel="preload" as="image" href="assets/queue-poster-mobile.jpg" media="(max-width: 900px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/queue-poster.jpg" media="(min-width: 901px)" fetchpriority="high">
 <style>
   :root{
     --ink:#123a3a;
@@ -85,7 +26,7 @@
   #stage{position:fixed;inset:0;overflow:hidden}
   #backdrop{
     position:absolute;inset:-40px;
-    background:linear-gradient(180deg,#a8d8f0,#f3e9d2) center/cover no-repeat;
+    background:url(assets/queue-poster.jpg) center/cover no-repeat;
     filter:blur(28px) saturate(1.15) brightness(1.05);
     transform:scale(1.1);
   }
@@ -110,7 +51,6 @@
   body.lite #scene{box-shadow:none;will-change:auto;transition:none}
   body.lite #zoom{will-change:auto;transition:transform .38s cubic-bezier(.25,.8,.25,1)}
   body.lite .vid-ambient{will-change:auto}
-  body.lite #scene.switching .vid-ambient{filter:none;transition:none}
   /* 全屏漸層覆蓋層（光暈／陰影）在 iOS 上每幀都要跟影片合成，手機直接拿掉，
      進門時的光暈改由 JS 短暫開啟一次 */
   body.lite .shade{display:none}
@@ -121,27 +61,8 @@
   }
   body.lite .inner-page::before{display:none}
   /* 觸控 hover 會黏住：手機不跑無限循環動畫，避免背景一直重繪 */
-  body.lite .person:hover .ring,body.lite .person:focus-visible .ring,
-  body.lite .person.picked .ring{animation:none}
-  body.lite .person.responding .wave{animation:none}
-  body.lite .person.responding .wave svg path{animation:none;opacity:.9}
-  /* 自動播放被擋／卡住時的點按播放備援，平常不顯示 */
-  #playHint{
-    position:absolute;left:50%;top:58%;z-index:8;transform:translate(-50%,-50%);
-    display:none;align-items:center;gap:10px;
-    padding:14px 28px 14px 24px;min-height:52px;border-radius:999px;cursor:pointer;
-    font-family:inherit;font-size:15.5px;font-weight:700;letter-spacing:.18em;color:var(--ink);
-    background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,246,227,.96));
-    border:2px solid rgba(255,255,255,.95);
-    box-shadow:0 16px 38px rgba(18,58,58,.35);
-  }
-  #playHint.show{display:inline-flex}
-  #playHint svg{width:16px;height:16px;flex:none}
-  #playHint:active{transform:translate(-50%,-50%) scale(.96)}
-  body.entering #playHint{display:none}
   #vidEnter{opacity:0;z-index:2;transition:opacity .75s ease}
   #scene.entering #vidEnter{opacity:1}
-  #scene.switching .vid-ambient{filter:blur(7px) brightness(1.14) saturate(1.06);transition:filter .65s ease}
   #glow{
     position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 90% 75% at 50% 38%,rgba(255,246,214,.95),rgba(255,240,200,.45) 55%,rgba(255,240,200,0) 78%);
@@ -167,104 +88,30 @@
   }
   #title .en span{display:block}
 
-  /* ---------- 人物熱區：hover 只有揮手反應 ---------- */
-  .person{
-    position:absolute;z-index:5;transform:translateX(-50%);
-    background:none;border:0;cursor:pointer;font-family:inherit;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .person .ring{
-    position:absolute;left:50%;bottom:-1.5%;transform:translateX(-50%);
-    width:132%;aspect-ratio:3.4/1;border-radius:50%;
-    border:3px solid rgba(255,255,255,0);
-    background:radial-gradient(ellipse at center,rgba(45,212,191,.5),rgba(45,212,191,0) 68%);
-    opacity:0;pointer-events:none;transition:opacity .3s ease;
-  }
-  .person.student .ring{background:radial-gradient(ellipse at center,rgba(245,176,76,.55),rgba(245,176,76,0) 68%)}
-  .person:hover .ring,.person:focus-visible .ring,.person.picked .ring{
-    opacity:1;border-color:rgba(255,255,255,.9);
-    animation:ringPulse 1.25s ease-in-out infinite;
-  }
-  @keyframes ringPulse{
-    0%,100%{transform:translateX(-50%) scale(1)}
-    50%{transform:translateX(-50%) scale(1.09)}
-  }
-  .person:focus-visible{outline:none}
-  /* 揮手泡泡 */
-  .wave{
-    position:absolute;top:-16px;left:74%;z-index:6;white-space:nowrap;width:max-content;
-    padding:9px 15px;font-size:14.5px;font-weight:700;letter-spacing:.07em;color:var(--ink);
-    background:linear-gradient(180deg,#ffffff,#fff6e3);
-    border:1.5px solid rgba(15,118,110,.28);
-    border-radius:18px 18px 18px 6px;
-    box-shadow:0 14px 30px rgba(18,58,58,.28),inset 0 1px 0 #fff;
-    opacity:0;pointer-events:none;
-    transform:translateY(10px) scale(.65) rotate(6deg);transform-origin:8% 108%;
-    transition:opacity .22s ease,transform .4s cubic-bezier(.2,1.35,.3,1.15);
-  }
-  .person.student .wave{border-color:rgba(180,83,9,.32)}
-  .wave::after{
-    content:"";position:absolute;left:14px;bottom:-7px;width:13px;height:13px;
-    background:#fff6e3;border-right:1.5px solid rgba(15,118,110,.28);
-    border-bottom:1.5px solid rgba(15,118,110,.28);
-    border-bottom-right-radius:4px;transform:rotate(45deg);
-  }
-  .person.student .wave::after{border-color:rgba(180,83,9,.32)}
-  .wave.flip{left:auto;right:74%;border-radius:18px 18px 6px 18px;transform-origin:92% 108%}
-  .wave.flip::after{left:auto;right:14px}
-  .person.responding .wave{
-    opacity:1;transform:translateY(0) scale(1) rotate(0);
-    animation:bubbleBob 1.7s ease-in-out .42s infinite;
-  }
-  @keyframes bubbleBob{
-    0%,100%{transform:translateY(0) rotate(-1.1deg)}
-    50%{transform:translateY(-5px) rotate(1.3deg)}
-  }
-  .wave svg{position:absolute;left:-44px;bottom:14px;width:38px;height:38px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(255,255,255,.95))}
-  .wave.flip svg{left:auto;right:-44px;transform:scaleX(-1)}
-  .wave svg path{
-    fill:none;stroke:var(--teal);stroke-width:3.4;stroke-linecap:round;
-    transform-box:fill-box;transform-origin:0 100%;opacity:.15;
-  }
-  .person.student .wave svg path{stroke:var(--amber)}
-  .person.responding .wave svg path{animation:wavePulse .9s ease-in-out infinite}
-  .person.responding .wave svg .a2{animation-delay:.15s}
-  .person.responding .wave svg .a3{animation-delay:.3s}
-  @keyframes wavePulse{0%,100%{opacity:.15;transform:scale(.76) rotate(-8deg)}50%{opacity:1;transform:scale(1.1) rotate(6deg)}}
-  body.entering .wave{opacity:0!important;animation:none}
-  #animals .ring{background:radial-gradient(ellipse at center,rgba(255,255,255,.65),rgba(255,255,255,0) 68%)}
-  #animals.boing .ring{opacity:1;border-color:rgba(255,255,255,.95);animation:boing .55s ease}
-  @keyframes boing{
-    0%{transform:translateX(-50%) scale(.7)}
-    45%{transform:translateX(-50%) scale(1.18)}
-    100%{transform:translateX(-50%) scale(1)}
-  }
-  body.entering .person{pointer-events:none}
-  body.entering .person.picked .ring{opacity:0;transition-delay:.4s;animation:none}
   body.entering #title,body.entering #dock{opacity:0;pointer-events:none}
 
-  /* ---------- 右上角身分小按鈕：點人物之外的可靠備援，直接進內頁 ---------- */
+  /* ---------- 身分選擇按鈕：右上角小按鈕，先於影片呈現、可直接點 ---------- */
   #dock{
     position:absolute;z-index:7;
-    right:max(20px,env(safe-area-inset-right));
-    top:calc(18px + env(safe-area-inset-top,0px));
+    right:max(24px,env(safe-area-inset-right));
+    top:calc(20px + env(safe-area-inset-top,0px));
     transition:opacity .5s ease;
   }
-  #dock .row{display:flex;gap:8px}
+  #dock .row{display:flex;gap:10px}
   .enter-btn{
-    padding:8px 17px 8px calc(17px + .18em);min-height:40px;
-    font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.18em;white-space:nowrap;
-    color:#fff;background:linear-gradient(180deg,rgba(20,150,140,.92),rgba(13,110,102,.92));
-    border:1.5px solid rgba(255,255,255,.92);border-radius:999px;cursor:pointer;
-    box-shadow:0 8px 22px rgba(13,90,84,.38),inset 0 1px 0 rgba(255,255,255,.45);
+    padding:9px 18px 9px calc(18px + .2em);min-height:40px;
+    font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.2em;white-space:nowrap;
+    color:#fff;background:linear-gradient(180deg,rgba(20,150,140,.94),rgba(13,110,102,.94));
+    border:1.5px solid rgba(255,255,255,.95);border-radius:999px;cursor:pointer;
+    box-shadow:0 14px 34px rgba(13,90,84,.42),inset 0 1px 0 rgba(255,255,255,.45);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     transition:transform .22s cubic-bezier(.2,1.2,.3,1.2),box-shadow .22s ease;
   }
   .enter-btn.student{
-    background:linear-gradient(180deg,rgba(224,138,30,.94),rgba(180,83,9,.94));
-    box-shadow:0 8px 22px rgba(150,72,8,.38),inset 0 1px 0 rgba(255,255,255,.45);
+    background:linear-gradient(180deg,rgba(224,138,30,.95),rgba(180,83,9,.95));
+    box-shadow:0 14px 34px rgba(150,72,8,.42),inset 0 1px 0 rgba(255,255,255,.45);
   }
-  .enter-btn:hover{transform:translateY(-1px) scale(1.03)}
+  .enter-btn:hover{transform:translateY(-2px) scale(1.03)}
   .enter-btn:active{transform:scale(.96)}
   .enter-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
@@ -360,7 +207,7 @@
   }
   .inner-hero .team{
     margin-top:22px;width:100%;aspect-ratio:16/8.6;object-fit:cover;object-position:center 38%;
-    border-radius:28px;border:6px solid #fff7e6;
+    border-radius:28px;border:6px solid #fff7e6;background:#f7ead2;color:#7a4a2b;
     box-shadow:0 26px 54px rgba(64,0,12,.42);display:block;
   }
   .filters{display:flex;flex-wrap:wrap;gap:10px;padding:34px 0 30px}
@@ -390,7 +237,7 @@
   .card:active{transform:translateY(-2px) scale(.995)}
   .card:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
   .card.hide{display:none}
-  .card .pic{position:relative;overflow:hidden}
+  .card .pic{position:relative;overflow:hidden;background:#f3ead9;color:#7a4a2b}
   .card .pic img{
     display:block;width:100%;aspect-ratio:16/10.4;object-fit:cover;
     transition:transform .65s cubic-bezier(.25,.8,.25,1);
@@ -424,16 +271,23 @@
     display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between;
     font-size:12.5px;letter-spacing:.2em;color:#a39a8f;
   }
-  #toast{
-    position:fixed;left:50%;bottom:calc(26px + var(--bottom-pad));z-index:30;
-    transform:translate(-50%,18px);opacity:0;pointer-events:none;
-    max-width:min(92vw,560px);padding:14px 26px;border-radius:999px;text-align:center;
-    background:linear-gradient(180deg,#4a0f0f,#3d0a0a);color:#fff7e6;
-    font-size:14.5px;font-weight:700;letter-spacing:.08em;line-height:1.6;
-    box-shadow:0 18px 44px rgba(61,10,10,.4),inset 0 1px 0 rgba(255,247,230,.25);
-    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.25);
+  /* ---------- 工具頁：全版開啟查詢工具（內容為獨立頁面，首次點開才載入） ---------- */
+  #toolPage{
+    --red-grad:
+      radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),
+      radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),
+      linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);
+    position:fixed;inset:0;z-index:25;display:none;flex-direction:column;background:#f5f0e6;
   }
-  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toolPage.show{display:flex;animation:innerIn .45s cubic-bezier(.25,.8,.25,1)}
+  .tool-top{
+    flex:none;display:flex;align-items:center;gap:16px;
+    padding:calc(12px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));
+    background:var(--red-grad);color:#fff7e6;
+    box-shadow:0 10px 30px rgba(110,2,22,.3),inset 0 -1px 0 rgba(255,247,230,.14);
+  }
+  .tool-top .spacer{flex:1}
+  #toolFrame{flex:1;width:100%;border:0;display:block;background:#f5f0e6}
   @media (max-width:900px){
     .inner-nav{display:none}
     .inner-hero{grid-template-columns:1fr;gap:26px;padding-top:40px;padding-bottom:40px}
@@ -465,93 +319,55 @@
     #title{left:16px;top:calc(14px + env(safe-area-inset-top,0px))}
     #title h1{font-size:14px;letter-spacing:.16em}
     #title .en{font-size:7px;letter-spacing:.16em;margin-top:4px}
-    .wave{top:-12px;font-size:12.5px;padding:8px 12px}
-    .wave svg{left:-36px;width:32px;height:32px}
-    .wave.flip svg{left:auto;right:-36px}
-    #dock{right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px))}
-    #dock .row{gap:6px}
-    .enter-btn{padding:7px 13px 7px calc(13px + .16em);min-height:38px;font-size:12.5px;letter-spacing:.16em}
+    #dock{right:16px;top:calc(14px + env(safe-area-inset-top,0px))}
+    #dock .row{gap:8px}
+    .enter-btn{padding:8px 14px 8px calc(14px + .16em);min-height:38px;font-size:13.5px;letter-spacing:.16em}
   }
   @media (max-width:380px){
     /* 小手機：標題與右上角按鈕同時縮小，避免左右相撞 */
     #title h1{font-size:12.5px;letter-spacing:.1em}
     #title .en{font-size:6.5px}
-    .enter-btn{padding:6px 10px 6px calc(10px + .12em);min-height:36px;font-size:11.5px;letter-spacing:.12em}
+    #dock{right:12px}
+    #dock .row{gap:6px}
+    .enter-btn{padding:7px 11px 7px calc(11px + .12em);min-height:36px;font-size:13px;letter-spacing:.12em}
   }
   @media (prefers-reduced-motion:reduce){
-    .person:hover .ring,.person:focus-visible .ring{animation:none}
-    .person.responding .wave,.person.responding .wave svg path{animation:none}
-    .person.responding .wave svg path{opacity:.9}
     #scene,#zoom,#dock,.card,.card .pic img{transition-duration:.15s}
-    .inner-page.show{animation:none}
+    .inner-page.show,#toolPage.show{animation:none}
     .card:hover{transform:none}
     .card:hover .pic img{transform:none}
   }
 </style>
+<script>
+/* 圖片載入失敗時自動重試一次（繞過舊快取），避免整頁破圖只剩 alt 文字 */
+document.addEventListener("error", function(ev){
+  var img = ev.target;
+  if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
+  img.dataset.retried = "1";
+  var src = img.getAttribute("src");
+  if(!src) return;
+  img.removeAttribute("srcset");
+  img.src = src.split("?")[0] + "?r=1";
+}, true);
+</script>
 </head>
 <body>
 <main id="stage" aria-label="亞東紀念醫院核子醫學科入口">
   <div id="backdrop" aria-hidden="true"></div>
   <div id="scene">
     <div id="zoom">
-      <img class="poster" id="posterImg" decoding="async" alt="大晴天，皮克斯風動物與放射師、實習學生在亞東紀念醫院核子醫學科門口排隊">
-      <script>
-      (function(){
-        var poster = document.getElementById("posterImg");
-        window.__resolveAsset(window.__posterPath, function(u){
-          poster.src = u;
-          if(!window.__posterSmall){
-            var bd = document.getElementById("backdrop");
-            if(bd) bd.style.backgroundImage = "url(" + u + ")";
-          }
-        });
-      })();
-      </script>
-      <!-- 首頁不卡優先：封面圖與右上角按鈕先呈現、可先點，影片不阻塞首屏；
-           首屏呈現後才背景載入解碼播放（手機輕量版／桌面全畫質版），畫質不變 -->
-      <video class="vid-ambient" id="vidA"
+      <img class="poster" src="assets/queue-poster-mobile.jpg" srcset="assets/queue-poster-mobile.jpg 768w, assets/queue-poster.jpg 1280w" sizes="100vw" fetchpriority="high" decoding="async" alt="大晴天，皮克斯風動物與放射師、實習學生在亞東紀念醫院核子醫學科門口排隊">
+      <!-- 首頁不卡優先：封面圖與身分按鈕先呈現、可先點，影片不阻塞首屏；
+           排隊段為高畫質無縫循環版，首屏呈現後背景串流播放，
+           走進去段同時背景預載，點選身分即可順暢接續 -->
+      <video class="vid-ambient" id="vidA" src="assets/queue-ambient-loop.mp4"
              muted playsinline webkit-playsinline loop preload="none"
              disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-      <script>
-      (function(){
-        var v = document.getElementById("vidA");
-        if(!v) return;
-        v.muted = true; v.defaultMuted = true; v.playsInline = true;
-        var c = navigator.connection || {};
-        var lite = window.matchMedia("(max-width: 900px)").matches ||
-                   window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches ||
-                   !!c.saveData || /(^|-)2g$/.test(c.effectiveType || "");
-        if(lite){ v.loop = true; }
-        else{ v.loop = false; v.removeAttribute("loop"); }
-      })();
-      </script>
-      <video class="vid-ambient" id="vidB"
-             muted playsinline webkit-playsinline preload="none"
-             disablepictureinpicture disableremoteplayback aria-hidden="true" style="opacity:0"></video>
       <video id="vidEnter"
              muted playsinline webkit-playsinline preload="none"
              disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
       <div id="glow" aria-hidden="true"></div>
       <div class="shade"></div>
-      <button class="person" id="animals" type="button" aria-label="排隊的動物們">
-        <span class="ring"></span>
-      </button>
-      <button class="person student" data-role="student" data-key="stuM" type="button" aria-label="實習學生">
-        <span class="wave" aria-hidden="true">嗨！一起去學習<svg viewBox="0 0 36 36"><path class="a1" d="M13 32 A9 9 0 0 0 4 23"/><path class="a2" d="M20 32 A16 16 0 0 0 4 16"/><path class="a3" d="M27 32 A23 23 0 0 0 4 9"/></svg></span>
-        <span class="ring"></span>
-      </button>
-      <button class="person student" data-role="student" data-key="stuF" type="button" aria-label="實習學生">
-        <span class="wave" aria-hidden="true">嗨！一起去學習<svg viewBox="0 0 36 36"><path class="a1" d="M13 32 A9 9 0 0 0 4 23"/><path class="a2" d="M20 32 A16 16 0 0 0 4 16"/><path class="a3" d="M27 32 A23 23 0 0 0 4 9"/></svg></span>
-        <span class="ring"></span>
-      </button>
-      <button class="person" data-role="radiographer" data-key="radM" type="button" aria-label="放射師">
-        <span class="wave" aria-hidden="true">嗨！跟我一起上工<svg viewBox="0 0 36 36"><path class="a1" d="M13 32 A9 9 0 0 0 4 23"/><path class="a2" d="M20 32 A16 16 0 0 0 4 16"/><path class="a3" d="M27 32 A23 23 0 0 0 4 9"/></svg></span>
-        <span class="ring"></span>
-      </button>
-      <button class="person" data-role="radiographer" data-key="radF" type="button" aria-label="放射師">
-        <span class="wave flip" aria-hidden="true">嗨！跟我一起上工<svg viewBox="0 0 36 36"><path class="a1" d="M13 32 A9 9 0 0 0 4 23"/><path class="a2" d="M20 32 A16 16 0 0 0 4 16"/><path class="a3" d="M27 32 A23 23 0 0 0 4 9"/></svg></span>
-        <span class="ring"></span>
-      </button>
     </div>
   </div>
 
@@ -560,15 +376,11 @@
     <p class="en"><span>Far Eastern Memorial Hospital</span><span>Department of Nuclear Medicine</span></p>
   </header>
 
-  <button id="playHint" type="button" aria-label="點按播放動畫">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="#0f766e"/></svg>
-    點按播放
-  </button>
 
-  <div id="dock">
+  <div id="dock" role="group" aria-label="選擇身分">
     <div class="row">
       <button class="enter-btn" data-role="radiographer" type="button">放射師</button>
-      <button class="enter-btn student" data-role="student" type="button">實習學生</button>
+      <button class="enter-btn student" data-role="student" type="button">實習生</button>
     </div>
   </div>
 
@@ -582,6 +394,7 @@
         <button type="button" data-filter="schedule">排程班表</button>
         <button type="button" data-filter="safety">藥物與安全</button>
         <button type="button" data-filter="teaching">教學</button>
+        <button type="button" data-filter="tools">工具</button>
       </nav>
       <div class="inner-actions">
         <span class="role-badge">放射師</span>
@@ -596,8 +409,8 @@
           <h2>今天的工作，<br>從<span class="accent">這裡</span>開始。</h2>
         </div>
         <div>
-          <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由七位動物夥伴陪你一起上工。</p>
-          <img class="team" data-src="assets/team.webp" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
+          <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由八位動物夥伴陪你一起上工。</p>
+          <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
         </div>
       </div>
     </div>
@@ -608,12 +421,13 @@
         <button class="filter-btn" type="button" data-filter="schedule">排程班表</button>
         <button class="filter-btn" type="button" data-filter="safety">藥物與安全</button>
         <button class="filter-btn" type="button" data-filter="teaching">教學</button>
+        <button class="filter-btn" type="button" data-filter="tools">工具</button>
       </div>
 
       <div class="cards" id="cards">
-        <a class="card" href="#" data-cat="schedule" data-title="每日病人排程" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA" target="_blank" rel="noopener" data-cat="schedule" data-title="每日病人排程" data-sys="SharePoint">
           <div class="pic">
-            <img data-src="assets/card-schedule.webp" decoding="async" alt="柴犬仔仔坐在候診區，看著牆上的時鐘與排程表準時等候">
+            <img src="assets/card-schedule.jpg" loading="lazy" decoding="async" alt="柴犬仔仔坐在候診區，看著牆上的時鐘與排程表準時等候">
             <span class="chip">排程班表</span>
           </div>
           <div class="body">
@@ -624,9 +438,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="schedule" data-title="放射師班表" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&amp;file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;wdwpf=doclib-t" target="_blank" rel="noopener" data-cat="schedule" data-title="放射師班表" data-sys="SharePoint">
           <div class="pic">
-            <img data-src="assets/card-roster.webp" decoding="async" alt="戴眼鏡的貓頭鷹在檯燈下看班表，窗外是月亮與夜空">
+            <img src="assets/card-roster.jpg" loading="lazy" decoding="async" alt="戴眼鏡的貓頭鷹在檯燈下看班表，窗外是月亮與夜空">
             <span class="chip">排程班表</span>
           </div>
           <div class="body">
@@ -637,9 +451,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="safety" data-title="FDG藥物到貨確認" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B1EA4B8CA-9EA5-479A-8B1F-308FA2CB8D58%7D&amp;file=2025FDG%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true" target="_blank" rel="noopener" data-cat="safety" data-title="FDG藥物到貨確認" data-sys="SharePoint">
           <div class="pic">
-            <img data-src="assets/card-fdg.webp" decoding="async" alt="戴護目鏡的蜜蜂抱著藥物包裹，飛向櫃檯送達">
+            <img src="assets/card-fdg.jpg" loading="lazy" decoding="async" alt="戴護目鏡的蜜蜂抱著藥物包裹，飛向櫃檯送達">
             <span class="chip">藥物與安全</span>
           </div>
           <div class="body">
@@ -650,9 +464,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="safety" data-title="放射性廢棄物處置" data-sys="PowerApps">
+        <a class="card" href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/5936d073-1188-4185-977e-63f0e3b4e12e?tenantId=f611cf53-b686-4814-b035-58908d4900be&amp;hint=f7b1ecd1-d725-45b2-9aca-607fe84917fa&amp;sourcetime=1796879129837&amp;source=portal" target="_blank" rel="noopener" data-cat="safety" data-title="放射性廢棄物處置" data-sys="PowerApps">
           <div class="pic">
-            <img data-src="assets/card-waste.webp" decoding="async" alt="浣熊戴黃色手套，把廢棄物分類放進有輻射標誌的黃色桶子">
+            <img src="assets/card-waste.jpg" loading="lazy" decoding="async" alt="浣熊戴黃色手套，把廢棄物分類放進有輻射標誌的黃色桶子">
             <span class="chip">藥物與安全</span>
           </div>
           <div class="body">
@@ -663,9 +477,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="safety" data-title="碘131病房輻射偵測紀錄" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BC8732BEF-E9BC-4FDB-B7AD-CE0390EAE49A%7D&amp;file=%E4%BA%9E%E6%9D%B1%E7%B4%80%E5%BF%B5%E9%86%AB%E9%99%A2%20%E6%A0%B8%E5%AD%90%E9%86%AB%E5%AD%B8%E7%A7%91%20%E7%A2%98131%E7%97%85%E6%88%BF%E8%BC%BB%E5%B0%84%E5%81%B5%E6%B8%AC%E7%B4%80%E9%8C%84.xlsx&amp;action=default&amp;mobileredirect=true" target="_blank" rel="noopener" data-cat="safety" data-title="碘131病房輻射偵測紀錄" data-sys="SharePoint">
           <div class="pic">
-            <img data-src="assets/card-i131.webp" decoding="async" alt="蝙蝠拿著輻射偵測器，在碘131病房門口仔細偵測">
+            <img src="assets/card-i131.jpg" loading="lazy" decoding="async" alt="蝙蝠拿著輻射偵測器，在碘131病房門口仔細偵測">
             <span class="chip">藥物與安全</span>
           </div>
           <div class="body">
@@ -676,9 +490,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="safety" data-title="地震安全回報" data-sys="PowerApps">
+        <a class="card" href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/7733fb14-12bb-4548-9643-d018756630e6?tenantId=f611cf53-b686-4814-b035-58908d4900be&amp;hint=ea4d718f-7cc7-47f6-9c4a-73250ad2c0b3&amp;sourcetime=1796880452507&amp;source=portal" target="_blank" rel="noopener" data-cat="safety" data-title="地震安全回報" data-sys="PowerApps">
           <div class="pic">
-            <img data-src="assets/card-earthquake.webp" decoding="async" alt="土撥鼠在搖晃的控制室扶著桌子，文件飛起、螢幕晃動">
+            <img src="assets/card-earthquake.jpg" loading="lazy" decoding="async" alt="土撥鼠在搖晃的控制室扶著桌子，文件飛起、螢幕晃動">
             <span class="chip">藥物與安全</span>
           </div>
           <div class="body">
@@ -689,9 +503,9 @@
           </div>
         </a>
 
-        <a class="card" href="#" data-cat="teaching" data-title="教學回饋撰寫" data-sys="教學網站">
+        <a class="card" href="https://femh14020.github.io/nm-feedback/" target="_blank" rel="noopener" data-cat="teaching" data-title="教學回饋撰寫" data-sys="教學網站">
           <div class="pic">
-            <img data-src="assets/card-feedback.webp" decoding="async" alt="鸚鵡站在筆記本旁，張開翅膀說話回饋">
+            <img src="assets/card-feedback.jpg" loading="lazy" decoding="async" alt="鸚鵡站在筆記本旁，張開翅膀說話回饋">
             <span class="chip">教學</span>
           </div>
           <div class="body">
@@ -699,6 +513,32 @@
             <h3>教學回饋撰寫</h3>
             <p>實習學生教學回饋與評量撰寫。</p>
             <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener" data-cat="teaching" data-title="實習學生教學網站" data-sys="教學網站">
+          <div class="pic">
+            <img src="assets/card-teach.jpg" loading="lazy" decoding="async" alt="小兔子背著書包抱著教科書，在核醫控制室看著影像螢幕學習做筆記">
+            <span class="chip">教學</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">小兔子 · 認真學習</span><span class="sys">教學網站</span></div>
+            <h3>實習學生教學網站</h3>
+            <p>放射師教學數位平台：教學簡報、情境模擬與國考測驗，依臨床流程與 EPA 整理。</p>
+            <span class="go">前往學習 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="assets/dose-lookup.html" data-cat="tools" data-tool="dose">
+          <div class="pic">
+            <img src="assets/card-dose.jpg" loading="lazy" decoding="async" alt="狐獴穿著背心別著劑量計，拿平板查看劑量圖表查詢">
+            <span class="chip">工具</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">狐獴 · 精算劑量</span><span class="sys">查詢工具</span></div>
+            <h3>輻射劑量查詢</h3>
+            <p>有效劑量、停止哺乳與避孕間隔，臨床即查。</p>
+            <span class="go">開啟工具 <span class="arrow" aria-hidden="true">→</span></span>
           </div>
         </a>
       </div>
@@ -717,6 +557,7 @@
       </div>
       <nav class="inner-nav" aria-label="功能分類">
         <button type="button" data-filter="learning">教學學習</button>
+        <button type="button" data-filter="tools">工具</button>
       </nav>
       <div class="inner-actions">
         <span class="role-badge student">實習學生</span>
@@ -732,7 +573,7 @@
         </div>
         <div>
           <p class="lead">教學簡報、情境模擬與國考測驗，依臨床流程、EPA 與歷屆國考題整理，陪你一步步走進核子醫學科。</p>
-          <img class="team" data-src="assets/team.webp" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
+          <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
         </div>
       </div>
     </div>
@@ -741,19 +582,33 @@
       <div class="filters" role="group" aria-label="篩選功能分類">
         <button class="filter-btn active" type="button" data-filter="all">全部</button>
         <button class="filter-btn" type="button" data-filter="learning">教學學習</button>
+        <button class="filter-btn" type="button" data-filter="tools">工具</button>
       </div>
 
-      <div class="cards single">
-        <a class="card" href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener" data-cat="learning">
+      <div class="cards">
+        <a class="card" href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener" data-cat="learning" data-title="實習學生教學網站" data-sys="教學網站">
           <div class="pic">
-            <img data-src="assets/card-teach.webp" decoding="async" alt="小兔子背著書包抱著教科書，在核醫控制室看著影像螢幕學習做筆記">
+            <img src="assets/card-teach.jpg" loading="lazy" decoding="async" alt="小兔子背著書包抱著教科書，在核醫控制室看著影像螢幕學習做筆記">
             <span class="chip">教學學習</span>
           </div>
           <div class="body">
             <div class="meta"><span class="animal">小兔子 · 認真學習</span><span class="sys">教學網站</span></div>
-            <h3>放射師教學數位平台</h3>
-            <p>教學簡報、情境模擬與國考測驗，依臨床流程與 EPA 整理。</p>
+            <h3>實習學生教學網站</h3>
+            <p>放射師教學數位平台：教學簡報、情境模擬與國考測驗，依臨床流程與 EPA 整理。</p>
             <span class="go">前往學習 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="assets/dose-lookup.html" data-cat="tools" data-tool="dose">
+          <div class="pic">
+            <img src="assets/card-dose.jpg" loading="lazy" decoding="async" alt="狐獴穿著背心別著劑量計，拿平板查看劑量圖表查詢">
+            <span class="chip">工具</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">狐獴 · 精算劑量</span><span class="sys">查詢工具</span></div>
+            <h3>輻射劑量查詢</h3>
+            <p>有效劑量、停止哺乳與避孕間隔，臨床即查。</p>
+            <span class="go">開啟工具 <span class="arrow" aria-hidden="true">→</span></span>
           </div>
         </a>
       </div>
@@ -764,7 +619,17 @@
       </div>
     </div>
   </section>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <section id="toolPage" aria-hidden="true" aria-label="輻射劑量查詢工具">
+    <div class="tool-top">
+      <div class="inner-brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="name">輻射劑量查詢</span>
+      </div>
+      <span class="spacer"></span>
+      <button class="inner-back" id="toolBack" type="button">返回內頁</button>
+    </div>
+    <iframe id="toolFrame" title="輻射劑量快速查詢"></iframe>
+  </section>
 </main>
 
 <script>
@@ -773,41 +638,23 @@
   var scene = document.getElementById("scene");
   var zoom = document.getElementById("zoom");
   var vidA = document.getElementById("vidA");
-  var vidB = document.getElementById("vidB");
   var vidEnter = document.getElementById("vidEnter");
   var glow = document.getElementById("glow");
   var inner = document.getElementById("inner");
   var innerStudent = document.getElementById("innerStudent");
-  var toast = document.getElementById("toast");
+  var toolPage = document.getElementById("toolPage");
   var currentRole = null;
-  var animals = document.getElementById("animals");
-  var persons = Array.prototype.slice.call(document.querySelectorAll(".person[data-key]"));
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var entered = false;
-
-  /* 各人物進門影片：之後補上各自影片時，把檔案放進 assets 並填入路徑即可，
-     未填的人物先共用女放射師進門段。 */
-  var ENTER_CLIPS = {
-    stuM: null, /* 男學生：assets/queue-enter-stuM.mp4 */
-    stuF: null, /* 女學生：assets/queue-enter-stuF.mp4 */
-    radM: null, /* 男放射師：assets/queue-enter-radM.mp4 */
-    radF: null  /* 女放射師：assets/queue-enter-radF.mp4 */
-  };
-  /* 手機／省流量／慢速網路：改用 960×540 低碼率版（約 1.2Mbps、1.1MB，
-     原版 1280×720 約 6Mbps、5MB，手機下載與解碼都容易卡住） */
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var conn = navigator.connection || {};
-  /* 手機橫放寬度會超過 900px，補上觸控＋矮螢幕判斷，橫放也走輕量版 */
-  var lite = window.matchMedia("(max-width: 900px)").matches ||
-             window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches ||
-             !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
-  if(lite) document.body.classList.add("lite");
-  /* 手機只播一支：768×432、24fps、H.264 Main、約 0.29MB，
-     溶解已烘焙進檔案、原生 loop 無縫循環，不需第二支影片同時解碼。
-     進門段手機不播（縮放＋光暈直接進內頁），確保點人物一定進得去。 */
-  var AMBIENT_SRC = lite ? "assets/queue-ambient-lite.mp4" : "assets/queue-ambient.mp4";
-  var ENTER_FALLBACK = "assets/queue-enter.mp4";
-  var playHint = document.getElementById("playHint");
-  /* iOS 自動播放條件：muted 必須同時設在屬性與 JS 屬性上，並加 playsinline */
+  /* 手機版面輕量化（拿掉全屏模糊等重合成效果）；影片維持高畫質，
+     只有省流量／慢速網路才改用輕量循環版 */
+  var liteLayout = window.matchMedia("(max-width: 900px)").matches ||
+             window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
+  if(liteLayout) document.body.classList.add("lite");
+  var liteVideo = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
+  var AMBIENT_SRC = liteVideo ? "assets/queue-ambient-lite.mp4" : "assets/queue-ambient-loop.mp4";
+  var ENTER_SRC = "assets/queue-enter.mp4";
   function setupVideo(v){
     v.muted = true;
     v.defaultMuted = true;
@@ -816,204 +663,10 @@
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
   }
-  [vidA, vidB, vidEnter].forEach(setupVideo);
-  if(lite){
-    /* 手機把另外兩支影片元素直接移除，保證全程只有一支在解碼 */
-    vidB.remove(); vidEnter.remove();
-    vidA.loop = true;
-    vidA.setAttribute("loop", "");
-  }
-
-  /* 排隊影片只往前播放：原片 0.35→5.95 秒、0.8 倍速烘焙成 6.93 秒檔案。
-     播到 5.48 秒時，另一層從頭淡入（柔焦＋陽光光暈溶解 1.45 秒），
-     兩層全程往前，車子與鏡頭都不倒退。 */
-  var SRC_START = 0.35, SRC_SPEED = 0.8;
-  var DISSOLVE_AT = 5.48, DISSOLVE_DUR = 1450, LOOP_START = 1.45;
-  function srcTime(fileT){ return SRC_START + fileT * SRC_SPEED; }
-
-  /* 人物位置量測（原片 0.5/1.5/2.5/3.5/4.5/5.5 秒）：[中心x, top, height, width] % */
-  var TRACK_TIMES = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5];
-  var TRACK = {
-    stuM:   [[57.7,48.1,41.1,7.0],[54.8,46.0,45.0,7.5],[48.5,41.5,53.5,8.5],[40.8,34.4,65.6,9.5],[36.1,30.8,69.2,10.0],[35.9,30.6,69.4,10.0]],
-    stuF:   [[63.9,51.2,40.2,6.5],[61.3,49.0,45.0,7.0],[55.1,44.1,54.9,8.0],[47.5,37.3,62.7,9.0],[43.0,33.6,66.4,9.5],[43.0,33.6,66.4,9.5]],
-    radM:   [[71.4,43.4,50.7,9.0],[69.4,40.8,56.4,10.0],[64.3,33.6,66.4,11.5],[57.6,22.1,77.9,13.0],[53.2,15.7,84.3,14.0],[52.9,15.7,84.3,14.0]],
-    radF:   [[79.9,43.9,54.0,8.5],[79.8,40.3,59.7,10.0],[76.8,31.4,68.6,12.0],[73.2,16.3,83.7,14.0],[69.7,8.6,91.4,15.0],[69.4,9.0,91.0,15.0]],
-    animals:[[42.8,71.0,17.1,24.0],[38.9,71.0,18.8,25.0],[31.3,70.8,22.8,27.0],[22.2,70.5,27.5,29.0],[17.8,70.5,29.5,30.0],[17.6,70.5,29.5,30.0]]
-  };
-  function trackAt(key, t){
-    var pts = TRACK[key];
-    if(t <= TRACK_TIMES[0]) return pts[0].slice();
-    for(var i = 0; i < TRACK_TIMES.length - 1; i++){
-      if(t <= TRACK_TIMES[i+1]){
-        var u = (t - TRACK_TIMES[i]) / (TRACK_TIMES[i+1] - TRACK_TIMES[i]);
-        u = u*u*(3-2*u);
-        return [0,1,2,3].map(function(j){ return pts[i][j] + (pts[i+1][j]-pts[i][j])*u; });
-      }
-    }
-    return pts[pts.length-1].slice();
-  }
-  var hotspots = persons.concat([animals]);
-
-  /* ---------- 雙層溶解循環 ---------- */
-  var active = vidA, standby = vidB;
-  var dissolving = false, dissolveStart = 0, dissolveEase = 0;
+  [vidA, vidEnter].forEach(setupVideo);
   function play(v){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
-  /* 依序預載：先讓主層播起來，備用層與進門段之後才載，不搶首屏頻寬 */
-  var standbyWarmed = false, enterWarmed = false;
-  function warmStandby(){
-    if(lite || standbyWarmed) return;
-    standbyWarmed = true;
-    if(!standby.getAttribute("src")){
-      standby.setAttribute("src", "pending");
-      window.__resolveAsset(AMBIENT_SRC, function(u){
-        standby.setAttribute("src", u);
-        standby.preload = "auto";
-        standby.load();
-      });
-    }
-  }
-  function warmEnter(){
-    if(lite || enterWarmed) return;
-    enterWarmed = true;
-    if(!vidEnter.getAttribute("src")){
-      vidEnter.dataset.clip = ENTER_FALLBACK;
-      vidEnter.setAttribute("src", "pending");
-      window.__resolveAsset(ENTER_FALLBACK, function(u){
-        vidEnter.setAttribute("src", u);
-        vidEnter.preload = "auto";
-        vidEnter.load();
-        if(entered && scene.classList.contains("entering")){
-          var pr2 = vidEnter.play();
-          if(pr2 && pr2.catch) pr2.catch(showInner);
-        }
-      });
-    }
-  }
-  function startDissolve(now){
-    dissolving = true;
-    dissolveStart = now;
-    try{ standby.currentTime = 0; }catch(e){}
-    standby.style.zIndex = "2";
-    active.style.zIndex = "1";
-    standby.style.opacity = "0";
-    play(standby);
-  }
-  function finishDissolve(){
-    dissolving = false;
-    dissolveEase = 0;
-    active.pause();
-    active.style.opacity = "0";
-    active.style.filter = "";
-    standby.style.opacity = "1";
-    standby.style.filter = "";
-    glow.style.opacity = "0";
-    var tmp = active; active = standby; standby = tmp;
-  }
-  function resetLoop(){
-    if(lite){
-      glow.style.transition = "none";
-      glow.style.opacity = "0";
-      if(!reduced && !entered) play(active);
-      return;
-    }
-    dissolving = false;
-    dissolveEase = 0;
-    standby.pause();
-    standby.style.opacity = "0";
-    standby.style.filter = "";
-    active.style.opacity = "1";
-    active.style.filter = "";
-    active.style.zIndex = "1";
-    glow.style.opacity = "0";
-    try{ active.currentTime = LOOP_START; }catch(e){}
-    if(!reduced && !entered) play(active);
-  }
-  var lastHotT = -1;
-  var lastLiteTick = 0;
-  /* 手機烘焙循環：檔案 0→4.03 秒為原片 1.45→5.48 秒，
-     4.03→5.48 秒為溶解段（原片尾淡入原片頭），之後原生 loop 接回開頭 */
-  var LITE_FADE_START = 4.0333, LITE_FADE_DUR = 1.45;
-  function tickLite(){
-    /* 手機不用 rAF 每幀喚醒：定時器約 7fps 更新熱區即可，人物移動慢、跟得上 */
-    if(entered || document.hidden) return;
-    var ft = active.currentTime || 0;
-    if(Math.abs(ft - lastHotT) < 0.01) return;
-    lastHotT = ft;
-    var e = 0;
-    if(ft >= LITE_FADE_START){
-      e = Math.min(1, (ft - LITE_FADE_START) / LITE_FADE_DUR);
-    }
-    var ease = e*e*(3-2*e);
-    var tOut = srcTime(ft + LITE_FADE_DUR);
-    var tIn = srcTime(Math.max(0, ft - LITE_FADE_START));
-    hotspots.forEach(function(el){
-      var key = el.dataset.key || "animals";
-      var a = trackAt(key, tOut);
-      var pos = a;
-      if(e > 0){
-        var b = trackAt(key, tIn);
-        pos = a.map(function(v, j){ return v + (b[j]-v)*ease; });
-      }
-      el.style.left = pos[0] + "%";
-      el.style.top = pos[1] + "%";
-      el.style.height = pos[2] + "%";
-      el.style.width = pos[3] + "%";
-    });
-  }
-  function tick(now){
-    if(lite) return;
-    if(!entered && !reduced){
-      if(dissolving){
-        var p = Math.min(1, (now - dissolveStart) / DISSOLVE_DUR);
-        dissolveEase = p*p*(3-2*p);
-        var e = dissolveEase;
-        standby.style.opacity = String(e);
-        if(!lite){
-          standby.style.filter = "blur(" + ((1-e)*7).toFixed(2) + "px) brightness(" + (1+(1-e)*0.13).toFixed(3) + ") saturate(" + (1+(1-e)*0.05).toFixed(3) + ")";
-          active.style.filter = "blur(" + (e*7).toFixed(2) + "px) brightness(" + (1+e*0.13).toFixed(3) + ") saturate(" + (1+e*0.05).toFixed(3) + ")";
-        }
-        glow.style.opacity = String(Math.sin(p*Math.PI) * 0.34);
-        if(p >= 1) finishDissolve();
-      }else if(active.currentTime >= 2.5 && !standbyWarmed){
-        warmStandby();
-      }else if(active.ended || active.currentTime >= DISSOLVE_AT){
-        if(standby.readyState >= 3 && !active.ended){
-          startDissolve(now);
-        }else if(active.ended || active.currentTime >= DISSOLVE_AT + 1.3){
-          /* 備用層還沒緩衝好（慢速網路）：不硬切，先跳回循環點繼續播，
-             封面圖在底層墊著，畫面不會黑掉或卡死 */
-          warmStandby();
-          resetLoop();
-        }
-      }
-    }
-    /* 熱區跟隨人物；溶解期間在兩層位置之間平滑移動。
-       影片沒在前進時不重寫樣式，省手機效能 */
-    var tOut = srcTime(active.currentTime || 0);
-    if(!dissolving && Math.abs(tOut - lastHotT) < 0.008){
-      requestAnimationFrame(tick);
-      return;
-    }
-    lastHotT = tOut;
-    var tIn = dissolving ? srcTime(standby.currentTime || 0) : tOut;
-    hotspots.forEach(function(el){
-      var key = el.dataset.key || "animals";
-      var a = trackAt(key, tOut);
-      var pos = a;
-      if(dissolving){
-        var b = trackAt(key, tIn);
-        pos = a.map(function(v, j){ return v + (b[j]-v)*dissolveEase; });
-      }
-      el.style.left = pos[0] + "%";
-      el.style.top = pos[1] + "%";
-      el.style.height = pos[2] + "%";
-      el.style.width = pos[3] + "%";
-    });
-    requestAnimationFrame(tick);
-  }
 
-  /* ---------- 場景尺寸：橫式全版，手機直式以模糊背景襯 16:9 畫面 ---------- */
-  var focusX = 0.56;
+  /* ---------- 場景尺寸：橫式全版，手機直式以背景襯 16:9 畫面 ---------- */
   function layout(){
     var vw = window.innerWidth, vh = window.innerHeight, aspect = vw/vh;
     var w, h, x, y;
@@ -1021,17 +674,16 @@
       w = vw; h = vw*9/16; x = 0; y = (vh-h)/2;
     }else if(aspect >= 1){
       h = vh; w = vh*16/9;
-      x = Math.max(vw-w, Math.min(0, vw/2 - focusX*w)); y = 0;
+      x = Math.max(vw-w, Math.min(0, vw/2 - 0.56*w)); y = 0;
     }else{
       w = vh*1.32; h = w*9/16;
-      var fx = entered ? focusX : 0.63;
-      x = Math.max(vw-w, Math.min(0, vw/2 - fx*w));
+      x = Math.max(vw-w, Math.min(0, vw/2 - 0.63*w));
       y = Math.max(0, vh*0.11);
     }
     scene.style.width = w + "px";
     scene.style.height = h + "px";
     scene.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-    scene.style.borderRadius = (aspect < 1 && !lite) ? "26px" : "0";
+    scene.style.borderRadius = (aspect < 1 && !liteLayout) ? "26px" : "0";
   }
   var lastVW = window.innerWidth, lastVH = window.innerHeight;
   window.addEventListener("resize", function(){
@@ -1073,119 +725,71 @@
     fitTitleEn();
   });
 
-  /* ---------- 氛圍循環啟動（背景載入，不阻塞首屏） ----------
-     封面圖與右上角按鈕先呈現、可先點進內頁；首屏畫完後才開始載影片，
-     桌面此時才換全畫質版來源。播起來後才依序預載備用層與進門段。 */
-  vidA.style.opacity = "1";
+  /* ---------- 影片背景串流：按鈕與封面先呈現，不等影片 ----------
+     首屏畫完後才開始載排隊段並播放，同時背景預載走進去段，
+     點選身分時走進去段已就緒，溶解接續不卡頓。 */
   var ambientStarted = false;
   function startAmbient(){
     if(ambientStarted || entered) return;
     if(document.hidden){ setTimeout(startAmbient, 600); return; }
     ambientStarted = true;
-    window.__resolveAsset(AMBIENT_SRC, function(u){
-      vidA.setAttribute("src", u);
-      vidA.preload = "auto";
-      vidA.load();
-      if(!reduced && !entered && !document.hidden) play(vidA);
-    });
-  }
-  function playAmbient(){
-    if(!ambientStarted || entered || reduced || document.hidden) return;
-    if(active.paused) play(active);
-    if(dissolving && standby.paused) play(standby);
-  }
-  /* 等首屏呈現（雙 rAF）再稍候片刻才載影片，開啟當下不跟封面與按鈕搶資源 */
-  requestAnimationFrame(function(){
-    requestAnimationFrame(function(){ setTimeout(startAmbient, 300); });
-  });
-  if(reduced){
-    vidA.addEventListener("loadedmetadata", function(){
-      try{ vidA.currentTime = 2.0; }catch(e){}
-    });
-  }else{
-    vidA.addEventListener("canplay", playAmbient);
-    vidB.addEventListener("canplay", playAmbient);
-    var warmTimersSet = false;
-    function onAmbientPlaying(){
-      playHint.classList.remove("show");
-      if(warmTimersSet) return;
-      warmTimersSet = true;
-      document.body.classList.add("vid-playing");
-      setTimeout(function(){
-        var poster = document.querySelector("#scene img.poster");
-        if(poster) poster.style.display = "none";
-      }, 700);
-      setTimeout(warmStandby, 600);
-      setTimeout(warmEnter, 2600);
-      /* 內頁圖與字體不在入口背景預載，進內頁時才載，不搶影片與點按資源 */
+    if(vidA.getAttribute("src") !== AMBIENT_SRC) vidA.setAttribute("src", AMBIENT_SRC);
+    vidA.preload = "auto";
+    vidA.load();
+    if(reduced){
+      vidA.addEventListener("loadedmetadata", function(){
+        try{ vidA.currentTime = 2.0; }catch(e){}
+      });
+    }else{
+      play(vidA);
     }
-    vidA.addEventListener("playing", onAmbientPlaying);
-    vidB.addEventListener("playing", onAmbientPlaying);
-
-    /* 卡住看守：還在載入（資料未足／下載中）不跳點按提示，封面圖先墊著；
-       只有資料已足卻播不動（自動播放被擋）持續一段時間，才顯示點按播放 */
-    var lastSeenT = -1, stuckSince = 0;
-    setInterval(function(){
-      if(!ambientStarted || entered || document.hidden) return;
-      var t = active.currentTime || 0;
-      if(!active.paused && Math.abs(t - lastSeenT) > 0.05){
-        lastSeenT = t;
-        stuckSince = 0;
-        playHint.classList.remove("show");
-        return;
-      }
-      lastSeenT = t;
-      if(active.readyState < 3 || active.networkState === 2){
-        stuckSince = 0;
-        playHint.classList.remove("show");
-        return;
-      }
-      if(!stuckSince) stuckSince = Date.now();
-      playAmbient();
-      if(Date.now() - stuckSince > 3500) playHint.classList.add("show");
-    }, 1000);
-    playHint.addEventListener("click", function(){
-      playHint.classList.remove("show");
-      stuckSince = 0;
-      if(active.readyState < 2 && active.getAttribute("src") && active.getAttribute("src") !== "pending") active.load();
-      play(active);
-      warmStandby();
-    });
-    /* 任何一次點按都順手解鎖自動播放（瀏覽器擋 autoplay 時） */
-    document.getElementById("stage").addEventListener("pointerdown", playAmbient, true);
-    document.addEventListener("visibilitychange", function(){
-      if(document.hidden){
-        vidA.pause(); vidB.pause();
-      }else{
-        playAmbient();
-      }
-    });
-    window.addEventListener("pageshow", playAmbient);
+    /* 走進去段背景預載（稍晚一點，讓排隊段先出畫面） */
+    setTimeout(preloadEnter, 350);
   }
-  if(lite){
-    tickLite();
-    setInterval(tickLite, 140);
-  }else{
-    requestAnimationFrame(tick);
+  var enterPreloaded = false;
+  function preloadEnter(){
+    if(enterPreloaded) return;
+    enterPreloaded = true;
+    vidEnter.setAttribute("src", ENTER_SRC);
+    vidEnter.preload = "auto";
+    vidEnter.load();
   }
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ setTimeout(startAmbient, 200); });
+  });
+  vidA.addEventListener("playing", function(){
+    document.body.classList.add("vid-playing");
+    setTimeout(function(){
+      var poster = document.querySelector("#scene img.poster");
+      if(poster) poster.style.display = "none";
+    }, 700);
+  });
+  /* 任何一次點按都順手解鎖自動播放（瀏覽器擋 autoplay 時） */
+  document.getElementById("stage").addEventListener("pointerdown", function(){
+    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
+  }, true);
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){
+      vidA.pause(); vidEnter.pause();
+    }else if(!entered && !reduced && ambientStarted){
+      play(vidA);
+    }
+  });
+  window.addEventListener("pageshow", function(){
+    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
+  });
 
-  /* 內頁圖片延後載入：入口不預載，進內頁時才載（版位已由 aspect-ratio 預留，不跳版）。 */
+  /* ---------- 內頁圖片與字體延後載入：入口不預載，進內頁時才載 ---------- */
   var innerImgsLoaded = false;
-  function loadOneInnerImage(img){
-    if(!img.getAttribute("data-src")) return;
-    var p = img.getAttribute("data-src");
-    img.removeAttribute("data-src");
-    window.__resolveAsset(p, function(u){
-      img.src = u;
-      if(img.decode) img.decode().catch(function(){});
-    });
-  }
   function loadInnerImages(){
     if(innerImgsLoaded) return;
     innerImgsLoaded = true;
-    Array.prototype.forEach.call(document.querySelectorAll("img[data-src]"), loadOneInnerImage);
+    /* 圖片皆為原生 src＋lazy：進內頁（走進去影片播放期間）改 eager 提前載完 */
+    Array.prototype.forEach.call(document.querySelectorAll(".inner-page img"), function(img){
+      img.loading = "eager";
+      if(img.decode) img.decode().catch(function(){});
+    });
   }
-  /* 字體延後：進內頁時才載，入口首屏與影片不被字體拖慢 */
   var fontsLoaded = false;
   function loadFonts(){
     if(fontsLoaded) return;
@@ -1193,117 +797,52 @@
     var link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap";
-    link.onload = fitTitleEn; /* 字體換上後，左上英文重新對齊中文 */
+    link.onload = fitTitleEn;
     document.head.appendChild(link);
   }
 
-  /* ---------- hover：只有揮手泡泡，不放大、不顯示稱謂 ---------- */
-  var activePerson = null;
-  function respond(el){
-    if(entered) return;
-    if(activePerson && activePerson !== el) activePerson.classList.remove("responding");
-    activePerson = el;
-    el.classList.add("responding");
+  /* ---------- 選身分：接續女放射師走進去段，再進對應內頁 ---------- */
+  var enterTimers = [];
+  function clearEnterTimers(){
+    enterTimers.forEach(clearTimeout);
+    enterTimers = [];
   }
-  function unrespond(el){
-    if(activePerson !== el) return;
-    activePerson = null;
-    el.classList.remove("responding");
-  }
-  persons.forEach(function(el){
-    el.addEventListener("pointerenter", function(){ respond(el); });
-    el.addEventListener("pointerleave", function(){ unrespond(el); });
-    el.addEventListener("focus", function(){ respond(el); });
-    el.addEventListener("blur", function(){ unrespond(el); });
-  });
-
-  /* ---------- 動物：點了跳一下 ---------- */
-  animals.addEventListener("click", function(){
-    animals.classList.remove("boing");
-    void animals.offsetWidth;
-    animals.classList.add("boing");
-  });
-
-  /* ---------- 進入：點哪位人物，就播他的進門段 ---------- */
-  var enterTimer = null;
-  function enter(role, personEl, direct){
+  function enter(role){
     if(entered) return;
     entered = true;
     currentRole = role;
-    dissolving = false;
-    playHint.classList.remove("show");
-    standby.pause();
-    glow.style.opacity = "0";
-    active.style.opacity = "1"; active.style.filter = "";
-    standby.style.opacity = "0"; standby.style.filter = "";
-    if(activePerson) unrespond(activePerson);
     document.body.classList.add("entering");
-    if(personEl) personEl.classList.add("picked");
-    /* 進內頁才載內頁圖與字體 */
     loadFonts();
     loadInnerImages();
-    if(direct || reduced){
-      /* 右上角小按鈕：不等影片、直接進內頁，手機尤其可靠 */
-      active.pause();
+    if(reduced){
+      vidA.pause();
       showInner();
       return;
     }
-    if(lite){
-      /* 手機不播進門影片：鏡頭推近＋陽光光暈，直接進內頁，不會卡在轉場 */
-      focusX = 0.66;
-      layout();
-      zoom.style.transformOrigin = "70% 52%";
-      zoom.style.transform = "scale(1.12)";
-      glow.style.transition = "opacity .35s ease";
-      glow.style.opacity = "0.85";
-      enterTimer = setTimeout(function(){
-        showInner();
-        vidA.pause();
-      }, 380);
-      return;
-    }
-    var key = personEl ? personEl.dataset.key : (role === "student" ? "stuF" : "radF");
-    var src = ENTER_CLIPS[key] || ENTER_FALLBACK;
-    enterWarmed = true;
-    if(vidEnter.dataset.clip !== src){
-      vidEnter.dataset.clip = src;
-      window.__resolveAsset(src, function(u){
-        vidEnter.setAttribute("src", u);
-        vidEnter.preload = "auto";
-        vidEnter.load();
-        if(entered && scene.classList.contains("entering")){
-          var pr2 = vidEnter.play();
-          if(pr2 && pr2.catch) pr2.catch(showInner);
-        }
-      });
-    }
-    focusX = 0.66;
-    layout();
-    zoom.style.transformOrigin = "70% 52%";
-    zoom.style.transform = "scale(1.07)";
-    scene.classList.add("switching");
-    setTimeout(function(){
-      scene.classList.add("entering");
-      try{ vidEnter.currentTime = 0; }catch(e){}
-      if(vidEnter.getAttribute("src") && vidEnter.getAttribute("src") !== "pending"){
-        var pr = vidEnter.play();
-        if(pr && pr.catch) pr.catch(showInner);
-      }
-      /* 進門影片若遲遲播不起來（網路慢），直接進內頁，不讓使用者對著靜止畫面等 */
-      setTimeout(function(){
-        if(entered && vidEnter.currentTime < 0.05) showInner();
-      }, 2000);
-      setTimeout(function(){
-        scene.classList.remove("switching");
-        vidA.pause(); vidB.pause();
-      }, 700);
-    }, 480);
-    enterTimer = setTimeout(showInner, 480 + 5600);
+    preloadEnter();
+    /* 鏡頭緩推＋陽光光暈，溶解到走進去段 */
+    zoom.style.transformOrigin = "68% 52%";
+    zoom.style.transform = "scale(1.06)";
+    glow.style.transition = "opacity .8s ease";
+    glow.style.opacity = "0.5";
+    enterTimers.push(setTimeout(function(){ glow.style.opacity = "0"; }, 900));
+    try{ vidEnter.currentTime = 0; }catch(e){}
+    var pr = vidEnter.play();
+    if(pr && pr.catch) pr.catch(function(){ showInner(); });
+    scene.classList.add("entering");
+    enterTimers.push(setTimeout(function(){ vidA.pause(); }, 850));
+    /* 走進去段若遲遲播不起來（網路慢），直接進內頁，不讓使用者等 */
+    enterTimers.push(setTimeout(function(){
+      if(entered && vidEnter.currentTime < 0.1) showInner();
+    }, 2600));
+    /* 保底：最遲 7 秒進內頁 */
+    enterTimers.push(setTimeout(showInner, 7000));
   }
   function showInner(){
     if(!entered) return;
     var page = currentRole === "student" ? innerStudent : inner;
     if(page.classList.contains("show")) return;
+    clearEnterTimers();
     loadFonts();
     loadInnerImages();
     page.classList.add("show");
@@ -1314,41 +853,36 @@
   vidEnter.addEventListener("ended", showInner);
   function leave(){
     entered = false;
-    clearTimeout(enterTimer);
+    clearEnterTimers();
     document.body.classList.remove("entering");
     scene.classList.remove("entering");
-    scene.classList.remove("switching");
     [inner, innerStudent].forEach(function(page){
       page.classList.remove("show");
       page.setAttribute("aria-hidden","true");
       page.scrollTop = 0;
     });
+    toolPage.classList.remove("show");
+    toolPage.setAttribute("aria-hidden","true");
     currentRole = null;
-    persons.forEach(function(el){ el.classList.remove("picked"); });
     zoom.style.transform = "scale(1)";
     glow.style.transition = "none";
     glow.style.opacity = "0";
-    focusX = 0.56;
-    layout();
     vidEnter.pause();
-    /* 若進內頁時影片還沒開始背景載入，返回入口時才啟動（桌面換全畫質版） */
+    try{ vidEnter.currentTime = 0; }catch(e){}
     if(!ambientStarted) startAmbient();
-    else resetLoop();
+    else if(!reduced) play(vidA);
   }
-  persons.forEach(function(el){
-    el.addEventListener("click", function(){ enter(el.dataset.role, el); });
-  });
   Array.prototype.forEach.call(document.querySelectorAll(".enter-btn"), function(btn){
-    btn.addEventListener("click", function(){
-      enter(btn.dataset.role, null, true);
-    });
+    btn.addEventListener("click", function(){ enter(btn.dataset.role); });
   });
   window.addEventListener("keydown", function(ev){
-    if(ev.key === "Escape" && entered) leave();
+    if(ev.key !== "Escape") return;
+    if(toolPage.classList.contains("show")) closeTool();
+    else if(entered) leave();
   });
 
   /* ---------- 內頁：篩選、卡片、返回（放射師／學生共用） ---------- */
-  Array.prototype.forEach.call(document.querySelectorAll(".inner-back"), function(b){
+  Array.prototype.forEach.call(document.querySelectorAll(".inner-back:not(#toolBack)"), function(b){
     b.addEventListener("click", leave);
   });
   [inner, innerStudent].forEach(function(page){
@@ -1370,24 +904,40 @@
       });
     });
   });
-  var toastTimer = null;
-  var cards = Array.prototype.slice.call(document.querySelectorAll(".card[data-title]"));
-  cards.forEach(function(c){
+
+  /* ---------- 工具卡：全版開啟查詢頁，返回回到原本內頁 ----------
+     查詢頁首次點開才載入，不搶入口影片與內頁圖片頻寬；
+     之後再開沿用同一頁，查詢狀態保留。 */
+  var toolFrame = document.getElementById("toolFrame");
+  var toolBack = document.getElementById("toolBack");
+  var lastToolCard = null;
+  function openTool(card){
+    if(!toolFrame.getAttribute("src")) toolFrame.setAttribute("src", "assets/dose-lookup.html");
+    lastToolCard = card;
+    toolPage.classList.add("show");
+    toolPage.setAttribute("aria-hidden","false");
+    toolBack.focus({preventScroll:true});
+  }
+  function closeTool(){
+    if(!toolPage.classList.contains("show")) return;
+    toolPage.classList.remove("show");
+    toolPage.setAttribute("aria-hidden","true");
+    if(lastToolCard) lastToolCard.focus({preventScroll:true});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".card[data-tool]"), function(c){
     c.addEventListener("click", function(ev){
       ev.preventDefault();
-      toast.textContent = "即將開啟「" + c.dataset.title + "」（" + c.dataset.sys + "）· 連結待接上";
-      toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 3200);
+      openTool(c);
     });
   });
+  toolBack.addEventListener("click", closeTool);
 
   /* 直接預覽內頁：網址加 #radiographer 或 #student */
   if(window.location.hash === "#radiographer" || window.location.hash === "#student"){
     entered = true;
     currentRole = window.location.hash === "#student" ? "student" : "radiographer";
     document.body.classList.add("entering");
-    vidA.pause(); vidB.pause();
+    vidA.pause(); vidEnter.pause();
     showInner();
   }
 })();

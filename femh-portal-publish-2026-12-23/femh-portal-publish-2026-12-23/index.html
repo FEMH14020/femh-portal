@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>亞東紀念醫院 核子醫學科</title>
+<!-- 字體與內頁圖延到進內頁才載入，不搶入口影片頻寬；入口先以系統字呈現 -->
+<link rel="preload" as="image" href="assets/queue-poster-mobile.jpg" media="(max-width: 900px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/queue-poster.jpg" media="(min-width: 901px)" fetchpriority="high">
+<style>
+  :root{
+    --ink:#123a3a;
+    --teal:#0f766e;
+    --amber:#b45309;
+    --bottom-pad:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#bfe3f2;overscroll-behavior:none}
+  body{
+    font-family:"Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--ink);
+    user-select:none;-webkit-user-select:none;
+  }
+  #stage{position:fixed;inset:0;overflow:hidden}
+  #backdrop{
+    position:absolute;inset:-40px;
+    background:url(assets/queue-poster.jpg) center/cover no-repeat;
+    filter:blur(28px) saturate(1.15) brightness(1.05);
+    transform:scale(1.1);
+  }
+  #scene{
+    position:absolute;left:0;top:0;overflow:hidden;
+    box-shadow:0 24px 80px rgba(18,58,58,.35);
+    transition:transform 1.1s cubic-bezier(.3,.7,.2,1);
+    will-change:transform;
+  }
+  #zoom{position:absolute;inset:0;transition:transform .9s cubic-bezier(.25,.8,.25,1);will-change:transform}
+  #scene video,#scene img.poster{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;pointer-events:none;
+  }
+  #scene img.poster{z-index:0;transition:opacity .6s ease}
+  body.vid-playing #scene img.poster{opacity:0}
+  .vid-ambient{z-index:1;will-change:opacity}
+  /* 手機（lite）：溶解只用透明度＋光暈，不對影片套模糊濾鏡，避免掉幀卡住 */
+  /* 手機徹底輕量化：全屏模糊背景、backdrop-filter、大陰影都是 iOS 卡住主因，全部拿掉 */
+  body.lite{background:linear-gradient(180deg,#a8d8f0 0%,#cfeaf7 42%,#f3e9d2 78%,#e8dcc2 100%)}
+  body.lite #backdrop{display:none}
+  body.lite #scene{box-shadow:none;will-change:auto;transition:none}
+  body.lite #zoom{will-change:auto;transition:transform .38s cubic-bezier(.25,.8,.25,1)}
+  body.lite .vid-ambient{will-change:auto}
+  /* 全屏漸層覆蓋層（光暈／陰影）在 iOS 上每幀都要跟影片合成，手機直接拿掉，
+     進門時的光暈改由 JS 短暫開啟一次 */
+  body.lite .shade{display:none}
+  body.lite #glow{display:none}
+  body.lite.entering #glow{display:block}
+  body.lite .enter-btn,body.lite .card .chip,body.lite .role-badge{
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  body.lite .inner-page::before{display:none}
+  /* 觸控 hover 會黏住：手機不跑無限循環動畫，避免背景一直重繪 */
+  #vidEnter{opacity:0;z-index:2;transition:opacity .75s ease}
+  #scene.entering #vidEnter{opacity:1}
+  #glow{
+    position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse 90% 75% at 50% 38%,rgba(255,246,214,.95),rgba(255,240,200,.45) 55%,rgba(255,240,200,0) 78%);
+  }
+  .shade{position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:linear-gradient(to bottom,rgba(255,255,255,.14),transparent 20%,transparent 84%,rgba(18,58,58,.12))}
+
+  /* ---------- 左上：醫院科別（純文字，無底色加框） ---------- */
+  #title{
+    position:absolute;left:max(24px,env(safe-area-inset-left));z-index:6;
+    top:calc(20px + env(safe-area-inset-top,0px));
+    pointer-events:none;transition:opacity .6s ease;
+    text-shadow:0 1px 10px rgba(255,255,255,.85),0 0 3px rgba(255,255,255,.9);
+  }
+  #title h1{
+    font-family:"Noto Serif TC","Songti TC",serif;font-weight:700;
+    font-size:16.5px;letter-spacing:.22em;line-height:1.25;color:var(--ink);white-space:nowrap;
+  }
+  /* 英文兩行左右對齊中文：字距由 JS 依中文實際寬度均分撐滿（此處為初始值） */
+  #title .en{
+    margin-top:5px;font-size:8px;font-weight:500;letter-spacing:.3em;
+    line-height:1.75;color:#2c5a58;text-transform:uppercase;white-space:nowrap;
+  }
+  #title .en span{display:block}
+
+  body.entering #title,body.entering #dock{opacity:0;pointer-events:none}
+
+  /* ---------- 身分選擇按鈕：右上角小按鈕，先於影片呈現、可直接點 ---------- */
+  #dock{
+    position:absolute;z-index:7;
+    right:max(24px,env(safe-area-inset-right));
+    top:calc(20px + env(safe-area-inset-top,0px));
+    transition:opacity .5s ease;
+  }
+  #dock .row{display:flex;gap:10px}
+  .enter-btn{
+    padding:9px 18px 9px calc(18px + .2em);min-height:40px;
+    font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.2em;white-space:nowrap;
+    color:#fff;background:linear-gradient(180deg,rgba(20,150,140,.94),rgba(13,110,102,.94));
+    border:1.5px solid rgba(255,255,255,.95);border-radius:999px;cursor:pointer;
+    box-shadow:0 14px 34px rgba(13,90,84,.42),inset 0 1px 0 rgba(255,255,255,.45);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    transition:transform .22s cubic-bezier(.2,1.2,.3,1.2),box-shadow .22s ease;
+  }
+  .enter-btn.student{
+    background:linear-gradient(180deg,rgba(224,138,30,.95),rgba(180,83,9,.95));
+    box-shadow:0 14px 34px rgba(150,72,8,.42),inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .enter-btn:hover{transform:translateY(-2px) scale(1.03)}
+  .enter-btn:active{transform:scale(.96)}
+  .enter-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+  /* ---------- 內頁（Feltling：上方溫潤漸層紅＋下方奶油米白） ---------- */
+  .inner-page{
+    --acc:#c8102e;--acc-deep:#3d0a0a;--warm:#d97706;
+    /* 溫潤漸層紅：左深酒紅 → 右緋紅，右上柔和光暈 */
+    --red-grad:
+      radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),
+      radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),
+      linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);
+    --cream:#f7f3ec;--ink-dark:#1b1512;--gray:#6f6a63;--line:#e3dcd0;
+    position:fixed;inset:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(ellipse 90% 50% at 15% -5%,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),
+      linear-gradient(180deg,#f9f5ee 0,#f7f3ec 420px,#f4eee3 100%);
+    color:var(--ink-dark);
+    /* 未開啟時完全不渲染（display:none），入口影片不用跟兩頁內頁搶效能 */
+    display:none;
+  }
+  @keyframes innerIn{
+    from{opacity:0;transform:translateY(30px)}
+    to{opacity:1;transform:none}
+  }
+  /* 毛氈纖維質感：細噪點覆蓋，不擋互動 */
+  .inner-page::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.32;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  }
+  .inner-page > *{position:relative;z-index:1}
+  .inner-page.show{display:block;animation:innerIn .55s cubic-bezier(.25,.8,.25,1)}
+  .inner-top{
+    position:sticky;top:0;z-index:5;
+    display:flex;align-items:center;gap:20px;
+    padding:calc(14px + env(safe-area-inset-top,0px)) max(28px,env(safe-area-inset-left)) 14px max(28px,env(safe-area-inset-right));
+    background:var(--red-grad);color:#fff7e6;
+    box-shadow:0 10px 30px rgba(110,2,22,.3),inset 0 -1px 0 rgba(255,247,230,.14);
+  }
+  .inner-brand{display:flex;align-items:center;gap:11px;white-space:nowrap}
+  .inner-brand .dot{
+    width:9px;height:9px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 32% 30%,#fff7e6,#fbbf24 72%);
+    box-shadow:0 0 0 3px rgba(251,191,36,.28);
+  }
+  .inner-brand .name{font-family:"Noto Serif TC",serif;font-weight:700;font-size:16.5px;letter-spacing:.16em}
+  .inner-nav{display:flex;gap:26px;margin:0 auto}
+  .inner-nav button{
+    background:none;border:0;cursor:pointer;font-family:inherit;
+    font-size:14.5px;font-weight:500;letter-spacing:.14em;color:rgba(255,247,230,.8);
+    padding:6px 2px;transition:color .2s ease;
+  }
+  .inner-nav button:hover{color:#fff}
+  .inner-nav button:focus-visible{outline:2px solid #fde68a;outline-offset:3px;border-radius:6px}
+  .inner-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+  .role-badge{
+    padding:6px 14px 6px calc(14px + .2em);border-radius:999px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,247,230,.45);
+    font-size:13px;font-weight:700;letter-spacing:.2em;color:#fff7e6;white-space:nowrap;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .inner-back{
+    padding:9px 18px 9px calc(18px + .18em);min-height:40px;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.18em;white-space:nowrap;
+    color:#3d0a0a;background:linear-gradient(180deg,#fffdf6,#f7ead2);border:0;transition:transform .2s ease;
+    box-shadow:0 6px 18px rgba(69,10,10,.35),inset 0 1px 0 #fff;
+  }
+  .inner-back:hover{transform:translateY(-1px)}
+  .inner-back:active{transform:scale(.96)}
+  .inner-back:focus-visible{outline:3px solid #fde68a;outline-offset:3px}
+  .inner-wrap{max-width:1180px;margin:0 auto;padding:0 28px calc(56px + var(--bottom-pad))}
+  /* 大標題區：與頂欄同一片溫潤漸層紅，奶油白字 */
+  .inner-hero-band{
+    background:var(--red-grad);color:#fff7e6;
+    box-shadow:0 24px 48px rgba(110,2,22,.22),inset 0 -1px 0 rgba(255,247,230,.12);
+  }
+  .inner-hero{
+    max-width:1180px;margin:0 auto;
+    display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:end;
+    padding:54px 28px 48px;
+  }
+  .inner-hero .en{font-size:11px;font-weight:700;letter-spacing:.5em;color:#ffc9a8}
+  .inner-hero h2{
+    margin-top:14px;font-family:"Noto Serif TC",serif;font-weight:700;
+    font-size:clamp(38px,5.2vw,62px);line-height:1.28;letter-spacing:.04em;color:#fff7e6;
+    text-shadow:0 2px 24px rgba(64,0,12,.35);
+  }
+  .inner-hero h2 .accent{color:#ffcf6e}
+  .inner-hero .lead{
+    font-size:16px;line-height:1.9;letter-spacing:.06em;color:rgba(255,247,230,.92);
+    text-shadow:0 1px 14px rgba(64,0,12,.3);
+  }
+  .inner-hero .team{
+    margin-top:22px;width:100%;aspect-ratio:16/8.6;object-fit:cover;object-position:center 38%;
+    border-radius:28px;border:6px solid #fff7e6;background:#f7ead2;color:#7a4a2b;
+    box-shadow:0 26px 54px rgba(64,0,12,.42);display:block;
+  }
+  .filters{display:flex;flex-wrap:wrap;gap:10px;padding:34px 0 30px}
+  .filter-btn{
+    padding:10px 22px 10px calc(22px + .16em);min-height:44px;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:14.5px;font-weight:700;letter-spacing:.16em;
+    color:#3a332d;background:#ffffff;border:1.5px solid var(--line);
+    box-shadow:0 2px 10px rgba(61,40,20,.06);
+    transition:background .25s ease,color .25s ease,border-color .25s ease,transform .2s ease;
+  }
+  .filter-btn:hover{border-color:#d8b7ae;color:var(--acc-deep);transform:translateY(-1px)}
+  .filter-btn:active{transform:scale(.96)}
+  .filter-btn.active{
+    background:linear-gradient(180deg,#d81b3a,#b30d29);border-color:transparent;color:#fff;
+    box-shadow:0 12px 26px rgba(200,16,46,.32),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .filter-btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+  .cards.single{grid-template-columns:minmax(0,780px)}
+  .card{
+    display:block;text-decoration:none;color:inherit;background:#ffffff;border-radius:28px;overflow:hidden;
+    border:1px solid #eae2d4;
+    box-shadow:0 18px 40px rgba(61,40,20,.13),0 4px 14px rgba(61,40,20,.07);
+    transition:transform .35s cubic-bezier(.25,.8,.25,1),box-shadow .35s ease;
+  }
+  .card:hover{transform:translateY(-7px);box-shadow:0 32px 62px rgba(61,40,20,.2),0 10px 24px rgba(61,40,20,.1)}
+  .card:active{transform:translateY(-2px) scale(.995)}
+  .card:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+  .card.hide{display:none}
+  .card .pic{position:relative;overflow:hidden;background:#f3ead9;color:#7a4a2b}
+  .card .pic img{
+    display:block;width:100%;aspect-ratio:16/10.4;object-fit:cover;
+    transition:transform .65s cubic-bezier(.25,.8,.25,1);
+  }
+  .card:hover .pic img{transform:scale(1.07) rotate(-.7deg)}
+  .card .chip{
+    position:absolute;left:18px;top:18px;
+    padding:6px 14px 6px calc(14px + .18em);border-radius:999px;
+    background:rgba(22,13,11,.8);color:#fff7e6;
+    font-size:12px;font-weight:700;letter-spacing:.18em;
+    backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+    box-shadow:inset 0 0 0 1px rgba(255,247,230,.25),0 4px 14px rgba(22,13,11,.3);
+  }
+  .card .body{padding:24px 28px 26px;background:#ffffff}
+  .card .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .card .animal{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--acc)}
+  .card .sys{font-size:12px;letter-spacing:.1em;color:#a39a8f;white-space:nowrap}
+  .card h3{
+    margin-top:8px;font-family:"Noto Serif TC",serif;font-weight:700;
+    font-size:25px;letter-spacing:.05em;line-height:1.4;color:var(--ink-dark);
+  }
+  .card p{margin-top:8px;font-size:15px;line-height:1.8;letter-spacing:.04em;color:var(--gray)}
+  .card .go{
+    margin-top:18px;display:inline-flex;align-items:center;gap:8px;
+    font-size:14.5px;font-weight:700;letter-spacing:.14em;color:var(--acc);
+  }
+  .card .go .arrow{transition:transform .3s ease}
+  .card:hover .go .arrow{transform:translateX(5px)}
+  .inner-foot{
+    margin-top:52px;padding-top:26px;border-top:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between;
+    font-size:12.5px;letter-spacing:.2em;color:#a39a8f;
+  }
+  /* ---------- 工具頁：全版開啟查詢工具（內容為獨立頁面，首次點開才載入） ---------- */
+  #toolPage{
+    --red-grad:
+      radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),
+      radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),
+      linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);
+    position:fixed;inset:0;z-index:25;display:none;flex-direction:column;background:#f5f0e6;
+  }
+  #toolPage.show{display:flex;animation:innerIn .45s cubic-bezier(.25,.8,.25,1)}
+  .tool-top{
+    flex:none;display:flex;align-items:center;gap:16px;
+    padding:calc(12px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));
+    background:var(--red-grad);color:#fff7e6;
+    box-shadow:0 10px 30px rgba(110,2,22,.3),inset 0 -1px 0 rgba(255,247,230,.14);
+  }
+  .tool-top .spacer{flex:1}
+  #toolFrame{flex:1;width:100%;border:0;display:block;background:#f5f0e6}
+  @media (max-width:900px){
+    .inner-nav{display:none}
+    .inner-hero{grid-template-columns:1fr;gap:26px;padding-top:40px;padding-bottom:40px}
+    .inner-hero .team{aspect-ratio:16/9}
+  }
+  @media (max-width:680px){
+    /* 手機：圖卡兩欄並排（兩個兩個），卡片與文字同步縮小 */
+    .cards{grid-template-columns:1fr 1fr;gap:14px}
+    .cards.single{grid-template-columns:calc((100% - 14px)/2)}
+    .inner-wrap{padding:0 16px calc(44px + var(--bottom-pad))}
+    .inner-hero{padding-left:18px;padding-right:18px}
+    .inner-top{padding-left:18px;padding-right:18px;gap:12px}
+    .inner-brand .name{font-size:14.5px}
+    .role-badge{display:none}
+    .card{border-radius:20px}
+    .card .pic img{aspect-ratio:16/11}
+    .card .chip{left:10px;top:10px;padding:4px 10px 4px calc(10px + .14em);font-size:10.5px;letter-spacing:.14em}
+    .card .body{padding:13px 14px 15px}
+    .card .meta{flex-direction:column;gap:2px}
+    .card .animal{font-size:11px;letter-spacing:.08em}
+    .card .sys{font-size:10.5px}
+    .card h3{margin-top:5px;font-size:16.5px;line-height:1.45;letter-spacing:.03em}
+    .card p{margin-top:5px;font-size:12.5px;line-height:1.65}
+    .card .go{margin-top:10px;font-size:12.5px;letter-spacing:.1em}
+    .filters{gap:8px;padding:26px 0 22px}
+    .filter-btn{padding:8px 16px 8px calc(16px + .14em);min-height:40px;font-size:13.5px}
+  }
+  @media (max-width:640px){
+    #title{left:16px;top:calc(14px + env(safe-area-inset-top,0px))}
+    #title h1{font-size:14px;letter-spacing:.16em}
+    #title .en{font-size:7px;letter-spacing:.16em;margin-top:4px}
+    #dock{right:16px;top:calc(14px + env(safe-area-inset-top,0px))}
+    #dock .row{gap:8px}
+    .enter-btn{padding:8px 14px 8px calc(14px + .16em);min-height:38px;font-size:13.5px;letter-spacing:.16em}
+  }
+  @media (max-width:380px){
+    /* 小手機：標題與右上角按鈕同時縮小，避免左右相撞 */
+    #title h1{font-size:12.5px;letter-spacing:.1em}
+    #title .en{font-size:6.5px}
+    #dock{right:12px}
+    #dock .row{gap:6px}
+    .enter-btn{padding:7px 11px 7px calc(11px + .12em);min-height:36px;font-size:13px;letter-spacing:.12em}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #scene,#zoom,#dock,.card,.card .pic img{transition-duration:.15s}
+    .inner-page.show,#toolPage.show{animation:none}
+    .card:hover{transform:none}
+    .card:hover .pic img{transform:none}
+  }
+</style>
+<script>
+/* 圖片載入失敗時自動重試一次（繞過舊快取），避免整頁破圖只剩 alt 文字 */
+document.addEventListener("error", function(ev){
+  var img = ev.target;
+  if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
+  img.dataset.retried = "1";
+  var src = img.getAttribute("src");
+  if(!src) return;
+  img.removeAttribute("srcset");
+  img.src = src.split("?")[0] + "?r=1";
+}, true);
+</script>
+</head>
+<body>
+<main id="stage" aria-label="亞東紀念醫院核子醫學科入口">
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="scene">
+    <div id="zoom">
+      <img class="poster" src="assets/queue-poster-mobile.jpg" srcset="assets/queue-poster-mobile.jpg 768w, assets/queue-poster.jpg 1280w" sizes="100vw" fetchpriority="high" decoding="async" alt="大晴天，皮克斯風動物與放射師、實習學生在亞東紀念醫院核子醫學科門口排隊">
+      <!-- 首頁不卡優先：封面圖與身分按鈕先呈現、可先點，影片不阻塞首屏；
+           排隊段為高畫質無縫循環版，首屏呈現後背景串流播放，
+           走進去段同時背景預載，點選身分即可順暢接續 -->
+      <video class="vid-ambient" id="vidA" src="assets/queue-ambient-loop.mp4"
+             muted playsinline webkit-playsinline loop preload="none"
+             disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+      <video id="vidEnter"
+             muted playsinline webkit-playsinline preload="none"
+             disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+      <div id="glow" aria-hidden="true"></div>
+      <div class="shade"></div>
+    </div>
+  </div>
+
+  <header id="title">
+    <h1>亞東紀念醫院 核子醫學科</h1>
+    <p class="en"><span>Far Eastern Memorial Hospital</span><span>Department of Nuclear Medicine</span></p>
+  </header>
+
+
+  <div id="dock" role="group" aria-label="選擇身分">
+    <div class="row">
+      <button class="enter-btn" data-role="radiographer" type="button">放射師</button>
+      <button class="enter-btn student" data-role="student" type="button">實習生</button>
+    </div>
+  </div>
+
+  <section id="inner" class="inner-page" aria-hidden="true" aria-label="放射師網站">
+    <div class="inner-top">
+      <div class="inner-brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="name">亞東紀念醫院 核子醫學科</span>
+      </div>
+      <nav class="inner-nav" aria-label="功能分類">
+        <button type="button" data-filter="schedule">排程班表</button>
+        <button type="button" data-filter="safety">藥物與安全</button>
+        <button type="button" data-filter="teaching">教學</button>
+        <button type="button" data-filter="tools">工具</button>
+      </nav>
+      <div class="inner-actions">
+        <span class="role-badge">放射師</span>
+        <button class="inner-back" type="button">返回入口</button>
+      </div>
+    </div>
+
+    <div class="inner-hero-band">
+      <div class="inner-hero">
+        <div>
+          <div class="en">NUCLEAR MEDICINE</div>
+          <h2>今天的工作，<br>從<span class="accent">這裡</span>開始。</h2>
+        </div>
+        <div>
+          <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由八位動物夥伴陪你一起上工。</p>
+          <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
+        </div>
+      </div>
+    </div>
+
+    <div class="inner-wrap">
+      <div class="filters" role="group" aria-label="篩選功能分類">
+        <button class="filter-btn active" type="button" data-filter="all">全部</button>
+        <button class="filter-btn" type="button" data-filter="schedule">排程班表</button>
+        <button class="filter-btn" type="button" data-filter="safety">藥物與安全</button>
+        <button class="filter-btn" type="button" data-filter="teaching">教學</button>
+        <button class="filter-btn" type="button" data-filter="tools">工具</button>
+      </div>
+
+      <div class="cards" id="cards">
+        <a class="card" href="https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA" target="_blank" rel="noopener" data-cat="schedule" data-title="每日病人排程" data-sys="SharePoint">
+          <div class="pic">
+            <img src="assets/card-schedule.jpg" loading="lazy" decoding="async" alt="柴犬仔仔坐在候診區，看著牆上的時鐘與排程表準時等候">
+            <span class="chip">排程班表</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">柴犬仔仔 · 準時等候</span><span class="sys">SharePoint</span></div>
+            <h3>每日病人排程</h3>
+            <p>今日檢查名單與時段，一眼掌握。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&amp;file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;wdwpf=doclib-t" target="_blank" rel="noopener" data-cat="schedule" data-title="放射師班表" data-sys="SharePoint">
+          <div class="pic">
+            <img src="assets/card-roster.jpg" loading="lazy" decoding="async" alt="戴眼鏡的貓頭鷹在檯燈下看班表，窗外是月亮與夜空">
+            <span class="chip">排程班表</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">貓頭鷹 · 夜班守護</span><span class="sys">SharePoint</span></div>
+            <h3>放射師班表</h3>
+            <p>班別、夜班與休假安排查詢。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B1EA4B8CA-9EA5-479A-8B1F-308FA2CB8D58%7D&amp;file=2025FDG%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true" target="_blank" rel="noopener" data-cat="safety" data-title="FDG藥物到貨確認" data-sys="SharePoint">
+          <div class="pic">
+            <img src="assets/card-fdg.jpg" loading="lazy" decoding="async" alt="戴護目鏡的蜜蜂抱著藥物包裹，飛向櫃檯送達">
+            <span class="chip">藥物與安全</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">蜜蜂 · 準時送達</span><span class="sys">SharePoint</span></div>
+            <h3>FDG藥物到貨確認</h3>
+            <p>藥物送達即確認，劑量不耽擱。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/5936d073-1188-4185-977e-63f0e3b4e12e?tenantId=f611cf53-b686-4814-b035-58908d4900be&amp;hint=f7b1ecd1-d725-45b2-9aca-607fe84917fa&amp;sourcetime=1796879129837&amp;source=portal" target="_blank" rel="noopener" data-cat="safety" data-title="放射性廢棄物處置" data-sys="PowerApps">
+          <div class="pic">
+            <img src="assets/card-waste.jpg" loading="lazy" decoding="async" alt="浣熊戴黃色手套，把廢棄物分類放進有輻射標誌的黃色桶子">
+            <span class="chip">藥物與安全</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">浣熊 · 分類高手</span><span class="sys">PowerApps</span></div>
+            <h3>放射性廢棄物處置</h3>
+            <p>分類、登記與暫存處置紀錄。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BC8732BEF-E9BC-4FDB-B7AD-CE0390EAE49A%7D&amp;file=%E4%BA%9E%E6%9D%B1%E7%B4%80%E5%BF%B5%E9%86%AB%E9%99%A2%20%E6%A0%B8%E5%AD%90%E9%86%AB%E5%AD%B8%E7%A7%91%20%E7%A2%98131%E7%97%85%E6%88%BF%E8%BC%BB%E5%B0%84%E5%81%B5%E6%B8%AC%E7%B4%80%E9%8C%84.xlsx&amp;action=default&amp;mobileredirect=true" target="_blank" rel="noopener" data-cat="safety" data-title="碘131病房輻射偵測紀錄" data-sys="SharePoint">
+          <div class="pic">
+            <img src="assets/card-i131.jpg" loading="lazy" decoding="async" alt="蝙蝠拿著輻射偵測器，在碘131病房門口仔細偵測">
+            <span class="chip">藥物與安全</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">蝙蝠 · 偵測專家</span><span class="sys">SharePoint</span></div>
+            <h3>碘131病房輻射偵測紀錄</h3>
+            <p>病房劑量率偵測與紀錄填報。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/7733fb14-12bb-4548-9643-d018756630e6?tenantId=f611cf53-b686-4814-b035-58908d4900be&amp;hint=ea4d718f-7cc7-47f6-9c4a-73250ad2c0b3&amp;sourcetime=1796880452507&amp;source=portal" target="_blank" rel="noopener" data-cat="safety" data-title="地震安全回報" data-sys="PowerApps">
+          <div class="pic">
+            <img src="assets/card-earthquake.jpg" loading="lazy" decoding="async" alt="土撥鼠在搖晃的控制室扶著桌子，文件飛起、螢幕晃動">
+            <span class="chip">藥物與安全</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">土撥鼠 · 警覺回報</span><span class="sys">PowerApps</span></div>
+            <h3>地震安全回報</h3>
+            <p>震後人員與設備安全回報。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh14020.github.io/nm-feedback/" target="_blank" rel="noopener" data-cat="teaching" data-title="教學回饋撰寫" data-sys="教學網站">
+          <div class="pic">
+            <img src="assets/card-feedback.jpg" loading="lazy" decoding="async" alt="鸚鵡站在筆記本旁，張開翅膀說話回饋">
+            <span class="chip">教學</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">鸚鵡 · 回饋傳聲</span><span class="sys">教學網站</span></div>
+            <h3>教學回饋撰寫</h3>
+            <p>實習學生教學回饋與評量撰寫。</p>
+            <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener" data-cat="teaching" data-title="實習學生教學網站" data-sys="教學網站">
+          <div class="pic">
+            <img src="assets/card-teach.jpg" loading="lazy" decoding="async" alt="小兔子背著書包抱著教科書，在核醫控制室看著影像螢幕學習做筆記">
+            <span class="chip">教學</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">小兔子 · 認真學習</span><span class="sys">教學網站</span></div>
+            <h3>實習學生教學網站</h3>
+            <p>放射師教學數位平台：教學簡報、情境模擬與國考測驗，依臨床流程與 EPA 整理。</p>
+            <span class="go">前往學習 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="assets/dose-lookup.html" data-cat="tools" data-tool="dose">
+          <div class="pic">
+            <img src="assets/card-dose.jpg" loading="lazy" decoding="async" alt="狐獴穿著背心別著劑量計，拿平板查看劑量圖表查詢">
+            <span class="chip">工具</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">狐獴 · 精算劑量</span><span class="sys">查詢工具</span></div>
+            <h3>輻射劑量查詢</h3>
+            <p>有效劑量、停止哺乳與避孕間隔，臨床即查。</p>
+            <span class="go">開啟工具 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="inner-foot">
+        <span>亞東紀念醫院 核子醫學科</span>
+        <span>放射師</span>
+      </div>
+    </div>
+  </section>
+  <section id="innerStudent" class="inner-page" aria-hidden="true" aria-label="實習學生網站">
+    <div class="inner-top">
+      <div class="inner-brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="name">亞東紀念醫院 核子醫學科</span>
+      </div>
+      <nav class="inner-nav" aria-label="功能分類">
+        <button type="button" data-filter="learning">教學學習</button>
+        <button type="button" data-filter="tools">工具</button>
+      </nav>
+      <div class="inner-actions">
+        <span class="role-badge student">實習學生</span>
+        <button class="inner-back" type="button">返回入口</button>
+      </div>
+    </div>
+
+    <div class="inner-hero-band">
+      <div class="inner-hero">
+        <div>
+          <div class="en">NUCLEAR MEDICINE</div>
+          <h2>實習學習，<br>從<span class="accent">這裡</span>開始。</h2>
+        </div>
+        <div>
+          <p class="lead">教學簡報、情境模擬與國考測驗，依臨床流程、EPA 與歷屆國考題整理，陪你一步步走進核子醫學科。</p>
+          <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
+        </div>
+      </div>
+    </div>
+
+    <div class="inner-wrap">
+      <div class="filters" role="group" aria-label="篩選功能分類">
+        <button class="filter-btn active" type="button" data-filter="all">全部</button>
+        <button class="filter-btn" type="button" data-filter="learning">教學學習</button>
+        <button class="filter-btn" type="button" data-filter="tools">工具</button>
+      </div>
+
+      <div class="cards">
+        <a class="card" href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener" data-cat="learning" data-title="實習學生教學網站" data-sys="教學網站">
+          <div class="pic">
+            <img src="assets/card-teach.jpg" loading="lazy" decoding="async" alt="小兔子背著書包抱著教科書，在核醫控制室看著影像螢幕學習做筆記">
+            <span class="chip">教學學習</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">小兔子 · 認真學習</span><span class="sys">教學網站</span></div>
+            <h3>實習學生教學網站</h3>
+            <p>放射師教學數位平台：教學簡報、情境模擬與國考測驗，依臨床流程與 EPA 整理。</p>
+            <span class="go">前往學習 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="card" href="assets/dose-lookup.html" data-cat="tools" data-tool="dose">
+          <div class="pic">
+            <img src="assets/card-dose.jpg" loading="lazy" decoding="async" alt="狐獴穿著背心別著劑量計，拿平板查看劑量圖表查詢">
+            <span class="chip">工具</span>
+          </div>
+          <div class="body">
+            <div class="meta"><span class="animal">狐獴 · 精算劑量</span><span class="sys">查詢工具</span></div>
+            <h3>輻射劑量查詢</h3>
+            <p>有效劑量、停止哺乳與避孕間隔，臨床即查。</p>
+            <span class="go">開啟工具 <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="inner-foot">
+        <span>亞東紀念醫院 核子醫學科</span>
+        <span>實習學生</span>
+      </div>
+    </div>
+  </section>
+  <section id="toolPage" aria-hidden="true" aria-label="輻射劑量查詢工具">
+    <div class="tool-top">
+      <div class="inner-brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="name">輻射劑量查詢</span>
+      </div>
+      <span class="spacer"></span>
+      <button class="inner-back" id="toolBack" type="button">返回內頁</button>
+    </div>
+    <iframe id="toolFrame" title="輻射劑量快速查詢"></iframe>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var scene = document.getElementById("scene");
+  var zoom = document.getElementById("zoom");
+  var vidA = document.getElementById("vidA");
+  var vidEnter = document.getElementById("vidEnter");
+  var glow = document.getElementById("glow");
+  var inner = document.getElementById("inner");
+  var innerStudent = document.getElementById("innerStudent");
+  var toolPage = document.getElementById("toolPage");
+  var currentRole = null;
+  var entered = false;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var conn = navigator.connection || {};
+  /* 手機版面輕量化（拿掉全屏模糊等重合成效果）；影片維持高畫質，
+     只有省流量／慢速網路才改用輕量循環版 */
+  var liteLayout = window.matchMedia("(max-width: 900px)").matches ||
+             window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
+  if(liteLayout) document.body.classList.add("lite");
+  var liteVideo = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
+  var AMBIENT_SRC = liteVideo ? "assets/queue-ambient-lite.mp4" : "assets/queue-ambient-loop.mp4";
+  var ENTER_SRC = "assets/queue-enter.mp4";
+  function setupVideo(v){
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+  }
+  [vidA, vidEnter].forEach(setupVideo);
+  function play(v){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
+
+  /* ---------- 場景尺寸：橫式全版，手機直式以背景襯 16:9 畫面 ---------- */
+  function layout(){
+    var vw = window.innerWidth, vh = window.innerHeight, aspect = vw/vh;
+    var w, h, x, y;
+    if(aspect >= 16/9){
+      w = vw; h = vw*9/16; x = 0; y = (vh-h)/2;
+    }else if(aspect >= 1){
+      h = vh; w = vh*16/9;
+      x = Math.max(vw-w, Math.min(0, vw/2 - 0.56*w)); y = 0;
+    }else{
+      w = vh*1.32; h = w*9/16;
+      x = Math.max(vw-w, Math.min(0, vw/2 - 0.63*w));
+      y = Math.max(0, vh*0.11);
+    }
+    scene.style.width = w + "px";
+    scene.style.height = h + "px";
+    scene.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+    scene.style.borderRadius = (aspect < 1 && !liteLayout) ? "26px" : "0";
+  }
+  var lastVW = window.innerWidth, lastVH = window.innerHeight;
+  window.addEventListener("resize", function(){
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 手機網址列伸縮只改高度：小幅變化不重排，避免影片畫面一直跳動重繪 */
+    if(vw === lastVW && Math.abs(vh - lastVH) < 140) return;
+    lastVW = vw; lastVH = vh;
+    layout();
+  });
+  layout();
+
+  /* ---------- 左上英文左右對齊中文 ----------
+     量中文標題的字面寬度（扣除尾端 letter-spacing），
+     再把每行英文的字距均分，讓英文左右邊與中文齊平。 */
+  function fitTitleEn(){
+    var h1 = document.querySelector("#title h1");
+    var lines = document.querySelectorAll("#title .en span");
+    if(!h1 || !lines.length) return;
+    var range = document.createRange();
+    range.selectNodeContents(h1);
+    var h1Spacing = parseFloat(window.getComputedStyle(h1).letterSpacing) || 0;
+    var target = range.getBoundingClientRect().width - h1Spacing;
+    Array.prototype.forEach.call(lines, function(line){
+      line.style.letterSpacing = "0px";
+      range.selectNodeContents(line);
+      var natural = range.getBoundingClientRect().width;
+      var gaps = line.textContent.length - 1;
+      if(gaps > 0 && target > natural){
+        line.style.letterSpacing = ((target - natural) / gaps) + "px";
+      }
+    });
+  }
+  fitTitleEn();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitleEn);
+  var titleVW = window.innerWidth;
+  window.addEventListener("resize", function(){
+    if(window.innerWidth === titleVW) return;
+    titleVW = window.innerWidth;
+    fitTitleEn();
+  });
+
+  /* ---------- 影片背景串流：按鈕與封面先呈現，不等影片 ----------
+     首屏畫完後才開始載排隊段並播放，同時背景預載走進去段，
+     點選身分時走進去段已就緒，溶解接續不卡頓。 */
+  var ambientStarted = false;
+  function startAmbient(){
+    if(ambientStarted || entered) return;
+    if(document.hidden){ setTimeout(startAmbient, 600); return; }
+    ambientStarted = true;
+    if(vidA.getAttribute("src") !== AMBIENT_SRC) vidA.setAttribute("src", AMBIENT_SRC);
+    vidA.preload = "auto";
+    vidA.load();
+    if(reduced){
+      vidA.addEventListener("loadedmetadata", function(){
+        try{ vidA.currentTime = 2.0; }catch(e){}
+      });
+    }else{
+      play(vidA);
+    }
+    /* 走進去段背景預載（稍晚一點，讓排隊段先出畫面） */
+    setTimeout(preloadEnter, 350);
+  }
+  var enterPreloaded = false;
+  function preloadEnter(){
+    if(enterPreloaded) return;
+    enterPreloaded = true;
+    vidEnter.setAttribute("src", ENTER_SRC);
+    vidEnter.preload = "auto";
+    vidEnter.load();
+  }
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ setTimeout(startAmbient, 200); });
+  });
+  vidA.addEventListener("playing", function(){
+    document.body.classList.add("vid-playing");
+    setTimeout(function(){
+      var poster = document.querySelector("#scene img.poster");
+      if(poster) poster.style.display = "none";
+    }, 700);
+  });
+  /* 任何一次點按都順手解鎖自動播放（瀏覽器擋 autoplay 時） */
+  document.getElementById("stage").addEventListener("pointerdown", function(){
+    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
+  }, true);
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){
+      vidA.pause(); vidEnter.pause();
+    }else if(!entered && !reduced && ambientStarted){
+      play(vidA);
+    }
+  });
+  window.addEventListener("pageshow", function(){
+    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
+  });
+
+  /* ---------- 內頁圖片與字體延後載入：入口不預載，進內頁時才載 ---------- */
+  var innerImgsLoaded = false;
+  function loadInnerImages(){
+    if(innerImgsLoaded) return;
+    innerImgsLoaded = true;
+    /* 圖片皆為原生 src＋lazy：進內頁（走進去影片播放期間）改 eager 提前載完 */
+    Array.prototype.forEach.call(document.querySelectorAll(".inner-page img"), function(img){
+      img.loading = "eager";
+      if(img.decode) img.decode().catch(function(){});
+    });
+  }
+  var fontsLoaded = false;
+  function loadFonts(){
+    if(fontsLoaded) return;
+    fontsLoaded = true;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap";
+    link.onload = fitTitleEn;
+    document.head.appendChild(link);
+  }
+
+  /* ---------- 選身分：接續女放射師走進去段，再進對應內頁 ---------- */
+  var enterTimers = [];
+  function clearEnterTimers(){
+    enterTimers.forEach(clearTimeout);
+    enterTimers = [];
+  }
+  function enter(role){
+    if(entered) return;
+    entered = true;
+    currentRole = role;
+    document.body.classList.add("entering");
+    loadFonts();
+    loadInnerImages();
+    if(reduced){
+      vidA.pause();
+      showInner();
+      return;
+    }
+    preloadEnter();
+    /* 鏡頭緩推＋陽光光暈，溶解到走進去段 */
+    zoom.style.transformOrigin = "68% 52%";
+    zoom.style.transform = "scale(1.06)";
+    glow.style.transition = "opacity .8s ease";
+    glow.style.opacity = "0.5";
+    enterTimers.push(setTimeout(function(){ glow.style.opacity = "0"; }, 900));
+    try{ vidEnter.currentTime = 0; }catch(e){}
+    var pr = vidEnter.play();
+    if(pr && pr.catch) pr.catch(function(){ showInner(); });
+    scene.classList.add("entering");
+    enterTimers.push(setTimeout(function(){ vidA.pause(); }, 850));
+    /* 走進去段若遲遲播不起來（網路慢），直接進內頁，不讓使用者等 */
+    enterTimers.push(setTimeout(function(){
+      if(entered && vidEnter.currentTime < 0.1) showInner();
+    }, 2600));
+    /* 保底：最遲 7 秒進內頁 */
+    enterTimers.push(setTimeout(showInner, 7000));
+  }
+  function showInner(){
+    if(!entered) return;
+    var page = currentRole === "student" ? innerStudent : inner;
+    if(page.classList.contains("show")) return;
+    clearEnterTimers();
+    loadFonts();
+    loadInnerImages();
+    page.classList.add("show");
+    page.setAttribute("aria-hidden","false");
+    page.scrollTop = 0;
+    page.querySelector(".inner-back").focus({preventScroll:true});
+  }
+  vidEnter.addEventListener("ended", showInner);
+  function leave(){
+    entered = false;
+    clearEnterTimers();
+    document.body.classList.remove("entering");
+    scene.classList.remove("entering");
+    [inner, innerStudent].forEach(function(page){
+      page.classList.remove("show");
+      page.setAttribute("aria-hidden","true");
+      page.scrollTop = 0;
+    });
+    toolPage.classList.remove("show");
+    toolPage.setAttribute("aria-hidden","true");
+    currentRole = null;
+    zoom.style.transform = "scale(1)";
+    glow.style.transition = "none";
+    glow.style.opacity = "0";
+    vidEnter.pause();
+    try{ vidEnter.currentTime = 0; }catch(e){}
+    if(!ambientStarted) startAmbient();
+    else if(!reduced) play(vidA);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".enter-btn"), function(btn){
+    btn.addEventListener("click", function(){ enter(btn.dataset.role); });
+  });
+  window.addEventListener("keydown", function(ev){
+    if(ev.key !== "Escape") return;
+    if(toolPage.classList.contains("show")) closeTool();
+    else if(entered) leave();
+  });
+
+  /* ---------- 內頁：篩選、卡片、返回（放射師／學生共用） ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".inner-back:not(#toolBack)"), function(b){
+    b.addEventListener("click", leave);
+  });
+  [inner, innerStudent].forEach(function(page){
+    var filterBtns = Array.prototype.slice.call(page.querySelectorAll(".filter-btn"));
+    var pageCards = Array.prototype.slice.call(page.querySelectorAll(".card"));
+    function setFilter(cat){
+      filterBtns.forEach(function(b){ b.classList.toggle("active", b.dataset.filter === cat); });
+      pageCards.forEach(function(c){
+        c.classList.toggle("hide", cat !== "all" && c.dataset.cat !== cat);
+      });
+    }
+    filterBtns.forEach(function(b){
+      b.addEventListener("click", function(){ setFilter(b.dataset.filter); });
+    });
+    Array.prototype.forEach.call(page.querySelectorAll(".inner-nav button"), function(b){
+      b.addEventListener("click", function(){
+        setFilter(b.dataset.filter);
+        page.querySelector(".cards").scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
+      });
+    });
+  });
+
+  /* ---------- 工具卡：全版開啟查詢頁，返回回到原本內頁 ----------
+     查詢頁首次點開才載入，不搶入口影片與內頁圖片頻寬；
+     之後再開沿用同一頁，查詢狀態保留。 */
+  var toolFrame = document.getElementById("toolFrame");
+  var toolBack = document.getElementById("toolBack");
+  var lastToolCard = null;
+  function openTool(card){
+    if(!toolFrame.getAttribute("src")) toolFrame.setAttribute("src", "assets/dose-lookup.html");
+    lastToolCard = card;
+    toolPage.classList.add("show");
+    toolPage.setAttribute("aria-hidden","false");
+    toolBack.focus({preventScroll:true});
+  }
+  function closeTool(){
+    if(!toolPage.classList.contains("show")) return;
+    toolPage.classList.remove("show");
+    toolPage.setAttribute("aria-hidden","true");
+    if(lastToolCard) lastToolCard.focus({preventScroll:true});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".card[data-tool]"), function(c){
+    c.addEventListener("click", function(ev){
+      ev.preventDefault();
+      openTool(c);
+    });
+  });
+  toolBack.addEventListener("click", closeTool);
+
+  /* 直接預覽內頁：網址加 #radiographer 或 #student */
+  if(window.location.hash === "#radiographer" || window.location.hash === "#student"){
+    entered = true;
+    currentRole = window.location.hash === "#student" ? "student" : "radiographer";
+    document.body.classList.add("entering");
+    vidA.pause(); vidEnter.pause();
+    showInner();
+  }
+})();
+</script>
+</body>
+</html>
