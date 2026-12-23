@@ -1,7 +1,8 @@
 <!doctype html>
-<!-- GitHub Pages 版：素材以 base64 文字檔放在 assets-b64/，由下方 loader 解碼播放
-     （Muse GitHub 連接器只能推文字檔）。之後若把真實 assets/ 資料夾拖上 GitHub，
-     只要拿掉 loader 並還原素材路徑即可，畫面與功能不變。 -->
+<!-- GitHub Pages 版：素材以 base64 文字檔放在 assets-b64/，由 loader 解碼播放
+     （Muse GitHub 連接器只能推文字檔、二進位會被擋）。手機影片已壓到約 0.29MB，
+     並在 head 就先抓封面與影片、封面先行、其餘素材延後，減少手機卡頓。
+     之後若把真實 assets/ 資料夾拖上 GitHub，只要拿掉 loader 並還原素材路徑即可。 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -9,9 +10,34 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>亞東紀念醫院 核子醫學科</title>
+<script>
+/* 提早抓檔：HTML 還在解析就先下載封面與氛圍影片（base64 文字），
+   loader 之後直接用這份結果，不重抓。?v= 為版本號，避免手機用到舊快取。 */
+window.__earlyText = {};
+(function(){
+  var small = window.matchMedia("(max-width: 900px)").matches ||
+              window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
+  var V = "?v=20261223c";
+  function grab(path, urls){
+    window.__earlyText[path] = Promise.all(urls.map(function(u){
+      return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
+    })).then(function(parts){ return parts.join(""); });
+    window.__earlyText[path].catch(function(){});
+  }
+  if(small){
+    grab("assets/queue-poster-mobile.webp", ["assets-b64/queue-poster-mobile.webp.txt"+V]);
+    grab("assets/queue-ambient-lite.mp4", ["assets-b64/queue-ambient-lite.mp4.txt"+V]);
+  }else{
+    grab("assets/queue-poster.webp", ["assets-b64/queue-poster.webp.txt"]);
+    grab("assets/queue-ambient.mp4", [0,1,2,3,4,5].map(function(i){
+      return "assets-b64/queue-ambient.mp4.txt."+i;
+    }));
+  }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<!-- 字體由 JS 延後載入，不擋首屏與影片；先以系統字呈現 -->
 <style>
   :root{
     --ink:#123a3a;
@@ -44,14 +70,15 @@
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;pointer-events:none;
   }
-  #scene img.poster{z-index:0}
+  #scene img.poster{z-index:0;transition:opacity .6s ease}
+  body.vid-playing #scene img.poster{opacity:0}
   .vid-ambient{z-index:1;will-change:opacity}
   /* 手機（lite）：溶解只用透明度＋光暈，不對影片套模糊濾鏡，避免掉幀卡住 */
   /* 手機徹底輕量化：全屏模糊背景、backdrop-filter、大陰影都是 iOS 卡住主因，全部拿掉 */
   body.lite{background:linear-gradient(180deg,#a8d8f0 0%,#cfeaf7 42%,#f3e9d2 78%,#e8dcc2 100%)}
   body.lite #backdrop{display:none}
   body.lite #scene{box-shadow:none;will-change:auto;transition:none}
-  body.lite #zoom{will-change:auto}
+  body.lite #zoom{will-change:auto;transition:transform .38s cubic-bezier(.25,.8,.25,1)}
   body.lite .vid-ambient{will-change:auto}
   body.lite #scene.switching .vid-ambient{filter:none;transition:none}
   /* 全屏漸層覆蓋層（光暈／陰影）在 iOS 上每幀都要跟影片合成，手機直接拿掉，
@@ -676,22 +703,25 @@
 </main>
 
 <script>
-/* 素材 loader：assets-b64/*.txt 為 base64 文字，圖片轉 data URI、影片轉 Blob URL */
+/* 素材 loader：assets-b64/*.txt 為 base64 文字，圖片轉 data URI、影片轉 Blob URL。
+   封面與氛圍影片已在 head 提早抓好，這裡直接解碼，不再等下載。 */
 (function(){
   var cache = {};
-  window.__resolveAsset = function(path, cb){
-    if(cache[path]){ cb(cache[path]); return; }
-    /* 大影片切成小段上傳（GitHub 單次請求大小限制），抓回來再接成完整 base64 */
-    var PARTS = {"assets/queue-ambient.mp4": 6, "assets/queue-enter.mp4": 5};
+  var PARTS = {"assets/queue-ambient.mp4": 6, "assets/queue-enter.mp4": 5};
+  var VERSIONED = {"assets/queue-ambient-lite.mp4": 1, "assets/queue-poster-mobile.webp": 1};
+  function fetchText(path){
+    if(window.__earlyText && window.__earlyText[path]) return window.__earlyText[path];
     var base = "assets-b64/" + path.replace("assets/", "") + ".txt";
     var urls = PARTS[path]
       ? Array.apply(null, {length: PARTS[path]}).map(function(_, i){ return base + "." + i; })
-      : [base];
-    Promise.all(urls.map(function(u){
+      : [base + (VERSIONED[path] ? "?v=20261223c" : "")];
+    return Promise.all(urls.map(function(u){
         return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
-      }))
-      .then(function(parts){ return parts.join(""); })
-      .then(function(t){
+      })).then(function(parts){ return parts.join(""); });
+  }
+  window.__resolveAsset = function(path, cb){
+    if(cache[path]){ cb(cache[path]); return; }
+    fetchText(path).then(function(t){
         t = t.replace(/\s+/g, "");
         var url;
         if(/\.mp4$/.test(path)){
@@ -752,7 +782,7 @@
              window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches ||
              !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
   if(lite) document.body.classList.add("lite");
-  /* 手機只播一支：768×432、24fps、H.264 Baseline、約 0.54MB，
+  /* 手機只播一支：768×432、24fps、H.264 Main、約 0.29MB，
      溶解已烘焙進檔案、原生 loop 無縫循環，不需第二支影片同時解碼。
      進門段手機不播（縮放＋光暈直接進內頁），確保點人物一定進得去。 */
   var AMBIENT_SRC = lite ? "assets/queue-ambient-lite.mp4" : "assets/queue-ambient.mp4";
@@ -978,7 +1008,7 @@
     scene.style.width = w + "px";
     scene.style.height = h + "px";
     scene.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-    scene.style.borderRadius = aspect < 1 ? "26px" : "0";
+    scene.style.borderRadius = (aspect < 1 && !lite) ? "26px" : "0";
   }
   var lastVW = window.innerWidth, lastVH = window.innerHeight;
   window.addEventListener("resize", function(){
@@ -1047,8 +1077,15 @@
       playHint.classList.remove("show");
       if(warmTimersSet) return;
       warmTimersSet = true;
+      document.body.classList.add("vid-playing");
+      setTimeout(function(){
+        var poster = document.querySelector("#scene img.poster");
+        if(poster) poster.style.display = "none";
+      }, 700);
       setTimeout(warmStandby, 600);
       setTimeout(warmEnter, 2600);
+      setTimeout(loadInnerImagesStaggered, 900);
+      setTimeout(loadFonts, 1400);
     }
     vidA.addEventListener("playing", onAmbientPlaying);
     vidB.addEventListener("playing", onAmbientPlaying);
@@ -1066,8 +1103,8 @@
       }
       lastSeenT = t;
       if(!stuckSince) stuckSince = Date.now();
-      playAmbient();
-      if(Date.now() - stuckSince > (lite ? 2200 : 3500)) playHint.classList.add("show");
+      if(active.readyState >= 2) playAmbient();
+      if(Date.now() - stuckSince > 3500) playHint.classList.add("show");
     }, 1000);
     playHint.addEventListener("click", function(){
       playHint.classList.remove("show");
@@ -1094,19 +1131,44 @@
     requestAnimationFrame(tick);
   }
 
-  /* 內頁圖片延後載入：入口影片先拿到全部頻寬，手機進內頁時才載，
-     電腦則在影片播起來後背景預載，進去時已就緒 */
+  /* 內頁圖片延後載入：入口影片先拿到全部頻寬；影片播起來後逐張背景預載，
+     進內頁時已就緒，點人物不用等圖。 */
   var innerImgsLoaded = false;
+  function loadOneInnerImage(img){
+    if(!img.getAttribute("data-src")) return;
+    var p = img.getAttribute("data-src");
+    img.removeAttribute("data-src");
+    window.__resolveAsset(p, function(u){
+      img.src = u;
+      if(img.decode) img.decode().catch(function(){});
+    });
+  }
   function loadInnerImages(){
     if(innerImgsLoaded) return;
     innerImgsLoaded = true;
-    Array.prototype.forEach.call(document.querySelectorAll("img[data-src]"), function(img){
-      var p = img.getAttribute("data-src");
-      img.removeAttribute("data-src");
-      window.__resolveAsset(p, function(u){ img.src = u; });
-    });
+    Array.prototype.forEach.call(document.querySelectorAll("img[data-src]"), loadOneInnerImage);
   }
-  if(!lite) setTimeout(loadInnerImages, 1800);
+  function loadInnerImagesStaggered(){
+    var imgs = Array.prototype.slice.call(document.querySelectorAll("img[data-src]"));
+    imgs.forEach(function(img, i){
+      setTimeout(function(){ loadOneInnerImage(img); }, i * 350);
+    });
+    setTimeout(function(){ innerImgsLoaded = true; }, imgs.length * 350 + 100);
+  }
+  /* 字體延後：首屏與影片優先，之後再換上 Noto 字體 */
+  var fontsLoaded = false;
+  function loadFonts(){
+    if(fontsLoaded) return;
+    fontsLoaded = true;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap";
+    document.head.appendChild(link);
+  }
+  if(reduced){ setTimeout(loadFonts, 600); setTimeout(loadInnerImagesStaggered, 900); }
+  /* 自動播放被擋時也要能進內頁：逾時後照樣補載字體與內頁圖 */
+  setTimeout(loadFonts, 6000);
+  setTimeout(loadInnerImagesStaggered, 7000);
 
   /* ---------- hover：只有揮手泡泡，不放大、不顯示稱謂 ---------- */
   var activePerson = null;
@@ -1160,12 +1222,12 @@
       layout();
       zoom.style.transformOrigin = "70% 52%";
       zoom.style.transform = "scale(1.12)";
-      glow.style.transition = "opacity .55s ease";
+      glow.style.transition = "opacity .35s ease";
       glow.style.opacity = "0.85";
       enterTimer = setTimeout(function(){
         showInner();
         vidA.pause();
-      }, 820);
+      }, 380);
       return;
     }
     var key = personEl ? personEl.dataset.key : (role === "student" ? "stuF" : "radF");
