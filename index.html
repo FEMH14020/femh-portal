@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- GitHub Pages 版：素材以 base64 文字檔放在 assets-b64/，由 loader 解碼播放
-     （Muse GitHub 連接器只能推文字檔、二進位會被擋）。手機影片已壓到約 0.29MB，
-     並在 head 就先抓封面與影片、封面先行、其餘素材延後，減少手機卡頓。
+     （Muse GitHub 連接器只能推文字檔、二進位會被擋）。首頁不卡優先：
+     封面圖與右上角身分按鈕先呈現、可先點進內頁，影片首屏後才背景載入、
+     分段解碼不卡畫面；內頁圖與字體進內頁才載。影片畫質不變，
      之後若把真實 assets/ 資料夾拖上 GitHub，只要拿掉 loader 並還原素材路徑即可。 -->
 <html lang="zh-Hant">
 <head>
@@ -10,34 +11,63 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>亞東紀念醫院 核子醫學科</title>
+<!-- 字體與內頁圖延到進內頁才載入，不搶入口資源；入口先以系統字呈現 -->
 <script>
-/* 提早抓檔：HTML 還在解析就先下載封面與氛圍影片（base64 文字），
-   loader 之後直接用這份結果，不重抓。?v= 為版本號，避免手機用到舊快取。 */
-window.__earlyText = {};
+/* 素材 loader（GitHub Pages 版）：assets-b64/*.txt 為 base64 文字，
+   圖片轉 data URI、影片轉 Blob URL。首屏只先抓封面圖，
+   影片等首屏呈現後由主程式背景載入，不阻塞封面與右上角按鈕。 */
 (function(){
+  var PARTS = {"assets/queue-ambient.mp4": 6, "assets/queue-enter.mp4": 5};
+  var VERSIONED = {"assets/queue-ambient-lite.mp4": 1, "assets/queue-poster-mobile.webp": 1};
+  var textPromises = {}, urlCache = {};
+  function fetchText(path){
+    if(textPromises[path]) return textPromises[path];
+    var base = "assets-b64/" + path.replace("assets/", "") + ".txt";
+    var urls = PARTS[path]
+      ? Array.apply(null, {length: PARTS[path]}).map(function(_, i){ return base + "." + i; })
+      : [base + (VERSIONED[path] ? "?v=20261223c" : "")];
+    textPromises[path] = Promise.all(urls.map(function(u){
+        return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
+      })).then(function(parts){ return parts.join(""); });
+    textPromises[path].catch(function(){});
+    return textPromises[path];
+  }
+  /* 影片分段解碼、段間讓出主執行緒，解碼期間畫面與點按不卡 */
+  function decodeMp4(t, cb){
+    var CHUNK = 262144; /* base64 字元數，須為 4 的倍數 */
+    var bytes = new Uint8Array(Math.floor(t.length * 3 / 4));
+    var pos = 0, out = 0;
+    function step(){
+      var end = Math.min(t.length, pos + CHUNK);
+      var bin = atob(t.slice(pos, end));
+      for(var i = 0; i < bin.length; i++) bytes[out++] = bin.charCodeAt(i);
+      pos = end;
+      if(pos < t.length){ setTimeout(step, 0); return; }
+      cb(URL.createObjectURL(new Blob([bytes.subarray(0, out)], {type: "video/mp4"})));
+    }
+    step();
+  }
+  window.__resolveAsset = function(path, cb){
+    if(urlCache[path]){ cb(urlCache[path]); return; }
+    fetchText(path).then(function(t){
+        t = t.replace(/\s+/g, "");
+        if(/\.mp4$/.test(path)){
+          decodeMp4(t, function(url){ urlCache[path] = url; cb(url); });
+        }else{
+          var url = "data:image/webp;base64," + t;
+          urlCache[path] = url;
+          cb(url);
+        }
+      })
+      .catch(function(){ /* 素材載入失敗時保留漸層底與按鈕，仍可點進內頁 */ });
+  };
   var small = window.matchMedia("(max-width: 900px)").matches ||
               window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
-  var V = "?v=20261223c";
-  function grab(path, urls){
-    window.__earlyText[path] = Promise.all(urls.map(function(u){
-      return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
-    })).then(function(parts){ return parts.join(""); });
-    window.__earlyText[path].catch(function(){});
-  }
-  if(small){
-    grab("assets/queue-poster-mobile.webp", ["assets-b64/queue-poster-mobile.webp.txt"+V]);
-    grab("assets/queue-ambient-lite.mp4", ["assets-b64/queue-ambient-lite.mp4.txt"+V]);
-  }else{
-    grab("assets/queue-poster.webp", ["assets-b64/queue-poster.webp.txt"]);
-    grab("assets/queue-ambient.mp4", [0,1,2,3,4,5].map(function(i){
-      return "assets-b64/queue-ambient.mp4.txt."+i;
-    }));
-  }
+  window.__posterSmall = small;
+  window.__posterPath = small ? "assets/queue-poster-mobile.webp" : "assets/queue-poster.webp";
+  fetchText(window.__posterPath); /* HTML 解析中就先下載封面，其餘素材都不搶 */
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 字體由 JS 延後載入，不擋首屏與影片；先以系統字呈現 -->
 <style>
   :root{
     --ink:#123a3a;
@@ -213,27 +243,28 @@ window.__earlyText = {};
   body.entering .person.picked .ring{opacity:0;transition-delay:.4s;animation:none}
   body.entering #title,body.entering #dock{opacity:0;pointer-events:none}
 
-  /* ---------- 底部身分按鈕 ---------- */
+  /* ---------- 右上角身分小按鈕：點人物之外的可靠備援，直接進內頁 ---------- */
   #dock{
-    position:absolute;left:50%;bottom:calc(24px + var(--bottom-pad));z-index:7;
-    transform:translateX(-50%);
+    position:absolute;z-index:7;
+    right:max(20px,env(safe-area-inset-right));
+    top:calc(18px + env(safe-area-inset-top,0px));
     transition:opacity .5s ease;
   }
-  #dock .row{display:flex;gap:14px}
+  #dock .row{display:flex;gap:8px}
   .enter-btn{
-    padding:14px 34px 14px calc(34px + .28em);min-height:52px;
-    font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.28em;white-space:nowrap;
+    padding:8px 17px 8px calc(17px + .18em);min-height:40px;
+    font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.18em;white-space:nowrap;
     color:#fff;background:linear-gradient(180deg,rgba(20,150,140,.92),rgba(13,110,102,.92));
-    border:2px solid rgba(255,255,255,.92);border-radius:999px;cursor:pointer;
-    box-shadow:0 14px 34px rgba(13,90,84,.42),inset 0 1px 0 rgba(255,255,255,.45);
+    border:1.5px solid rgba(255,255,255,.92);border-radius:999px;cursor:pointer;
+    box-shadow:0 8px 22px rgba(13,90,84,.38),inset 0 1px 0 rgba(255,255,255,.45);
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     transition:transform .22s cubic-bezier(.2,1.2,.3,1.2),box-shadow .22s ease;
   }
   .enter-btn.student{
     background:linear-gradient(180deg,rgba(224,138,30,.94),rgba(180,83,9,.94));
-    box-shadow:0 14px 34px rgba(150,72,8,.42),inset 0 1px 0 rgba(255,255,255,.45);
+    box-shadow:0 8px 22px rgba(150,72,8,.38),inset 0 1px 0 rgba(255,255,255,.45);
   }
-  .enter-btn:hover{transform:translateY(-3px) scale(1.03)}
+  .enter-btn:hover{transform:translateY(-1px) scale(1.03)}
   .enter-btn:active{transform:scale(.96)}
   .enter-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
@@ -437,7 +468,15 @@ window.__earlyText = {};
     .wave{top:-12px;font-size:12.5px;padding:8px 12px}
     .wave svg{left:-36px;width:32px;height:32px}
     .wave.flip svg{left:auto;right:-36px}
-    .enter-btn{padding:12px 24px 12px calc(24px + .28em);font-size:15px}
+    #dock{right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px))}
+    #dock .row{gap:6px}
+    .enter-btn{padding:7px 13px 7px calc(13px + .16em);min-height:38px;font-size:12.5px;letter-spacing:.16em}
+  }
+  @media (max-width:380px){
+    /* 小手機：標題與右上角按鈕同時縮小，避免左右相撞 */
+    #title h1{font-size:12.5px;letter-spacing:.1em}
+    #title .en{font-size:6.5px}
+    .enter-btn{padding:6px 10px 6px calc(10px + .12em);min-height:36px;font-size:11.5px;letter-spacing:.12em}
   }
   @media (prefers-reduced-motion:reduce){
     .person:hover .ring,.person:focus-visible .ring{animation:none}
@@ -456,10 +495,36 @@ window.__earlyText = {};
   <div id="scene">
     <div id="zoom">
       <img class="poster" id="posterImg" decoding="async" alt="大晴天，皮克斯風動物與放射師、實習學生在亞東紀念醫院核子醫學科門口排隊">
-      <!-- 影片來源由 JS 依裝置選擇（手機用低碼率版），且依序預載，避免三支同時搶頻寬卡住 -->
+      <script>
+      (function(){
+        var poster = document.getElementById("posterImg");
+        window.__resolveAsset(window.__posterPath, function(u){
+          poster.src = u;
+          if(!window.__posterSmall){
+            var bd = document.getElementById("backdrop");
+            if(bd) bd.style.backgroundImage = "url(" + u + ")";
+          }
+        });
+      })();
+      </script>
+      <!-- 首頁不卡優先：封面圖與右上角按鈕先呈現、可先點，影片不阻塞首屏；
+           首屏呈現後才背景載入解碼播放（手機輕量版／桌面全畫質版），畫質不變 -->
       <video class="vid-ambient" id="vidA"
-             muted playsinline webkit-playsinline autoplay preload="auto"
+             muted playsinline webkit-playsinline loop preload="none"
              disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+      <script>
+      (function(){
+        var v = document.getElementById("vidA");
+        if(!v) return;
+        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        var c = navigator.connection || {};
+        var lite = window.matchMedia("(max-width: 900px)").matches ||
+                   window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches ||
+                   !!c.saveData || /(^|-)2g$/.test(c.effectiveType || "");
+        if(lite){ v.loop = true; }
+        else{ v.loop = false; v.removeAttribute("loop"); }
+      })();
+      </script>
       <video class="vid-ambient" id="vidB"
              muted playsinline webkit-playsinline preload="none"
              disablepictureinpicture disableremoteplayback aria-hidden="true" style="opacity:0"></video>
@@ -703,52 +768,6 @@ window.__earlyText = {};
 </main>
 
 <script>
-/* 素材 loader：assets-b64/*.txt 為 base64 文字，圖片轉 data URI、影片轉 Blob URL。
-   封面與氛圍影片已在 head 提早抓好，這裡直接解碼，不再等下載。 */
-(function(){
-  var cache = {};
-  var PARTS = {"assets/queue-ambient.mp4": 6, "assets/queue-enter.mp4": 5};
-  var VERSIONED = {"assets/queue-ambient-lite.mp4": 1, "assets/queue-poster-mobile.webp": 1};
-  function fetchText(path){
-    if(window.__earlyText && window.__earlyText[path]) return window.__earlyText[path];
-    var base = "assets-b64/" + path.replace("assets/", "") + ".txt";
-    var urls = PARTS[path]
-      ? Array.apply(null, {length: PARTS[path]}).map(function(_, i){ return base + "." + i; })
-      : [base + (VERSIONED[path] ? "?v=20261223c" : "")];
-    return Promise.all(urls.map(function(u){
-        return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
-      })).then(function(parts){ return parts.join(""); });
-  }
-  window.__resolveAsset = function(path, cb){
-    if(cache[path]){ cb(cache[path]); return; }
-    fetchText(path).then(function(t){
-        t = t.replace(/\s+/g, "");
-        var url;
-        if(/\.mp4$/.test(path)){
-          var bin = atob(t), bytes = new Uint8Array(bin.length);
-          for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          url = URL.createObjectURL(new Blob([bytes], {type: "video/mp4"}));
-        }else{
-          url = "data:image/webp;base64," + t;
-        }
-        cache[path] = url;
-        cb(url);
-      })
-      .catch(function(){ /* 素材載入失敗時保留漸層底與按鈕，仍可點人物進內頁 */ });
-  };
-  var poster = document.getElementById("posterImg");
-  var small = window.matchMedia("(max-width: 900px)").matches ||
-              window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
-  window.__resolveAsset(small ? "assets/queue-poster-mobile.webp" : "assets/queue-poster.webp", function(u){
-    poster.src = u;
-    if(!small){
-      var bd = document.getElementById("backdrop");
-      if(bd) bd.style.backgroundImage = "url(" + u + ")";
-    }
-  });
-})();
-</script>
-<script>
 (function(){
   "use strict";
   var scene = document.getElementById("scene");
@@ -863,6 +882,10 @@ window.__earlyText = {};
         vidEnter.setAttribute("src", u);
         vidEnter.preload = "auto";
         vidEnter.load();
+        if(entered && scene.classList.contains("entering")){
+          var pr2 = vidEnter.play();
+          if(pr2 && pr2.catch) pr2.catch(showInner);
+        }
       });
     }
   }
@@ -1050,26 +1073,36 @@ window.__earlyText = {};
     fitTitleEn();
   });
 
-  /* ---------- 氛圍循環啟動 ----------
-     只先載主層、從頭直接播（不先 seek 到未緩衝的位置，手機才不會卡在開頭）；
-     播起來後才依序預載備用層與進門段。封面圖一直在底層，載入中也有畫面。 */
+  /* ---------- 氛圍循環啟動（背景載入，不阻塞首屏） ----------
+     封面圖與右上角按鈕先呈現、可先點進內頁；首屏畫完後才開始載影片，
+     桌面此時才換全畫質版來源。播起來後才依序預載備用層與進門段。 */
   vidA.style.opacity = "1";
-  window.__resolveAsset(AMBIENT_SRC, function(u){
-    vidA.setAttribute("src", u);
-    vidA.load(); /* iOS：動態設定 src 後要 load() 才會開始緩衝與自動播放 */
-    if(!reduced && !entered && !document.hidden) play(vidA);
-  });
+  var ambientStarted = false;
+  function startAmbient(){
+    if(ambientStarted || entered) return;
+    if(document.hidden){ setTimeout(startAmbient, 600); return; }
+    ambientStarted = true;
+    window.__resolveAsset(AMBIENT_SRC, function(u){
+      vidA.setAttribute("src", u);
+      vidA.preload = "auto";
+      vidA.load();
+      if(!reduced && !entered && !document.hidden) play(vidA);
+    });
+  }
   function playAmbient(){
-    if(entered || reduced || document.hidden) return;
+    if(!ambientStarted || entered || reduced || document.hidden) return;
     if(active.paused) play(active);
     if(dissolving && standby.paused) play(standby);
   }
+  /* 等首屏呈現（雙 rAF）再稍候片刻才載影片，開啟當下不跟封面與按鈕搶資源 */
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ setTimeout(startAmbient, 300); });
+  });
   if(reduced){
     vidA.addEventListener("loadedmetadata", function(){
       try{ vidA.currentTime = 2.0; }catch(e){}
     });
   }else{
-    play(vidA);
     vidA.addEventListener("canplay", playAmbient);
     vidB.addEventListener("canplay", playAmbient);
     var warmTimersSet = false;
@@ -1084,16 +1117,16 @@ window.__earlyText = {};
       }, 700);
       setTimeout(warmStandby, 600);
       setTimeout(warmEnter, 2600);
-      setTimeout(loadInnerImagesStaggered, 900);
-      setTimeout(loadFonts, 1400);
+      /* 內頁圖與字體不在入口背景預載，進內頁時才載，不搶影片與點按資源 */
     }
     vidA.addEventListener("playing", onAmbientPlaying);
     vidB.addEventListener("playing", onAmbientPlaying);
 
-    /* 卡住看守：時間沒前進就重試播放，持續卡住才顯示點按播放按鈕 */
+    /* 卡住看守：還在載入（資料未足／下載中）不跳點按提示，封面圖先墊著；
+       只有資料已足卻播不動（自動播放被擋）持續一段時間，才顯示點按播放 */
     var lastSeenT = -1, stuckSince = 0;
     setInterval(function(){
-      if(entered || document.hidden) return;
+      if(!ambientStarted || entered || document.hidden) return;
       var t = active.currentTime || 0;
       if(!active.paused && Math.abs(t - lastSeenT) > 0.05){
         lastSeenT = t;
@@ -1102,14 +1135,19 @@ window.__earlyText = {};
         return;
       }
       lastSeenT = t;
+      if(active.readyState < 3 || active.networkState === 2){
+        stuckSince = 0;
+        playHint.classList.remove("show");
+        return;
+      }
       if(!stuckSince) stuckSince = Date.now();
-      if(active.readyState >= 2) playAmbient();
+      playAmbient();
       if(Date.now() - stuckSince > 3500) playHint.classList.add("show");
     }, 1000);
     playHint.addEventListener("click", function(){
       playHint.classList.remove("show");
       stuckSince = 0;
-      if(active.readyState < 2 && /^blob:/.test(active.getAttribute("src") || "")) active.load();
+      if(active.readyState < 2 && active.getAttribute("src") && active.getAttribute("src") !== "pending") active.load();
       play(active);
       warmStandby();
     });
@@ -1131,8 +1169,7 @@ window.__earlyText = {};
     requestAnimationFrame(tick);
   }
 
-  /* 內頁圖片延後載入：入口影片先拿到全部頻寬；影片播起來後逐張背景預載，
-     進內頁時已就緒，點人物不用等圖。 */
+  /* 內頁圖片延後載入：入口不預載，進內頁時才載（版位已由 aspect-ratio 預留，不跳版）。 */
   var innerImgsLoaded = false;
   function loadOneInnerImage(img){
     if(!img.getAttribute("data-src")) return;
@@ -1148,14 +1185,7 @@ window.__earlyText = {};
     innerImgsLoaded = true;
     Array.prototype.forEach.call(document.querySelectorAll("img[data-src]"), loadOneInnerImage);
   }
-  function loadInnerImagesStaggered(){
-    var imgs = Array.prototype.slice.call(document.querySelectorAll("img[data-src]"));
-    imgs.forEach(function(img, i){
-      setTimeout(function(){ loadOneInnerImage(img); }, i * 350);
-    });
-    setTimeout(function(){ innerImgsLoaded = true; }, imgs.length * 350 + 100);
-  }
-  /* 字體延後：首屏與影片優先，之後再換上 Noto 字體 */
+  /* 字體延後：進內頁時才載，入口首屏與影片不被字體拖慢 */
   var fontsLoaded = false;
   function loadFonts(){
     if(fontsLoaded) return;
@@ -1163,12 +1193,9 @@ window.__earlyText = {};
     var link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap";
+    link.onload = fitTitleEn; /* 字體換上後，左上英文重新對齊中文 */
     document.head.appendChild(link);
   }
-  if(reduced){ setTimeout(loadFonts, 600); setTimeout(loadInnerImagesStaggered, 900); }
-  /* 自動播放被擋時也要能進內頁：逾時後照樣補載字體與內頁圖 */
-  setTimeout(loadFonts, 6000);
-  setTimeout(loadInnerImagesStaggered, 7000);
 
   /* ---------- hover：只有揮手泡泡，不放大、不顯示稱謂 ---------- */
   var activePerson = null;
@@ -1199,7 +1226,7 @@ window.__earlyText = {};
 
   /* ---------- 進入：點哪位人物，就播他的進門段 ---------- */
   var enterTimer = null;
-  function enter(role, personEl){
+  function enter(role, personEl, direct){
     if(entered) return;
     entered = true;
     currentRole = role;
@@ -1212,7 +1239,12 @@ window.__earlyText = {};
     if(activePerson) unrespond(activePerson);
     document.body.classList.add("entering");
     if(personEl) personEl.classList.add("picked");
-    if(reduced){
+    /* 進內頁才載內頁圖與字體 */
+    loadFonts();
+    loadInnerImages();
+    if(direct || reduced){
+      /* 右上角小按鈕：不等影片、直接進內頁，手機尤其可靠 */
+      active.pause();
       showInner();
       return;
     }
@@ -1253,8 +1285,10 @@ window.__earlyText = {};
     setTimeout(function(){
       scene.classList.add("entering");
       try{ vidEnter.currentTime = 0; }catch(e){}
-      var pr = vidEnter.play();
-      if(pr && pr.catch) pr.catch(showInner);
+      if(vidEnter.getAttribute("src") && vidEnter.getAttribute("src") !== "pending"){
+        var pr = vidEnter.play();
+        if(pr && pr.catch) pr.catch(showInner);
+      }
       /* 進門影片若遲遲播不起來（網路慢），直接進內頁，不讓使用者對著靜止畫面等 */
       setTimeout(function(){
         if(entered && vidEnter.currentTime < 0.05) showInner();
@@ -1270,6 +1304,7 @@ window.__earlyText = {};
     if(!entered) return;
     var page = currentRole === "student" ? innerStudent : inner;
     if(page.classList.contains("show")) return;
+    loadFonts();
     loadInnerImages();
     page.classList.add("show");
     page.setAttribute("aria-hidden","false");
@@ -1296,16 +1331,16 @@ window.__earlyText = {};
     focusX = 0.56;
     layout();
     vidEnter.pause();
-    resetLoop();
+    /* 若進內頁時影片還沒開始背景載入，返回入口時才啟動（桌面換全畫質版） */
+    if(!ambientStarted) startAmbient();
+    else resetLoop();
   }
   persons.forEach(function(el){
     el.addEventListener("click", function(){ enter(el.dataset.role, el); });
   });
   Array.prototype.forEach.call(document.querySelectorAll(".enter-btn"), function(btn){
     btn.addEventListener("click", function(){
-      var key = btn.dataset.role === "student" ? "stuF" : "radF";
-      var match = persons.filter(function(el){ return el.dataset.key === key; })[0];
-      enter(btn.dataset.role, match);
+      enter(btn.dataset.role, null, true);
     });
   });
   window.addEventListener("keydown", function(ev){
