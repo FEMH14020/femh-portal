@@ -776,7 +776,7 @@ $("pdfSubmitBtn").onclick = async () => {
       inspection:f.inspection, anomaly:f.supplement || null, supplement:f.supplement || null,
       attachments, status:hasBad ? "tracking" : "normal", created_by:user.id
     });
-    if(error) throw new Error(/relation|table|schema cache|column/i.test(error.message)
+    if(error) throw new Error(/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行最新建表 SQL。"
       : "送出失敗：" + error.message);
     const blob=await canvasToPdfBlob(reportCanvas(f));
@@ -801,9 +801,9 @@ async function loadReports(){
     .select("*").order("occurred_at",{ascending:false}).limit(200);
   if(error){
     reports = []; renderHome();
-    $("homeList").innerHTML = `<p class="note">${/relation|table|schema cache|column/i.test(error.message)
+    $("homeList").innerHTML = `<p class="note">${/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行建表 SQL，執行後重新整理即可。"
-      : "載入失敗：" + esc(error.message)}</p>`;
+       : "載入失敗：" + esc(error.message) + "（若顯示 permission denied，請在 SQL Editor 執行 grant select, insert, update, delete on public.earthquake_reports to authenticated;）"}</p>`;
     return;
   }
   reports = data; renderHome();
