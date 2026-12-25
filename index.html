@@ -290,7 +290,8 @@
   }
   .inner-hero h2 .h2-line2{display:block;margin-left:0}
   .inner-hero h2 .accent{color:#ffcf6e}
-  .inner-hero h2 .punct{font-size:.52em;vertical-align:.42em;margin-left:.1em}
+  /* 標點縮小並落到右下角（放射師與學生標題共用），不明顯、不搶大字 */
+  .inner-hero h2 .punct{font-size:.4em;vertical-align:-.24em;margin-left:.08em}
   .inner-hero .lead{
     font-size:16px;line-height:1.9;letter-spacing:.06em;color:rgba(255,247,230,.92);
     text-shadow:0 1px 14px rgba(64,0,12,.3);
@@ -609,13 +610,13 @@ document.addEventListener("error", function(ev){
           </div>
         </a>
 
-        <a class="card" href="https://apps.powerapps.com/play/e/default-f611cf53-b686-4814-b035-58908d4900be/a/5936d073-1188-4185-977e-63f0e3b4e12e?tenantId=f611cf53-b686-4814-b035-58908d4900be&amp;hint=f7b1ecd1-d725-45b2-9aca-607fe84917fa&amp;sourcetime=1796879129837&amp;source=portal" target="_blank" rel="noopener" data-cat="safety" data-title="放射性廢棄物處置" data-sys="PowerApps">
+        <a class="card" href="assets/waste-record.html" data-cat="safety" data-title="放射性廢棄物處置" data-sys="紀錄工具" data-tool="waste">
           <div class="pic">
             <img src="assets/card-waste.jpg" loading="lazy" decoding="async" alt="浣熊戴黃色手套，把廢棄物分類放進有輻射標誌的黃色桶子">
             <span class="chip">藥物與安全</span>
           </div>
           <div class="body">
-            <div class="meta"><span class="animal">浣熊 · 分類高手</span><span class="sys">PowerApps</span></div>
+            <div class="meta"><span class="animal">浣熊 · 分類高手</span><span class="sys">紀錄工具</span></div>
             <h3>放射性廢棄物處置</h3>
             <p>分類、登記與暫存處置紀錄。</p>
             <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
@@ -764,16 +765,16 @@ document.addEventListener("error", function(ev){
       </div>
     </div>
   </section>
-  <section id="toolPage" aria-hidden="true" aria-label="輻射劑量查詢工具">
+  <section id="toolPage" aria-hidden="true" aria-label="工具">
     <div class="tool-top">
       <div class="inner-brand">
         <span class="dot" aria-hidden="true"></span>
-        <span class="name">輻射劑量查詢</span>
+        <span class="name" id="toolTitle">輻射劑量查詢</span>
       </div>
       <span class="spacer"></span>
       <button class="inner-back" id="toolBack" type="button">返回內頁</button>
     </div>
-    <iframe id="toolFrame" title="輻射劑量快速查詢"></iframe>
+    <iframe id="toolFrame" title="工具"></iframe>
   </section>
 </main>
 
@@ -1140,8 +1141,14 @@ document.addEventListener("error", function(ev){
   var toolFrame = document.getElementById("toolFrame");
   var toolBack = document.getElementById("toolBack");
   var lastToolCard = null;
+  var toolTitle = document.getElementById("toolTitle");
   function openTool(card){
-    if(!toolFrame.getAttribute("src")) toolFrame.setAttribute("src", "assets/dose-lookup.html");
+    var href = card.getAttribute("href");
+    if(toolFrame.getAttribute("src") !== href) toolFrame.setAttribute("src", href);
+    var t = card.dataset.title || (card.querySelector("h3") ? card.querySelector("h3").textContent : "工具");
+    toolTitle.textContent = t;
+    toolFrame.title = t;
+    toolPage.setAttribute("aria-label", t);
     lastToolCard = card;
     toolPage.classList.add("show");
     toolPage.setAttribute("aria-hidden","false");
