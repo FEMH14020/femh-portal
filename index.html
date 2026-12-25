@@ -1067,6 +1067,7 @@ document.addEventListener("error", function(ev){
     if(entered) return;
     entered = true;
     currentRole = role;
+    history.replaceState(null,"","#"+role);
     loadInnerImages();
     document.body.classList.add("entering");
     if(reduced){ showInner(); return; }
@@ -1085,6 +1086,7 @@ document.addEventListener("error", function(ev){
   }
   function leave(){
     entered = false;
+    history.replaceState(null,"",location.pathname+location.search);
     clearTimeout(enterTimer);
     document.body.classList.remove("entering");
     [inner, innerStudent].forEach(function(page){
