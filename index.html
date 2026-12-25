@@ -330,6 +330,12 @@
     border-radius:28px;border:6px solid #fff7e6;background:#f7ead2;color:#7a4a2b;
     box-shadow:0 26px 54px rgba(64,0,12,.42);display:block;
   }
+  /* 電腦版 hero：標題上移、說明在標題下方左欄，右欄只有放大的圖；放射師與學生共用座標 */
+  @media (min-width:901px){
+    .inner-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:start;padding:36px 28px 44px}
+    .inner-hero .lead{margin-top:22px;max-width:520px;min-height:61px}
+    .inner-hero .team{margin-top:0;aspect-ratio:16/9.2}
+  }
   .filters{display:flex;flex-wrap:wrap;gap:10px;padding:34px 0 30px}
   .filter-btn{
     padding:10px 22px 10px calc(22px + .16em);min-height:44px;border-radius:999px;cursor:pointer;
@@ -419,7 +425,9 @@
     .inner-hero h2,.inner-hero .lead{text-shadow:none}
     .card{box-shadow:0 8px 22px rgba(61,40,20,.12)}
     .inner-nav{display:none}
-    .inner-hero{grid-template-columns:1fr;gap:26px;padding-top:40px;padding-bottom:40px}
+    .inner-hero{grid-template-columns:1fr;gap:22px;padding-top:40px;padding-bottom:40px}
+    .inner-hero .lead{margin-top:26px}
+    .inner-hero .team{margin-top:0}
     .inner-hero .team{aspect-ratio:16/9}
   }
   @media (max-width:680px){
@@ -583,9 +591,9 @@ document.addEventListener("error", function(ev){
         <div>
           <div class="en">NUCLEAR MEDICINE</div>
           <h2>今天的工作<span class="punct">，</span><span class="h2-line2">從<span class="accent">這裡</span>開始<span class="punct">。</span></span></h2>
+          <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由八位動物夥伴陪你一起上工。</p>
         </div>
         <div>
-          <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由八位動物夥伴陪你一起上工。</p>
           <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
         </div>
       </div>
@@ -746,9 +754,9 @@ document.addEventListener("error", function(ev){
         <div>
           <div class="en">NUCLEAR MEDICINE</div>
           <h2>實習學習<span class="punct">，</span><span class="h2-line2">從<span class="accent">這裡</span>開始<span class="punct">。</span></span></h2>
+          <p class="lead">教學簡報、情境模擬與國考測驗，依臨床流程、EPA 與歷屆國考題整理，陪你一步步走進核子醫學科。</p>
         </div>
         <div>
-          <p class="lead">教學簡報、情境模擬與國考測驗，依臨床流程、EPA 與歷屆國考題整理，陪你一步步走進核子醫學科。</p>
           <img class="team" src="assets/team.jpg" loading="lazy" decoding="async" alt="柴犬、貓頭鷹、蜜蜂、浣熊、蝙蝠、土撥鼠與鸚鵡在核子醫學科大廳揮手">
         </div>
       </div>
