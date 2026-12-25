@@ -241,8 +241,6 @@ textarea{min-height:76px;resize:vertical}
           </button>
         </div>
         <span class="level-badge" id="levelBadge"></span>
-        <label>回報人</label>
-        <div class="who-grid" id="whoGrid"></div>
       </div>
 
       <div class="card">
@@ -307,7 +305,6 @@ textarea{min-height:76px;resize:vertical}
 const $ = id => document.getElementById(id);
 const SUPABASE_URL = "https://hsunaclcuhwccgoslsdr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
-const REPORTERS = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
 const ALLOWED = {"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
 const EQUIP_ANOMALY = ["無法開機","顯示錯誤訊息","操作功能異常"];
 const ITEMS = [
@@ -330,7 +327,7 @@ const fmt = iso => new Date(iso).toLocaleString("zh-TW",{year:"numeric",month:"2
 const fmtDay = iso => new Date(iso).toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"});
 
 let db = null, user = null, reports = [];
-let selIntensity = "", selReporter = store.get("eqReporter") || "黃兆駿";
+let selIntensity = "", selReporter = "";
 let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
 let curFilter = "all";
 
@@ -382,11 +379,6 @@ function renderIntensity(){
 }
 INTENSITIES.forEach((v,i) => { $("int"+i).onclick = () => { selIntensity = v; renderIntensity(); }; });
 
-function renderWho(){
-  $("whoGrid").innerHTML = REPORTERS.map(n =>
-    `<button type="button" class="who${n===selReporter?" on":""}" onclick="setReporter('${n}')">${n}</button>`).join("");
-}
-window.setReporter = n => { selReporter = n; renderWho(); };
 
 function renderItems(){
   $("items").innerHTML = ITEMS.map((it,i) => {
@@ -805,7 +797,7 @@ async function guardUser(){
   const email=(user?.email||"").toLowerCase();
   if(!ALLOWED[email]){ user=null; try{ await db.auth.signOut(); }catch(e){} showApp();
     $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在五位放射師名單內，已登出。"; return; }
-  selReporter=ALLOWED[email]; renderWho(); showApp();
+  selReporter=ALLOWED[email]; showApp();
 }
 let sbLoading = false;
 function loadSupabase(){
@@ -833,7 +825,7 @@ function loadSupabase(){
 
 /* ══ 初始化 ══ */
 renderIntensity();
-renderWho();
+
 renderItems();
 loadSupabase();
 </script>
