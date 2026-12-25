@@ -369,6 +369,9 @@
     outline:3px solid var(--acc);outline-offset:3px;
   }
 
+  .login-card{max-width:520px;margin:28px auto;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+  .login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:6px 0 14px;font-size:16px}
+  .hidden{display:none!important}
   @media print{
     body{background:#fff;padding:0}
     .wrap{max-width:none;padding:0}
@@ -381,17 +384,24 @@
 <body>
 <div class="wrap">
 
+  <section id="loginCard" class="login-card">
+    <h2>登入</h2>
+    <label for="loginEmail">醫院 Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="femh員編@femh.org.tw">
+    <label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password">
+    <button type="button" class="btn-confirm" id="loginBtn" style="width:100%;min-height:54px">登入</button>
+    <p id="loginMsg" class="form-msg"></p>
+  </section>
   <!-- ================= 表單 ================= -->
-  <main id="formView">
+  <main id="formView" class="hidden">
     <header class="hero">
       <div class="hero-inner">
         <div>
-          <a id="returnInner" href="../#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
-          <div class="kicker"><a id="kickerHome" href="../#radiographer" style="color:inherit;text-decoration:none">核醫科數位管理平台</a></div>
+          <a id="returnInner" href="./#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
+          <div class="kicker"><a id="kickerHome" href="./#radiographer" style="color:inherit;text-decoration:none">核醫科數位管理平台</a></div>
           <h1>放射性廢棄物<span class="line2"><span class="accent">處置</span>紀錄</span></h1>
           <div class="sub">逐包量測劑量率並登錄，送出前先預覽報表，確認後寄 PDF 到信箱。</div>
         </div>
-        <img class="pic" src="card-waste.jpg" alt="浣熊在黃色放射性廢棄物桶旁整理廢棄物的插畫">
+        <img class="pic" src="assets/card-waste.jpg" alt="浣熊在黃色放射性廢棄物桶旁整理廢棄物的插畫">
       </div>
     </header>
 
@@ -406,7 +416,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
           測量人員
         </label>
-        <select id="measurer">
+        <select id="measurer" disabled>
           <option>陳雅凰</option><option>賴佳玟</option><option>黃兆駿</option>
           <option>李柏葦</option><option>張哲瑋</option>
         </select>
@@ -455,7 +465,7 @@
   <main id="reportView">
     <div class="report-head">
       <h2>報表預覽</h2>
-      <p id="reportStatus">這是報表完成後的樣子。請確認內容無誤，再點下方「確認無誤，寄送 PDF 到信箱」，會產生 PDF 並開啟分享，可選郵件寄出。</p>
+      <p id="reportStatus">這是報表完成後的樣子。請確認內容無誤，再點下方「確認送出＋寄 PDF 到我的信箱」，會產生 PDF 並開啟分享，可選郵件寄出。</p>
     </div>
     <div class="report-actions">
       <button type="button" class="ra-ghost" id="printBtn">下載報表檔（可列印存 PDF）</button>
@@ -466,7 +476,7 @@
 </div>
 
 <!-- ================= 底部操作列 ================= -->
-<div class="bottombar">
+<div class="bottombar hidden" id="formBar">
   <div class="bottombar-inner">
     <div class="total-box">
       <div class="t-num"><span id="totalCount">0</span> 包</div>
@@ -481,7 +491,7 @@
 <div class="bottombar reportbar">
   <div class="bottombar-inner">
     <button type="button" class="btn-reset" id="backBtn">← 返回修改</button>
-    <button type="button" class="btn-confirm" id="mailBtn">確認無誤，寄送 PDF 到信箱</button>
+    <button type="button" class="btn-confirm" id="mailBtn">確認送出＋寄 PDF 到我的信箱</button>
   </div>
 </div>
 
@@ -504,6 +514,17 @@
   var nextId = 1;
   var openType = null;
   var mailDraftHref = "#";
+  var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
+  var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var db=null,currentUser=null;
+  function showLogin(msg){ document.getElementById("loginCard").classList.remove("hidden"); document.getElementById("formView").classList.add("hidden"); document.getElementById("formBar").classList.add("hidden"); if(msg){var m=document.getElementById("loginMsg");m.textContent=msg;m.classList.add("show");} }
+  function showForm(){ document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=ALLOWED[(currentUser.email||"").toLowerCase()]; if(name && name!=="主任") document.getElementById("measurer").value=name; }
+  async function guard(){ var email=(currentUser&&currentUser.email||"").toLowerCase(); if(!ALLOWED[email]){ currentUser=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; } showForm(); }
+  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else showLogin(); }); }; document.head.appendChild(sc); })();
+  document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });
+  async function blobBase64(blob){ var buf=new Uint8Array(await blob.arrayBuffer()); var bin=""; for(var i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
+
 
   var cardsEl = document.getElementById("cards");
   var recentEl = document.getElementById("recentList");
@@ -799,7 +820,7 @@
     });
     lines.push("");
     lines.push("總計："+records.length+" 包");
-    mailDraftHref = "mailto:?subject="+encodeURIComponent("放射性廢棄物處置紀錄 "+(fillDate.value||""))+
+    mailDraftHref = "mailto:"+encodeURIComponent(currentUser?currentUser.email:"")+"?subject="+encodeURIComponent("放射性廢棄物處置紀錄 "+(fillDate.value||""))+
                 "&body="+encodeURIComponent(lines.join("\n"));
   }
 
@@ -865,7 +886,7 @@
     var btn = this, status = document.getElementById("reportStatus");
     var original = btn.textContent;
     btn.disabled = true; btn.textContent = "產生 PDF 中…";
-    makePdfBlob().then(function(blob){
+    makePdfBlob().then(async function(blob){
       btn.disabled = false; btn.textContent = original;
       if (!blob){
         status.textContent = "PDF 產生失敗，已開啟郵件草稿（內文含完整明細），請填收件人後寄出；也可下載報表檔另行存 PDF。";
@@ -873,8 +894,11 @@
         return;
       }
       var file = new File([blob], reportFileName(), {type:"application/pdf"});
+      var m=meta(); var dbNote="";
+      try{ var ins=await db.from("waste_reports").insert({cleanup_date:fillDate.value,measurer:m.measurer,rpo:m.rpo,supervisor:SUPERVISOR,detector:DETECTOR,records:records,total:records.length,created_by:currentUser.id}); if(ins.error) dbNote="（資料表尚未建立，紀錄未存雲端）"; }catch(e){ dbNote="（紀錄未存雲端）"; }
+      try{ var em=await db.functions.invoke("send-report-email",{body:{to:currentUser.email,subject:"放射性廢棄物處置紀錄 "+fillDate.value,text:"放射性廢棄物處置紀錄 PDF 如附件，共 "+records.length+" 包。",filename:reportFileName(),pdf_base64:await blobBase64(blob)}}); if(em.error) throw em.error; status.textContent="已送出"+dbNote+"，PDF 已寄到 "+currentUser.email+"。"; return; }catch(e){}
       if (navigator.canShare && navigator.canShare({files:[file]})){
-        status.textContent = "已產生 PDF，請在分享選單選擇郵件，填收件人後寄出。";
+        status.textContent = "已送出"+dbNote+"。自動寄信尚未啟用，請在分享選單選郵件，收件人填 "+currentUser.email+" 後寄出。";
         navigator.share({files:[file], title:"放射性廢棄物處置紀錄",
           text:"放射性廢棄物處置紀錄（"+(fillDate.value||"")+"），共 "+records.length+" 包，PDF 報表如附件。"})
           .catch(function(){ /* 使用者取消分享 */ });
@@ -885,7 +909,7 @@
       a.download = reportFileName();
       document.body.appendChild(a); a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
-      status.textContent = "此裝置不支援直接分享附件：已下載 PDF，並開啟郵件草稿，請填收件人並附上剛下載的 PDF 後寄出。";
+      status.textContent = "自動寄信尚未啟用：已下載 PDF，並開啟寄給 "+(currentUser?currentUser.email:"")+" 的郵件草稿，請附上 PDF 後寄出。";
       setTimeout(function(){ openMailDraft(); }, 600);
     });
   });

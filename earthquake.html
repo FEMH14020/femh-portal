@@ -265,7 +265,7 @@ textarea{min-height:76px;resize:vertical}
 
       <div class="submitbar">
         <button type="button" class="btn ghost" id="cancelNew">取消</button>
-        <button type="submit" class="btn" id="submitBtn">送出巡檢結果</button>
+        <button type="submit" class="btn" id="submitBtn">預覽並送出</button>
       </div>
     </form>
 
@@ -292,10 +292,11 @@ textarea{min-height:76px;resize:vertical}
     <div id="pdfWarn" class="pdf-warn hidden"></div>
     <div id="pdfContent"></div>
     <div class="pdf-actions">
-      <button type="button" class="btn" id="pdfPrintBtn">分享／存 PDF</button>
+      <button type="button" class="btn hidden" id="pdfSubmitBtn">確認送出＋寄 PDF 到我的信箱</button>
+      <button type="button" class="btn ghost" id="pdfPrintBtn">分享／存 PDF</button>
       <button type="button" class="btn ghost" id="pdfCloseBtn">關閉</button>
     </div>
-    <p class="note" id="pdfStatus" style="margin:12px 0 0">按「分享／存 PDF」會產生 PDF 檔，可存到檔案或分享。</p>
+    <p class="note" id="pdfStatus" style="margin:12px 0 0">確認內容無誤後按「確認送出＋寄 PDF 到我的信箱」。</p>
   </div>
 </div>
 
@@ -563,15 +564,17 @@ function printHTML(r){
   </div>`;
 }
 /* 頁內預覽先顯示；存檔改產生真正的 PDF 檔（iPhone 分享面板／下載），不依賴 window.print */
-let pdfReport = null;
-function openPdfPreview(html, warn, report){
+let pdfReport = null, pdfCanSubmit = false;
+function openPdfPreview(html, warn, report, canSubmit){
+  pdfCanSubmit = !!canSubmit;
+  $("pdfSubmitBtn").classList.toggle("hidden", !pdfCanSubmit);
   pdfReport = report || null;
   $("pdfContent").innerHTML = html;
   $("printArea").innerHTML = html;
   const w = $("pdfWarn");
   w.textContent = warn || "";
   w.classList.toggle("hidden", !warn);
-  $("pdfStatus").textContent = "按「分享／存 PDF」會產生 PDF 檔，可存到檔案或分享。";
+  $("pdfStatus").textContent = "確認內容無誤後按「確認送出＋寄 PDF 到我的信箱」。";
   $("pdfModal").classList.remove("hidden");
   document.body.style.overflow = "hidden";
   $("pdfModal").scrollTop = 0;
@@ -683,6 +686,20 @@ function canvasToPdfBlob(canvas){
     }, "image/jpeg", 0.92);
   });
 }
+
+async function blobBase64(blob){ const buf=new Uint8Array(await blob.arrayBuffer()); let bin=""; for(let i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
+async function emailPdf(blob, filename, subject, text){
+  if(!db || !user) throw new Error("尚未登入");
+  const {error}=await db.functions.invoke("send-report-email",{body:{to:user.email,subject,text,filename,pdf_base64:await blobBase64(blob)}});
+  if(error) throw error;
+}
+async function sharePdfFallback(blob, filename, subject, text){
+  const file=new File([blob],filename,{type:"application/pdf"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:subject,text:text+" 收件人："+(user?.email||"")}); return "已開啟分享，請選郵件並填收件人 "+(user?.email||"")+" 後寄出（自動寄信服務尚未啟用）。"; }
+  const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+  location.href="mailto:"+encodeURIComponent(user?.email||"")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(text+"\n\nPDF 已下載，請附上 "+filename+" 後寄出。");
+  return "PDF 已下載並開啟寄給 "+(user?.email||"")+" 的郵件草稿，請附上 PDF 後寄出（自動寄信服務尚未啟用）。";
+}
 $("pdfPrintBtn").onclick = async () => {
   const btn = $("pdfPrintBtn"), status = $("pdfStatus");
   const r = pdfReport || currentForm();
@@ -720,22 +737,29 @@ window.printReport = id => {
   openPdfPreview(printHTML(r), "", r);
 };
 $("pdfBtn").onclick = () => {
+  if(!selIntensity){ $("formMsg").className="msg"; $("formMsg").textContent="請選新北市震度（必填）。"; show("new"); return; }
   $("formMsg").textContent = "";
   const f = currentForm();
   openPdfPreview(printHTML(f),
-    selIntensity ? "" : "尚未選新北市震度，這是目前內容的預覽；送出前記得回步驟 1 選震度。", f);
+    "", f, true);
 };
 
-/* ══ 送出 ══ */
-$("viewNew").onsubmit = async e => {
+/* ══ 預覽 → 送出＋寄信 ══ */
+$("viewNew").onsubmit = e => {
   e.preventDefault();
   const msg = $("formMsg");
-  if(!selIntensity){ msg.className = "msg"; msg.textContent = "請選新北市震度。"; show("new"); return; }
+  if(!selIntensity){ msg.className = "msg"; msg.textContent = "請選新北市震度（必填）。"; show("new"); return; }
+  const f = currentForm();
+  openPdfPreview(printHTML(f), "", f, true);
+};
+$("pdfSubmitBtn").onclick = async () => {
+  if(!selIntensity){ $("pdfStatus").textContent="請選新北市震度（必填）。"; return; }
+  const msg = $("formMsg");
   const f = currentForm();
   store.set("eqReporter", f.reporter_name);
   if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再送出。"; return; }
-  msg.className = "msg"; msg.textContent = "送出中…";
-  $("submitBtn").disabled = true;
+  const status=$("pdfStatus"); status.textContent="送出中…";
+  $("pdfSubmitBtn").disabled = true;
   try{
     const attachments = [];
     for(const file of $("attachments").files){
@@ -755,12 +779,18 @@ $("viewNew").onsubmit = async e => {
     if(error) throw new Error(/relation|table|schema cache|column/i.test(error.message)
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行最新建表 SQL。"
       : "送出失敗：" + error.message);
+    const blob=await canvasToPdfBlob(reportCanvas(f));
+    const filename="地震安全通報-"+String(f.occurred_at).slice(0,10)+".pdf";
+    let mailMsg;
+    try{ await emailPdf(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); mailMsg="已送出，PDF 已寄到 "+user.email+"。"; }
+    catch(mailErr){ mailMsg="已送出存檔。"+await sharePdfFallback(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); }
+    status.textContent=mailMsg;
     resetForm(); msg.textContent = "";
-    await loadReports(); show("home");
+    await loadReports(); show("home"); closePdfPreview(); alert(mailMsg);
   }catch(err){
-    msg.className = "msg"; msg.textContent = err.message;
+    $("pdfStatus").textContent = err.message;
   }finally{
-    $("submitBtn").disabled = false;
+    $("pdfSubmitBtn").disabled = false;
   }
 };
 
