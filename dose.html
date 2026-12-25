@@ -149,7 +149,27 @@ a.cite:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-rad
 @media(max-width:520px){h1{font-size:27px}.ghead .gname{font-size:17px}.dhead .dname{font-size:15.5px}.row .k{flex-basis:40%}.seg button{padding:8px 16px;font-size:14.5px}.dhead{padding-left:28px}.card{padding-left:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<!-- banner-v20261226b -->
+<!-- banner-v20261226c -->
+<style id="banner-unified-v20261226c">
+/* 三頁橫幅固定座標（廢棄物／地震／劑量共用）：副標預留兩行高度，
+   不因文字長短改變橫幅高度；返回與 Hi/登出同列同高對齊。 */
+.hero-inner{height:356px;padding:28px 16px 32px;align-items:start;box-sizing:border-box}
+.hero .back,.hero #returnInner{height:36px!important;margin-bottom:14px!important;padding:0 16px!important;line-height:1;box-sizing:border-box;vertical-align:top}
+.hero .kicker{height:18px;line-height:18px}
+.hero h1{height:134px;margin-top:12px;overflow:hidden}
+.hero .sub{height:59px;margin-top:14px;overflow:hidden}
+.hero .pic{height:248px;margin-top:36px}
+.auth-chip{top:28px;height:36px;align-items:stretch}
+.auth-chip .hi,.auth-chip button{display:inline-flex;align-items:center;height:36px;padding:0 14px;box-sizing:border-box}
+@media(max-width:640px){
+  .hero-inner{height:auto;padding:24px 18px 30px;gap:20px}
+  .hero .kicker{height:16px;line-height:16px}
+  .hero h1{height:92px;margin-top:10px}
+  .hero .sub{height:56px;margin-top:12px}
+  .hero .pic{height:auto;margin-top:0}
+  .auth-chip{top:24px;right:18px}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
