@@ -378,7 +378,9 @@
     outline:3px solid var(--acc);outline-offset:3px;
   }
 
-  .login-card{position:relative;z-index:2;max-width:920px;margin:-20px auto 28px;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+  .login-card{position:relative;z-index:2;width:100%;max-width:888px;margin:16px auto 28px;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:22px;box-shadow:var(--shadow)}
+  #loginBtn{background:#B4232A;box-shadow:none;margin-top:14px;min-height:57px!important;font-size:17px;letter-spacing:0}
+  @media(max-width:640px){.login-card{width:calc(100% - 8px)}}
   .login-card h2{margin:0 0 22px;font-family:"Noto Serif TC",serif;font-size:24px}.login-card label{display:block;font-weight:700;margin:16px 0 8px}.login-card label[for="loginEmail"]{margin-top:0}.login-card label[for="loginPassword"]{margin-top:24px}.login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:0 0 6px;font-size:16px;background:#FFFCF7}.login-card .note{color:var(--muted);font-size:14px;line-height:1.7}
   .hidden{display:none!important}
   @media print{
