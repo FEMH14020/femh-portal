@@ -65,6 +65,15 @@
     box-shadow:0 26px 54px rgba(64,0,12,.42);
   }
 
+
+  /* 登入狀態（橫幅右上，廢棄物／地震／劑量共用） */
+  .hero{position:relative}
+  .auth-chip{position:absolute;z-index:3;top:18px;right:max(16px,calc(50vw - 444px));display:flex;align-items:center;gap:8px}
+  .auth-chip .hi{padding:7px 14px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(69,10,10,.38);color:#fff7e6;font-size:13.5px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+  .auth-chip button{padding:7px 14px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+  .auth-chip button:hover{background:rgba(255,247,230,.26)}
+  @media(max-width:640px){.auth-chip{top:14px;right:14px}.auth-chip .hi,.auth-chip button{padding:6px 11px;font-size:12.5px}}
+
   /* ---------- meta ---------- */
   .meta{
     margin-top:16px;background:var(--card);border:1px solid #eae2d4;border-radius:28px;
@@ -385,10 +394,11 @@
 <div class="wrap">
 
     <header class="hero">
+      <div class="auth-chip hidden" id="authChip"><span class="hi" id="authHi"></span><button type="button" id="authLogout">登出</button></div>
       <div class="hero-inner">
         <div>
-          <a id="returnInner" href="./#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
-          <div class="kicker"><a id="kickerHome" href="./#radiographer" style="color:inherit;text-decoration:none">核醫科數位管理平台</a></div>
+          <a id="returnInner" href="index.html#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
+          <div class="kicker"><a id="kickerHome" href="index.html#radiographer" style="color:inherit;text-decoration:none">核醫科數位管理平台</a></div>
           <h1>放射性廢棄物<span class="line2"><span class="accent">處置</span>紀錄</span></h1>
           <div class="sub">逐包量測劑量率並登錄，送出前先預覽報表，確認後寄 PDF 到信箱。</div>
         </div>
@@ -519,8 +529,10 @@
   var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
   var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
   var db=null,currentUser=null;
-  function showLogin(msg){ document.getElementById("loginCard").classList.remove("hidden"); document.getElementById("formView").classList.add("hidden"); document.getElementById("formBar").classList.add("hidden"); if(msg){var m=document.getElementById("loginMsg");m.textContent=msg;m.classList.add("show");} }
-  function showForm(){ document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=ALLOWED[(currentUser.email||"").toLowerCase()]; if(name && name!=="主任") document.getElementById("measurer").value=name; }
+  function syncAuthChip(){ var c=document.getElementById("authChip"); var name=currentUser&&ALLOWED[(currentUser.email||"").toLowerCase()]; if(name){document.getElementById("authHi").textContent="Hi, "+name;c.classList.remove("hidden");}else c.classList.add("hidden"); }
+  document.getElementById("authLogout").addEventListener("click",async function(){ currentUser=null; syncAuthChip(); if(db){try{await db.auth.signOut();}catch(e){}} showLogin(); });
+  function showLogin(msg){ syncAuthChip(); document.getElementById("loginCard").classList.remove("hidden"); document.getElementById("formView").classList.add("hidden"); document.getElementById("formBar").classList.add("hidden"); if(msg){var m=document.getElementById("loginMsg");m.textContent=msg;m.classList.add("show");} }
+  function showForm(){ syncAuthChip(); document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=ALLOWED[(currentUser.email||"").toLowerCase()]; if(name && name!=="主任") document.getElementById("measurer").value=name; }
   async function guard(){ var email=(currentUser&&currentUser.email||"").toLowerCase(); if(!ALLOWED[email]){ currentUser=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; } showForm(); }
   (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else showLogin(); }); }; document.head.appendChild(sc); })();
   document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });

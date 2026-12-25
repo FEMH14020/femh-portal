@@ -270,6 +270,24 @@
   .inner-back:hover{transform:translateY(-1px)}
   .inner-back:active{transform:scale(.96)}
   .inner-back:focus-visible{outline:3px solid #fde68a;outline-offset:3px}
+
+  /* 右上登入狀態 */
+  .auth-area{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .auth-hi{padding:6px 14px;border-radius:999px;background:rgba(69,10,10,.38);border:1px solid rgba(255,247,230,.55);font-size:13px;font-weight:700;letter-spacing:.06em;color:#fff7e6}
+  .auth-btn{padding:8px 16px;min-height:40px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.12em;color:#fff7e6;background:rgba(255,247,230,.14);border:1px solid rgba(255,247,230,.45)}
+  .auth-btn:hover{background:rgba(255,247,230,.26)}
+  .login-modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(38,4,10,.55)}
+  .login-modal.show{display:flex}
+  .login-box{width:min(420px,100%);background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.35);color:#1b1512}
+  .login-box h3{margin:0 0 6px;font-family:"Noto Serif TC",serif;font-size:24px}
+  .login-box label{display:block;font-weight:700;margin:16px 0 8px}
+  .login-box input{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #e3dcd0;border-radius:14px;font:inherit;background:#fffcf7}
+  .login-box .row{display:flex;gap:10px;margin-top:20px}
+  .login-box .row button{flex:1;min-height:50px;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700}
+  .login-box .go{border:0;color:#fff;background:linear-gradient(180deg,#d81b3a,#b30d29)}
+  .login-box .cancel{border:1.5px solid #e3dcd0;background:#fff;color:#6f6a63}
+  .login-msg{margin-top:12px;color:#b42318;font-weight:700;white-space:pre-wrap}
+  @media(max-width:680px){.auth-hi{display:none}.auth-btn{padding:7px 12px;font-size:12.5px}.inner-brand .name{letter-spacing:.06em}}
   .inner-wrap{max-width:1180px;margin:0 auto;padding:0 28px calc(56px + var(--bottom-pad))}
   /* 大標題區：與頂欄同一片溫潤漸層紅，奶油白字 */
   .inner-hero-band{
@@ -542,6 +560,7 @@ document.addEventListener("error", function(ev){
         <button type="button" data-filter="tools">工具</button>
       </nav>
       <div class="inner-actions">
+        <span class="auth-area" id="authArea"><button class="auth-btn" type="button" id="authLoginBtn">登入</button></span>
         <span class="role-badge">放射師</span>
         <button class="inner-back" type="button">返回入口</button>
       </div>
@@ -1066,7 +1085,7 @@ document.addEventListener("error", function(ev){
     if(entered) return;
     entered = true;
     currentRole = role;
-    history.replaceState(null,"","#"+role);
+    try{history.replaceState(null,"","#"+role);}catch(e){}
     loadInnerImages();
     document.body.classList.add("entering");
     if(reduced){ showInner(); return; }
@@ -1085,7 +1104,7 @@ document.addEventListener("error", function(ev){
   }
   function leave(){
     entered = false;
-    history.replaceState(null,"",location.pathname+location.search);
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
     clearTimeout(enterTimer);
     document.body.classList.remove("entering");
     [inner, innerStudent].forEach(function(page){
@@ -1171,6 +1190,88 @@ document.addEventListener("error", function(ev){
     document.body.classList.add("entering");
     showInner();
   }
+})();
+</script>
+
+  <div class="login-modal" id="loginModal" role="dialog" aria-modal="true" aria-label="登入">
+    <div class="login-box">
+      <h3>登入</h3>
+      <label for="portalEmail">醫院 Email</label>
+      <input id="portalEmail" type="email" autocomplete="email" placeholder="femh員編@femh.org.tw">
+      <label for="portalPassword">密碼</label>
+      <input id="portalPassword" type="password" autocomplete="current-password">
+      <div class="login-msg" id="portalLoginMsg"></div>
+      <div class="row">
+        <button class="cancel" type="button" id="portalLoginCancel">取消</button>
+        <button class="go" type="button" id="portalLoginGo">登入</button>
+      </div>
+    </div>
+  </div>
+<script>
+(function(){
+  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var area=document.getElementById("authArea"),modal=document.getElementById("loginModal"),db=null;
+  function render(user){
+    var name=user&&ALLOWED[(user.email||"").toLowerCase()];
+    area.innerHTML="";
+    if(name){
+      var hi=document.createElement("span");hi.className="auth-hi";hi.textContent="Hi, "+name;area.appendChild(hi);
+      var out=document.createElement("button");out.className="auth-btn";out.type="button";out.textContent="登出";
+      out.onclick=async function(){render(null);if(db){try{await db.auth.signOut();}catch(e){}}};
+      area.appendChild(out);
+    }else{
+      var btn=document.createElement("button");btn.className="auth-btn";btn.type="button";btn.textContent="登入";
+      btn.onclick=function(){modal.classList.add("show");document.getElementById("portalEmail").focus();};
+      area.appendChild(btn);
+    }
+  }
+  document.getElementById("portalLoginCancel").onclick=function(){modal.classList.remove("show");};
+  modal.addEventListener("click",function(e){if(e.target===modal)modal.classList.remove("show");});
+  document.getElementById("portalLoginGo").onclick=async function(){
+    var msg=document.getElementById("portalLoginMsg");
+    if(!db){msg.textContent="登入元件載入中，請稍候。";return;}
+    msg.textContent="登入中…";
+    var r=await db.auth.signInWithPassword({email:document.getElementById("portalEmail").value.trim(),password:document.getElementById("portalPassword").value});
+    if(r.error){msg.textContent="登入失敗："+r.error.message;return;}
+    if(!ALLOWED[(r.data.user.email||"").toLowerCase()]){await db.auth.signOut();msg.textContent="此帳號不在放射師名單內。";return;}
+    msg.textContent="";modal.classList.remove("show");
+  };
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  sc.onload=async function(){try{
+    db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
+    var r=await db.auth.getSession();render(r.data.session&&r.data.session.user);
+    db.auth.onAuthStateChange(function(_e,session){render(session&&session.user);});
+  }catch(e){}};
+  document.head.appendChild(sc);
+})();
+</script>
+<script>
+/* 入口備援：主腳本若在預覽沙箱中斷，點身分仍能進內頁 */
+(function(){
+  function show(role){
+    var page=document.getElementById(role==="student"?"innerStudent":"inner");
+    if(!page||page.classList.contains("show"))return;
+    document.body.classList.add("entering");
+    page.classList.add("show");
+    page.setAttribute("aria-hidden","false");
+    page.scrollTop=0;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".portal"),function(btn){
+    btn.addEventListener("click",function(){
+      var role=btn.dataset.role;
+      setTimeout(function(){show(role);},450);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".inner-back:not(#toolBack)"),function(b){
+    b.addEventListener("click",function(){
+      setTimeout(function(){
+        var open=document.querySelector(".inner-page.show");
+        if(open){open.classList.remove("show");open.setAttribute("aria-hidden","true");}
+        document.body.classList.remove("entering");
+      },80);
+    });
+  });
 })();
 </script>
 </body>

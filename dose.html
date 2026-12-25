@@ -20,19 +20,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 h1{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:32px;font-weight:900;letter-spacing:.02em;line-height:1.25;margin:0 0 16px}
 h1::after{content:"";display:block;width:58px;height:4px;border-radius:999px;margin-top:10px;background:linear-gradient(90deg,var(--teal) 0 58%,var(--mustard) 58% 84%,var(--line-strong) 84%)}
 /* 上方動物大標題區：與放射師內頁／廢棄物頁同一片緋紅漸層 */
-.hero{width:100vw;margin:-24px calc(50% - 50vw) 22px;background:radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);color:#fff7e6;box-shadow:0 24px 48px rgba(110,2,22,.22),inset 0 -1px 0 rgba(255,247,230,.12)}
-.hero-inner{max-width:860px;margin:0 auto;padding:44px 16px 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+.hero{position:relative;width:100vw;margin:-24px calc(50% - 50vw) 22px;background:radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);color:#fff7e6;box-shadow:0 24px 48px rgba(110,2,22,.22),inset 0 -1px 0 rgba(255,247,230,.12)}
+.hero-inner{max-width:920px;margin:0 auto;padding:48px 16px 44px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
 .hero .kicker{font-size:12px;font-weight:700;letter-spacing:.42em;color:#ffc9a8}
 .hero .kicker a{color:inherit;text-decoration:none}
-.hero h1{margin:14px 0 0;font-size:clamp(36px,5.2vw,52px);line-height:1.24;letter-spacing:.03em;color:#fff7e6;text-shadow:0 2px 24px rgba(64,0,12,.35)}
+.hero h1{margin:14px 0 0;font-size:clamp(36px,5.2vw,54px);line-height:1.24;letter-spacing:.03em;color:#fff7e6;text-shadow:0 2px 24px rgba(64,0,12,.35)}
 .hero h1::after{display:none}
 .hero h1 .line2{display:block}
 .hero h1 .accent{color:#ffcf6e}
 .hero .sub{margin-top:16px;font-size:15.5px;line-height:1.9;letter-spacing:.06em;color:rgba(255,247,230,.92)}
 .hero .pic{display:block;width:100%;aspect-ratio:16/11;object-fit:cover;object-position:center 42%;border-radius:28px;border:6px solid #fff7e6;background:#f7ead2;box-shadow:0 26px 54px rgba(64,0,12,.42)}
 @media(max-width:900px){.hero{background:linear-gradient(100deg,#5c0212 0%,#8f0a24 45%,#c8102e 82%,#d81b3a 100%)}.hero h1,.hero .sub{text-shadow:none}}
-@media(max-width:640px){.hero-inner{grid-template-columns:1fr;gap:22px;padding:34px 18px 32px}.hero .kicker{font-size:11px;letter-spacing:.34em}.hero h1{font-size:37px;margin-top:11px}.hero .sub{font-size:14.5px;margin-top:12px}.hero .pic{aspect-ratio:16/9.5;border-width:5px;border-radius:22px}}
+@media(max-width:640px){.hero-inner{grid-template-columns:1fr;gap:24px;padding:36px 18px 34px}.hero .kicker{font-size:11px;letter-spacing:.34em}.hero h1{font-size:37px;margin-top:11px}.hero .sub{font-size:14.5px;margin-top:12px}.hero .pic{aspect-ratio:16/9.5;border-width:5px;border-radius:22px}}
 @media(max-width:380px){.hero h1{font-size:33px}}
+/* 登入狀態（橫幅右上，廢棄物／地震／劑量共用） */
+  .hero{position:relative}
+  .auth-chip{position:absolute;z-index:3;top:18px;right:max(16px,calc(50vw - 444px));display:flex;align-items:center;gap:8px}
+  .auth-chip .hi{padding:7px 14px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(69,10,10,.38);color:#fff7e6;font-size:13.5px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+  .auth-chip button{padding:7px 14px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+  .auth-chip button:hover{background:rgba(255,247,230,.26)}
+  @media(max-width:640px){.auth-chip{top:14px;right:14px}.auth-chip .hi,.auth-chip button{padding:6px 11px;font-size:12.5px}}
 .bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .seg{--seg-track:#EFE7D8;--seg-on:#B30D29;--seg-on-ink:#FFFFFF;--seg-off:#6F6A63;--seg-shadow:0 6px 16px rgba(200,16,46,.30);display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--seg-track)}
 @media(prefers-color-scheme:dark){.seg{--seg-track:#241B14;--seg-on:#FB923C;--seg-on-ink:#2B1608;--seg-off:#B9A58E;--seg-shadow:0 4px 12px rgba(0,0,0,.4)}}
@@ -146,10 +153,11 @@ a.cite:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-rad
 <body>
 <div class="wrap">
 <header class="hero">
+<div class="auth-chip" id="authChip" style="display:none"><span class="hi" id="authHi"></span><button type="button" id="authLogout">登出</button></div>
 <div class="hero-inner">
 <div>
-<a id="returnInner" href="./#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
-<div class="kicker"><a id="kickerHome" href="./#radiographer">核醫科數位管理平台</a></div><script>if(new URLSearchParams(location.search).get('from')==='student'){document.getElementById('returnInner').href='./#student';document.getElementById('kickerHome').href='./#student';}</script>
+<a id="returnInner" href="index.html#radiographer" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em">← 返回</a>
+<div class="kicker"><a id="kickerHome" href="index.html#radiographer">核醫科數位管理平台</a></div><script>if(new URLSearchParams(location.search).get('from')==='student'){document.getElementById('returnInner').href='index.html#student';document.getElementById('kickerHome').href='index.html#student';}</script>
 <h1>輻射劑量<span class="line2"><span class="accent">快速</span>查詢</span></h1>
 <div class="sub">查核種藥物的使用活度、有效劑量、避孕、哺乳與減少近距接觸。</div>
 </div>
@@ -512,6 +520,27 @@ document.addEventListener("click",function(e){
  flashTimer=setTimeout(function(){li.classList.remove("flash")},2600);
 });
 render();
+</script>
+
+<script>
+/* 劑量查詢訪客可用；已登入時橫幅右上顯示 Hi, 姓名＋登出 */
+(function(){
+  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var chip=document.getElementById("authChip"),db=null;
+  function sync(user){ var name=user&&ALLOWED[(user.email||"").toLowerCase()];
+    if(name){document.getElementById("authHi").textContent="Hi, "+name;chip.style.display="flex";}
+    else chip.style.display="none"; }
+  document.getElementById("authLogout").addEventListener("click",async function(){
+    sync(null); if(db){try{await db.auth.signOut();}catch(e){}} });
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  sc.onload=async function(){ try{
+    db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
+    var r=await db.auth.getSession(); sync(r.data.session&&r.data.session.user);
+    db.auth.onAuthStateChange(function(_e,session){ sync(session&&session.user); });
+  }catch(e){} };
+  document.head.appendChild(sc);
+})();
 </script>
 </body>
 </html>
