@@ -126,8 +126,8 @@ textarea{min-height:76px;resize:vertical}
 .anom.on{background:var(--bad);border-color:var(--bad);color:#fff}
 .filebox{border:2px dashed var(--line);border-radius:16px;padding:16px;background:#FFFCF7;text-align:center;color:var(--muted);font-weight:700;cursor:pointer}
 .filebox input{display:none}
-.submitbar{position:sticky;bottom:12px;display:grid;grid-template-columns:130px 1fr;gap:10px;background:rgba(247,243,236,.92);backdrop-filter:blur(6px);padding:10px;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px rgba(90,50,20,.18)}
-@media(max-width:480px){.submitbar{grid-template-columns:104px 1fr}}
+.submitbar{position:sticky;bottom:12px;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;background:rgba(247,243,236,.92);backdrop-filter:blur(6px);padding:10px;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px rgba(90,50,20,.18)}
+@media(max-width:480px){.submitbar{grid-template-columns:1fr 1fr 1.3fr}.submitbar .btn{padding:13px 8px}}
 
 /* ── 追蹤 ── */
 .track{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:18px;padding:16px 18px;margin-bottom:12px;background:#FFFCF7}
@@ -257,15 +257,13 @@ textarea{min-height:76px;resize:vertical}
           <span id="attachNote">＋ 加入照片或檔案</span>
           <input id="attachments" type="file" multiple>
         </label>
-        <div style="margin-top:16px">
-          <button type="button" class="btn ghost small" id="pdfBtn">📄 PDF 預覽／存檔</button>
-        </div>
         <div class="msg" id="formMsg"></div>
       </div>
 
       <div class="submitbar">
         <button type="button" class="btn ghost" id="cancelNew">取消</button>
-        <button type="submit" class="btn" id="submitBtn">預覽並送出</button>
+        <button type="button" class="btn ghost" id="previewBtn">預覽</button>
+        <button type="submit" class="btn" id="submitBtn">送出</button>
       </div>
     </form>
 
@@ -292,11 +290,10 @@ textarea{min-height:76px;resize:vertical}
     <div id="pdfWarn" class="pdf-warn hidden"></div>
     <div id="pdfContent"></div>
     <div class="pdf-actions">
-      <button type="button" class="btn hidden" id="pdfSubmitBtn">確認送出＋寄 PDF 到我的信箱</button>
-      <button type="button" class="btn ghost" id="pdfPrintBtn">分享／存 PDF</button>
+      <button type="button" class="btn" id="pdfPrintBtn">分享</button>
       <button type="button" class="btn ghost" id="pdfCloseBtn">關閉</button>
     </div>
-    <p class="note" id="pdfStatus" style="margin:12px 0 0">確認內容無誤後按「確認送出＋寄 PDF 到我的信箱」。</p>
+    <p class="note" id="pdfStatus" style="margin:12px 0 0"></p>
   </div>
 </div>
 
@@ -564,17 +561,15 @@ function printHTML(r){
   </div>`;
 }
 /* 頁內預覽先顯示；存檔改產生真正的 PDF 檔（iPhone 分享面板／下載），不依賴 window.print */
-let pdfReport = null, pdfCanSubmit = false;
-function openPdfPreview(html, warn, report, canSubmit){
-  pdfCanSubmit = !!canSubmit;
-  $("pdfSubmitBtn").classList.toggle("hidden", !pdfCanSubmit);
+let pdfReport = null;
+function openPdfPreview(html, warn, report){
   pdfReport = report || null;
   $("pdfContent").innerHTML = html;
   $("printArea").innerHTML = html;
   const w = $("pdfWarn");
   w.textContent = warn || "";
   w.classList.toggle("hidden", !warn);
-  $("pdfStatus").textContent = "確認內容無誤後按「確認送出＋寄 PDF 到我的信箱」。";
+  $("pdfStatus").textContent = "";
   $("pdfModal").classList.remove("hidden");
   document.body.style.overflow = "hidden";
   $("pdfModal").scrollTop = 0;
@@ -729,37 +724,30 @@ $("pdfPrintBtn").onclick = async () => {
     if(e && e.name === "AbortError") status.textContent = "已取消分享，PDF 尚未儲存。";
     else status.textContent = "PDF 產生失敗，請再按一次；仍失敗請截圖上方預覽保存。";
   }finally{
-    btn.disabled = false; btn.textContent = "分享／存 PDF";
+    btn.disabled = false; btn.textContent = "分享";
   }
 };
 window.printReport = id => {
   const r = reports.find(x => x.id === id); if(!r) return;
   openPdfPreview(printHTML(r), "", r);
 };
-$("pdfBtn").onclick = () => {
+$("previewBtn").onclick = () => {
   if(!selIntensity){ $("formMsg").className="msg"; $("formMsg").textContent="請選新北市震度（必填）。"; show("new"); return; }
   $("formMsg").textContent = "";
   const f = currentForm();
-  openPdfPreview(printHTML(f),
-    "", f, true);
+  openPdfPreview(printHTML(f), "", f);
 };
 
-/* ══ 預覽 → 送出＋寄信 ══ */
-$("viewNew").onsubmit = e => {
+/* ══ 送出＋寄信 ══ */
+$("viewNew").onsubmit = async e => {
   e.preventDefault();
-  const msg = $("formMsg");
-  if(!selIntensity){ msg.className = "msg"; msg.textContent = "請選新北市震度（必填）。"; show("new"); return; }
-  const f = currentForm();
-  openPdfPreview(printHTML(f), "", f, true);
-};
-$("pdfSubmitBtn").onclick = async () => {
-  if(!selIntensity){ $("pdfStatus").textContent="請選新北市震度（必填）。"; return; }
+  if(!selIntensity){ const m=$("formMsg"); m.className="msg"; m.textContent="請選新北市震度（必填）。"; show("new"); return; }
   const msg = $("formMsg");
   const f = currentForm();
   store.set("eqReporter", f.reporter_name);
   if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再送出。"; return; }
-  const status=$("pdfStatus"); status.textContent="送出中…";
-  $("pdfSubmitBtn").disabled = true;
+  const status=msg; msg.className="msg"; status.textContent="送出中…";
+  $("submitBtn").disabled = true;
   try{
     const attachments = [];
     for(const file of $("attachments").files){
@@ -786,11 +774,11 @@ $("pdfSubmitBtn").onclick = async () => {
     catch(mailErr){ mailMsg="已送出存檔。"+await sharePdfFallback(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); }
     status.textContent=mailMsg;
     resetForm(); msg.textContent = "";
-    await loadReports(); show("home"); closePdfPreview(); alert(mailMsg);
+    await loadReports(); show("home"); alert(mailMsg);
   }catch(err){
-    $("pdfStatus").textContent = err.message;
+    msg.className="msg"; msg.textContent = err.message;
   }finally{
-    $("pdfSubmitBtn").disabled = false;
+    $("submitBtn").disabled = false;
   }
 };
 
