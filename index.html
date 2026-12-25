@@ -29,9 +29,13 @@
     background:
       radial-gradient(ellipse 120% 70% at 50% -10%,#10333d 0%,rgba(16,51,61,0) 60%),
       linear-gradient(180deg,#07141c 0%,#050d12 55%,#04090e 100%);
-    transition:opacity .42s ease,transform .42s cubic-bezier(.25,.8,.25,1);
+    transition:opacity .42s ease,transform .42s cubic-bezier(.25,.8,.25,1),visibility 0s;
   }
-  body.entering #entrance{opacity:0;transform:scale(1.045);pointer-events:none}
+  body.entering #entrance{
+    opacity:0;transform:scale(1.045);pointer-events:none;visibility:hidden;
+    transition:opacity .42s ease,transform .42s cubic-bezier(.25,.8,.25,1),visibility 0s linear .42s;
+  }
+  body.entering .aurora,body.entering .portal::before{animation-play-state:paused}
   /* 虛幻模糊色場：緩慢漂移，像失焦的舞台光 */
   .aurora{
     position:absolute;inset:-25%;pointer-events:none;
@@ -192,27 +196,25 @@
       linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);
     --cream:#f7f3ec;--ink-dark:#1b1512;--gray:#6f6a63;--line:#e3dcd0;
     position:fixed;inset:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
     background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E"),
       radial-gradient(ellipse 90% 50% at 15% -5%,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),
       linear-gradient(180deg,#f9f5ee 0,#f7f3ec 420px,#f4eee3 100%);
+    background-size:160px 160px,auto,auto;
     color:var(--ink-dark);
     /* 未開啟時完全不渲染（display:none），入口影片不用跟兩頁內頁搶效能 */
     display:none;
   }
   @keyframes innerIn{
-    from{opacity:0;transform:translateY(30px)}
-    to{opacity:1;transform:none}
+    from{opacity:0}
+    to{opacity:1}
   }
-  /* 毛氈纖維質感：細噪點覆蓋，不擋互動 */
-  .inner-page::before{
-    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.32;mix-blend-mode:multiply;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
-  }
-  .inner-page > *{position:relative;z-index:1}
+  /* 毛氈纖維質感已改放 .inner-page 背景層（見上），
+     不再用 fixed + mix-blend 覆蓋層，避免 iOS 捲動重繪殘影 */
   .inner-page.show{display:block;animation:innerIn .55s cubic-bezier(.25,.8,.25,1)}
   .inner-top{
     position:sticky;top:0;z-index:5;
+    transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden;
     display:flex;align-items:center;gap:20px;
     padding:calc(14px + env(safe-area-inset-top,0px)) max(28px,env(safe-area-inset-left)) 14px max(28px,env(safe-area-inset-right));
     background:var(--red-grad);color:#fff7e6;
@@ -358,6 +360,15 @@
   .tool-top .spacer{flex:1}
   #toolFrame{flex:1;width:100%;border:0;display:block;background:#f5f0e6}
   @media (max-width:900px){
+    .inner-top,.inner-hero-band{
+      background:linear-gradient(100deg,#5c0212 0%,#8f0a24 45%,#c8102e 82%,#d81b3a 100%);
+    }
+    .inner-top{box-shadow:0 4px 16px rgba(110,2,22,.28)}
+    .inner-hero-band{box-shadow:none}
+    .role-badge,.card .chip{backdrop-filter:none;-webkit-backdrop-filter:none}
+    .card .chip{background:rgba(22,13,11,.88)}
+    .inner-hero h2,.inner-hero .lead{text-shadow:none}
+    .card{box-shadow:0 8px 22px rgba(61,40,20,.12)}
     .inner-nav{display:none}
     .inner-hero{grid-template-columns:1fr;gap:26px;padding-top:40px;padding-bottom:40px}
     .inner-hero .team{aspect-ratio:16/9}
@@ -401,6 +412,10 @@
     .portal .p-name{font-size:26px;margin-top:6px}
     .portal .p-desc{display:none}
     .hint{display:none}
+  }
+  @media (hover:none){
+    .card:hover{transform:none;box-shadow:0 8px 22px rgba(61,40,20,.12)}
+    .card:hover .pic img{transform:none}
   }
   @media (prefers-reduced-motion:reduce){
     .aurora,.portal::before,.eyebrow,.hero .line1,.hero .line2,.portals,.hint{animation:none}
