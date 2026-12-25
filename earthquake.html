@@ -196,7 +196,7 @@ textarea{min-height:76px;resize:vertical}
 
   <section id="app" class="hidden">
     <div class="card userbar">
-      <div><strong id="userEmail"></strong><div class="meta" id="modeNote"></div></div>
+      <div><strong id="userEmail"></strong></div>
       <button type="button" class="btn ghost small" id="logoutBtn">登出</button>
     </div>
 
@@ -360,8 +360,7 @@ function showApp(){
   $("loginCard").classList.toggle("hidden", inside);
   $("app").classList.toggle("hidden", !inside);
   if(inside){
-    $("userEmail").textContent = (ALLOWED[(user.email||"").toLowerCase()]||"") + "（" + user.email + "）";
-    $("modeNote").textContent = "紀錄保存在雲端，換裝置也看得到";
+    $("userEmail").textContent = "Hi, " + (ALLOWED[(user.email||"").toLowerCase()]||"");
     loadReports();
     show("home");
   }
