@@ -379,7 +379,7 @@
   }
 
   .login-card{position:relative;z-index:2;max-width:920px;margin:-20px auto 28px;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:26px;box-shadow:var(--shadow)}
-  .login-card h2{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:24px}.login-card label{display:block;font-weight:700;margin:16px 0 8px}.login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:0 0 6px;font-size:16px;background:#FFFCF7}.login-card .note{color:var(--muted);font-size:14px;line-height:1.7}
+  .login-card h2{margin:0 0 22px;font-family:"Noto Serif TC",serif;font-size:24px}.login-card label{display:block;font-weight:700;margin:16px 0 8px}.login-card label[for="loginEmail"]{margin-top:0}.login-card label[for="loginPassword"]{margin-top:24px}.login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:0 0 6px;font-size:16px;background:#FFFCF7}.login-card .note{color:var(--muted);font-size:14px;line-height:1.7}
   .hidden{display:none!important}
   @media print{
     body{background:#fff;padding:0}
@@ -428,11 +428,10 @@
     </header>
   <section id="loginCard" class="login-card">
     <h2>登入</h2>
-    <label for="loginEmail">醫院 Email</label><input id="loginEmail" type="email" autocomplete="email">
+    <label for="loginEmail">帳號</label><input id="loginEmail" type="email" autocomplete="email">
     <label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password">
     <button type="button" class="btn-confirm" id="loginBtn" style="width:100%;min-height:54px">登入</button>
     <p id="loginMsg" class="form-msg"></p>
-    <p class="note">帳號由管理者建立，只供五位放射師登入。請勿在此輸入病人姓名、病歷號等病人資料。</p>
   </section>
   <!-- ================= 表單 ================= -->
   <main id="formView" class="hidden">
@@ -548,14 +547,26 @@
   var mailDraftHref = "#";
   var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
   var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
-  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var profile=null,profileUid=null;
   var db=null,currentUser=null;
-  function syncAuthChip(){ var c=document.getElementById("authChip"); var name=currentUser&&ALLOWED[(currentUser.email||"").toLowerCase()]; if(name){document.getElementById("authHi").textContent="Hi, "+name;c.classList.remove("hidden");}else c.classList.add("hidden"); }
-  document.getElementById("authLogout").addEventListener("click",async function(){ currentUser=null; syncAuthChip(); if(db){try{await db.auth.signOut();}catch(e){}} showLogin(); });
+  async function loadProfile(user){
+    if(!db||!user) return null;
+    if(profileUid===user.id) return profile;
+    var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+    if(r.error) throw r.error;
+    profile=r.data; profileUid=user.id; return profile;
+  }
+  function syncAuthChip(){ var c=document.getElementById("authChip"); var name=currentUser&&profile&&profile.display_name; if(name){document.getElementById("authHi").textContent="Hi, "+name;c.classList.remove("hidden");}else c.classList.add("hidden"); }
+  document.getElementById("authLogout").addEventListener("click",async function(){ currentUser=null; profile=null;profileUid=null; syncAuthChip(); if(db){try{await db.auth.signOut();}catch(e){}} showLogin(); });
   function showLogin(msg){ syncAuthChip(); document.getElementById("loginCard").classList.remove("hidden"); document.getElementById("formView").classList.add("hidden"); document.getElementById("formBar").classList.add("hidden"); if(msg){var m=document.getElementById("loginMsg");m.textContent=msg;m.classList.add("show");} }
-  function showForm(){ syncAuthChip(); document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=ALLOWED[(currentUser.email||"").toLowerCase()]; if(name && name!=="主任") document.getElementById("measurer").value=name; }
-  async function guard(){ var email=(currentUser&&currentUser.email||"").toLowerCase(); if(!ALLOWED[email]){ currentUser=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; } showForm(); }
-  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else showLogin(); }); }; document.head.appendChild(sc); })();
+  function showForm(){ syncAuthChip(); document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=profile&&profile.display_name; if(name && profile.role==="radiographer") document.getElementById("measurer").value=name; }
+  async function guard(){
+    try{ await loadProfile(currentUser); }
+    catch(e){ currentUser=null; profile=null;profileUid=null; if(db) await db.auth.signOut(); showLogin("授權資料尚未建立，請先執行後端 SQL。"); return; }
+    if(!profile){ currentUser=null; profile=null;profileUid=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; }
+    showForm();
+  }
+  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else {profile=null;profileUid=null;showLogin();} }); }; document.head.appendChild(sc); })();
   document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });
   async function blobBase64(blob){ var buf=new Uint8Array(await blob.arrayBuffer()); var bin=""; for(var i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
 

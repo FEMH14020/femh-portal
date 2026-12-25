@@ -54,6 +54,7 @@ textarea{min-height:76px;resize:vertical}
 .btn.wide{width:100%;padding:16px;font-size:17px}
 
 /* ── 登入 ── */
+#loginCard h2{margin-bottom:22px}#loginCard label[for="email"]{margin-top:0}#loginCard label[for="password"]{margin-top:24px}
 .login-actions{display:grid;gap:10px;margin-top:20px}
 .login-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:480px){.login-row{grid-template-columns:1fr}}
@@ -217,7 +218,7 @@ textarea{min-height:76px;resize:vertical}
   <!-- 登入 -->
   <section id="loginCard" class="card">
     <h2>登入</h2>
-    <label for="email">Email</label>
+    <label for="email">帳號</label>
     <input id="email" type="email" autocomplete="email">
     <label for="password">密碼</label>
     <input id="password" type="password" autocomplete="current-password">
@@ -225,7 +226,6 @@ textarea{min-height:76px;resize:vertical}
       <button type="button" class="btn wide" id="loginBtn">登入</button>
     </div>
     <div class="msg" id="loginMsg"></div>
-    <p class="note">帳號由管理者建立，只供五位放射師登入。請勿在此輸入病人姓名、病歷號等病人資料。</p>
   </section>
 
   <section id="app" class="hidden">
@@ -333,7 +333,7 @@ textarea{min-height:76px;resize:vertical}
 const $ = id => document.getElementById(id);
 const SUPABASE_URL = "https://hsunaclcuhwccgoslsdr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
-const ALLOWED = {"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+let profile = null, profileUid = null;
 const EQUIP_ANOMALY = ["無法開機","顯示錯誤訊息","操作功能異常"];
 const ITEMS = [
   {name:"GE NM 530", anomalies:EQUIP_ANOMALY},
@@ -386,13 +386,13 @@ function showApp(){
   $("authChip").classList.toggle("hidden", !inside);
   $("app").classList.toggle("hidden", !inside);
   if(inside){
-    $("userEmail").textContent = "Hi, " + (ALLOWED[(user.email||"").toLowerCase()]||"");
+    $("userEmail").textContent = "Hi, " + ((profile&&profile.display_name)||"");
     loadReports();
     show("home");
   }
 }
 $("logoutBtn").onclick = async () => {
-  user = null;
+  user = null; profile = null; profileUid = null; selReporter = "";
   if(db){ try{ await db.auth.signOut(); }catch(e){} }
   showApp();
 };
@@ -842,11 +842,20 @@ $("loginBtn").onclick = async () => {
   const {error} = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
   $("loginMsg").textContent = error ? "登入失敗：" + error.message : "";
 };
+async function loadProfile(u){
+  if(!db||!u) return null;
+  if(profileUid===u.id) return profile;
+  const {data,error} = await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+  if(error) throw error;
+  profile=data; profileUid=u.id; return profile;
+}
 async function guardUser(){
-  const email=(user?.email||"").toLowerCase();
-  if(!ALLOWED[email]){ user=null; try{ await db.auth.signOut(); }catch(e){} showApp();
-    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在五位放射師名單內，已登出。"; return; }
-  selReporter=ALLOWED[email]; showApp();
+  try{ await loadProfile(user); }
+  catch(e){ user=null; profile=null; profileUid=null; try{ await db.auth.signOut(); }catch(_e){} showApp();
+    $("loginMsg").className="msg"; $("loginMsg").textContent="授權資料尚未建立，請先執行後端 SQL。"; return; }
+  if(!profile){ user=null; profile=null; profileUid=null; try{ await db.auth.signOut(); }catch(e){} showApp();
+    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在放射師名單內，已登出。"; return; }
+  selReporter=profile.display_name; showApp();
 }
 let sbLoading = false;
 function loadSupabase(){
@@ -864,7 +873,7 @@ function loadSupabase(){
       db.auth.onAuthStateChange(async (_e, session) => {
         user = session?.user || null;
         if(user){ await guardUser(); }
-        else showApp();
+        else { profile=null; profileUid=null; selReporter=""; showApp(); }
       });
     }catch(e){ db = null; }
   };

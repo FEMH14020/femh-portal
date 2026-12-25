@@ -546,19 +546,31 @@ render();
 <script>
 /* 劑量查詢訪客可用；已登入時橫幅右上顯示 Hi, 姓名＋登出 */
 (function(){
-  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var profile=null,profileUid=null;
   var chip=document.getElementById("authChip"),db=null;
-  function sync(user){ var name=user&&ALLOWED[(user.email||"").toLowerCase()];
+  async function loadProfile(user){
+    if(!db||!user) return null;
+    if(profileUid===user.id) return profile;
+    var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+    if(r.error) throw r.error;
+    profile=r.data; profileUid=user.id; return profile;
+  }
+  function sync(user){ var name=user&&profile&&profile.display_name;
     if(name){document.getElementById("authHi").textContent="Hi, "+name;chip.style.display="flex";}
     else chip.style.display="none"; }
   document.getElementById("authLogout").addEventListener("click",async function(){
-    sync(null); if(db){try{await db.auth.signOut();}catch(e){}} });
+    profile=null;profileUid=null;sync(null); if(db){try{await db.auth.signOut();}catch(e){}} });
   var sc=document.createElement("script");
   sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
   sc.onload=async function(){ try{
     db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
-    var r=await db.auth.getSession(); sync(r.data.session&&r.data.session.user);
-    db.auth.onAuthStateChange(function(_e,session){ sync(session&&session.user); });
+    var r=await db.auth.getSession(); var u=r.data.session&&r.data.session.user;
+    if(u){try{await loadProfile(u);}catch(e){profile=null;profileUid=null;}}
+    sync(u);
+    db.auth.onAuthStateChange(async function(_e,session){ var u2=session&&session.user;
+      if(u2){try{await loadProfile(u2);}catch(e){profile=null;profileUid=null;}}
+      else{profile=null;profileUid=null;}
+      sync(u2); });
   }catch(e){} };
   document.head.appendChild(sc);
 })();

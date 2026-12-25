@@ -279,8 +279,8 @@
   .login-modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(38,4,10,.55)}
   .login-modal.show{display:flex}
   .login-box{width:min(420px,100%);background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.35);color:#1b1512}
-  .login-box h3{margin:0 0 6px;font-family:"Noto Serif TC",serif;font-size:24px}
-  .login-box label{display:block;font-weight:700;margin:16px 0 8px}
+  .login-box h3{margin:0 0 22px;font-family:"Noto Serif TC",serif;font-size:24px}
+  .login-box label{display:block;font-weight:700;margin:16px 0 8px}.login-box label[for="portalEmail"]{margin-top:0}.login-box label[for="portalPassword"]{margin-top:24px}
   .login-box input{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #e3dcd0;border-radius:14px;font:inherit;background:#fffcf7}
   .login-box .row{display:flex;gap:10px;margin-top:20px}
   .login-box .row button{flex:1;min-height:50px;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700}
@@ -1197,7 +1197,7 @@ document.addEventListener("error", function(ev){
   <div class="login-modal" id="loginModal" role="dialog" aria-modal="true" aria-label="登入">
     <div class="login-box">
       <h3>登入</h3>
-      <label for="portalEmail">醫院 Email</label>
+      <label for="portalEmail">帳號</label>
       <input id="portalEmail" type="email" autocomplete="email">
       <label for="portalPassword">密碼</label>
       <input id="portalPassword" type="password" autocomplete="current-password">
@@ -1210,15 +1210,22 @@ document.addEventListener("error", function(ev){
   </div>
 <script>
 (function(){
-  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
+  var profile=null,profileUid=null;
   var area=document.getElementById("authArea"),modal=document.getElementById("loginModal"),db=null;
+  async function loadProfile(user){
+    if(!db||!user) return null;
+    if(profileUid===user.id) return profile;
+    var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+    if(r.error) throw r.error;
+    profile=r.data; profileUid=user.id; return profile;
+  }
   function render(user){
-    var name=user&&ALLOWED[(user.email||"").toLowerCase()];
+    var name=user&&profile&&profile.display_name;
     area.innerHTML="";
     if(name){
       var hi=document.createElement("span");hi.className="auth-hi";hi.textContent="Hi, "+name;area.appendChild(hi);
       var out=document.createElement("button");out.className="auth-btn";out.type="button";out.textContent="登出";
-      out.onclick=async function(){render(null);if(db){try{await db.auth.signOut();}catch(e){}}};
+      out.onclick=async function(){profile=null;profileUid=null;render(null);if(db){try{await db.auth.signOut();}catch(e){}}};
       area.appendChild(out);
     }else{
       var btn=document.createElement("button");btn.className="auth-btn";btn.type="button";btn.textContent="登入";
@@ -1234,15 +1241,23 @@ document.addEventListener("error", function(ev){
     msg.textContent="登入中…";
     var r=await db.auth.signInWithPassword({email:document.getElementById("portalEmail").value.trim(),password:document.getElementById("portalPassword").value});
     if(r.error){msg.textContent="登入失敗："+r.error.message;return;}
-    if(!ALLOWED[(r.data.user.email||"").toLowerCase()]){await db.auth.signOut();msg.textContent="此帳號不在放射師名單內。";return;}
+    try{ profile=null;profileUid=null; await loadProfile(r.data.user); }
+    catch(e){ await db.auth.signOut(); msg.textContent="授權資料尚未建立，請先執行後端 SQL。"; return; }
+    if(!profile){await db.auth.signOut();msg.textContent="此帳號不在放射師名單內。";return;}
+    render(r.data.user);
     msg.textContent="";modal.classList.remove("show");
   };
   var sc=document.createElement("script");
   sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
   sc.onload=async function(){try{
     db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
-    var r=await db.auth.getSession();render(r.data.session&&r.data.session.user);
-    db.auth.onAuthStateChange(function(_e,session){render(session&&session.user);});
+    var r=await db.auth.getSession();var u=r.data.session&&r.data.session.user;
+    if(u){try{await loadProfile(u);}catch(e){profile=null;profileUid=null;}}
+    render(u);
+    db.auth.onAuthStateChange(async function(_e,session){var u2=session&&session.user;
+      if(u2){try{await loadProfile(u2);}catch(e){profile=null;profileUid=null;}}
+      else{profile=null;profileUid=null;}
+      render(u2);});
   }catch(e){}};
   document.head.appendChild(sc);
 })();
