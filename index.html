@@ -3,117 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:,">
 <title>亞東紀念醫院 核子醫學科</title>
-<!-- 字體與內頁圖延到進內頁才載入，不搶入口影片頻寬；入口先以系統字呈現 -->
-<link rel="preload" as="image" href="assets/queue-poster-mobile.jpg" media="(max-width: 900px)" fetchpriority="high">
-<link rel="preload" as="image" href="assets/queue-poster.jpg" media="(min-width: 901px)" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
 <style>
   :root{
-    --ink:#123a3a;
-    --teal:#0f766e;
-    --amber:#b45309;
     --bottom-pad:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#bfe3f2;overscroll-behavior:none}
+  html,body{height:100%;overflow:hidden;background:#050d12;overscroll-behavior:none}
   body{
     font-family:"Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
-    color:var(--ink);
-    user-select:none;-webkit-user-select:none;
+    color:#eaf6f5;user-select:none;-webkit-user-select:none;
   }
   #stage{position:fixed;inset:0;overflow:hidden}
-  #backdrop{
-    position:absolute;inset:-40px;
-    background:url(assets/queue-poster.jpg) center/cover no-repeat;
-    filter:blur(28px) saturate(1.15) brightness(1.05);
-    transform:scale(1.1);
+
+  /* ---------- 入口形象頁：科技發表會舞台 ---------- */
+  #entrance{
+    position:absolute;inset:0;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + var(--bottom-pad));
+    background:
+      radial-gradient(ellipse 120% 70% at 50% -10%,#10333d 0%,rgba(16,51,61,0) 60%),
+      linear-gradient(180deg,#07141c 0%,#050d12 55%,#04090e 100%);
+    transition:opacity .42s ease,transform .42s cubic-bezier(.25,.8,.25,1);
   }
-  #scene{
-    position:absolute;left:0;top:0;overflow:hidden;
-    box-shadow:0 24px 80px rgba(18,58,58,.35);
-    transition:transform 1.1s cubic-bezier(.3,.7,.2,1);
+  body.entering #entrance{opacity:0;transform:scale(1.045);pointer-events:none}
+  /* 虛幻模糊色場：緩慢漂移，像失焦的舞台光 */
+  .aurora{
+    position:absolute;inset:-25%;pointer-events:none;
+    filter:blur(70px) saturate(1.25);
+    background:
+      radial-gradient(ellipse 42% 34% at 22% 30%,rgba(13,148,136,.62),rgba(13,148,136,0) 70%),
+      radial-gradient(ellipse 38% 32% at 80% 22%,rgba(2,132,199,.5),rgba(2,132,199,0) 70%),
+      radial-gradient(ellipse 36% 30% at 72% 82%,rgba(217,119,6,.34),rgba(217,119,6,0) 70%),
+      radial-gradient(ellipse 30% 26% at 18% 86%,rgba(190,24,93,.22),rgba(190,24,93,0) 70%);
+    animation:auroraDrift 30s ease-in-out infinite alternate;
     will-change:transform;
   }
-  #zoom{position:absolute;inset:0;transition:transform .9s cubic-bezier(.25,.8,.25,1);will-change:transform}
-  #scene video,#scene img.poster{
-    position:absolute;inset:0;width:100%;height:100%;
-    object-fit:cover;pointer-events:none;
+  @keyframes auroraDrift{
+    from{transform:translate3d(-2.5%,-1.5%,0) rotate(-2deg) scale(1)}
+    to{transform:translate3d(2.5%,2%,0) rotate(2.5deg) scale(1.08)}
   }
-  #scene img.poster{z-index:0;transition:opacity .6s ease}
-  body.vid-playing #scene img.poster{opacity:0}
-  .vid-ambient{z-index:1;will-change:opacity}
-  /* 手機（lite）：溶解只用透明度＋光暈，不對影片套模糊濾鏡，避免掉幀卡住 */
-  /* 手機徹底輕量化：全屏模糊背景、backdrop-filter、大陰影都是 iOS 卡住主因，全部拿掉 */
-  body.lite{background:linear-gradient(180deg,#a8d8f0 0%,#cfeaf7 42%,#f3e9d2 78%,#e8dcc2 100%)}
-  body.lite #backdrop{display:none}
-  body.lite #scene{box-shadow:none;will-change:auto;transition:none}
-  body.lite #zoom{will-change:auto;transition:transform .38s cubic-bezier(.25,.8,.25,1)}
-  body.lite .vid-ambient{will-change:auto}
-  /* 全屏漸層覆蓋層（光暈／陰影）在 iOS 上每幀都要跟影片合成，手機直接拿掉，
-     進門時的光暈改由 JS 短暫開啟一次 */
-  body.lite .shade{display:none}
-  body.lite #glow{display:none}
-  body.lite.entering #glow{display:block}
-  body.lite .enter-btn,body.lite .card .chip,body.lite .role-badge{
-    backdrop-filter:none;-webkit-backdrop-filter:none;
+  /* 舞台頂光與地面反光 */
+  .beam{
+    position:absolute;left:50%;top:-32vmax;width:86vmax;height:64vmax;pointer-events:none;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(186,240,253,.17),rgba(186,240,253,0) 68%);
   }
-  body.lite .inner-page::before{display:none}
-  /* 觸控 hover 會黏住：手機不跑無限循環動畫，避免背景一直重繪 */
-  #vidEnter{opacity:0;z-index:2;transition:opacity .75s ease}
-  #scene.entering #vidEnter{opacity:1}
-  #glow{
-    position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
-    background:radial-gradient(ellipse 90% 75% at 50% 38%,rgba(255,246,214,.95),rgba(255,240,200,.45) 55%,rgba(255,240,200,0) 78%);
+  .floor{
+    position:absolute;left:50%;bottom:-26vmax;width:110vmax;height:44vmax;pointer-events:none;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(45,212,191,.16),rgba(45,212,191,0) 68%);
   }
-  .shade{position:absolute;inset:0;z-index:4;pointer-events:none;
-    background:linear-gradient(to bottom,rgba(255,255,255,.14),transparent 20%,transparent 84%,rgba(18,58,58,.12))}
+  #particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 88% 78% at 50% 46%,transparent 52%,rgba(2,6,10,.62) 100%);
+  }
 
-  /* ---------- 左上：醫院科別（純文字，無底色加框） ---------- */
-  #title{
-    position:absolute;left:max(24px,env(safe-area-inset-left));z-index:6;
-    top:calc(20px + env(safe-area-inset-top,0px));
-    pointer-events:none;transition:opacity .6s ease;
-    text-shadow:0 1px 10px rgba(255,255,255,.85),0 0 3px rgba(255,255,255,.9);
+  .hero{
+    position:relative;z-index:2;text-align:left;
+    width:min(1120px,100%);
+    /* 標題字級：先用 vw 估算，JS 再依實際字寬微調到剛好佔滿左右寬 */
+    --title-size:clamp(34px,15.8vw,186px);
+    will-change:transform;
   }
-  #title h1{
-    font-family:"Noto Serif TC","Songti TC",serif;font-weight:700;
-    font-size:16.5px;letter-spacing:.22em;line-height:1.25;color:var(--ink);white-space:nowrap;
+  .eyebrow{
+    display:flex;align-items:center;justify-content:flex-start;gap:16px;
+    font-size:12px;font-weight:700;letter-spacing:.58em;
+    color:#99f6e4;text-transform:uppercase;white-space:nowrap;
+    animation:rise .8s cubic-bezier(.2,.8,.2,1) both;
   }
-  /* 英文兩行左右對齊中文：字距由 JS 依中文實際寬度均分撐滿（此處為初始值） */
-  #title .en{
-    margin-top:5px;font-size:8px;font-weight:500;letter-spacing:.3em;
-    line-height:1.75;color:#2c5a58;text-transform:uppercase;white-space:nowrap;
+  .eyebrow::before,.eyebrow::after{
+    content:"";height:1px;width:44px;flex:none;
+    background:linear-gradient(90deg,transparent,rgba(153,246,228,.6));
   }
-  #title .en span{display:block}
+  .eyebrow::after{display:none}
+  /* 標題字形：思源宋體（Noto Serif TC）900 粗體，如截圖的粗宋體大字；
+     兩行靠左切齊、字距收緊、行距貼近；配色維持原版——第一行純白、第二行實色青綠 */
+  .hero h1{
+    width:100%;margin-top:clamp(20px,3.6vh,36px);
+    font-family:"Noto Serif TC","Source Han Serif TC","Songti TC",serif;font-weight:900;
+    line-height:1.12;text-align:left;color:#ffffff;
+  }
+  .hero .line1,.hero .line2{
+    display:block;margin-left:0;padding-left:0;white-space:nowrap;
+    font-size:var(--title-size);letter-spacing:0;
+    -webkit-text-stroke:.006em currentColor;
+  }
+  .hero .line1{
+    color:#ffffff;text-shadow:0 3px 34px rgba(0,0,0,.55),0 0 44px rgba(204,251,241,.18);
+    animation:rise .85s .08s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .hero .line2{
+    margin-top:.04em;
+    color:#2dd4bf;
+    text-shadow:0 3px 26px rgba(0,0,0,.45),0 0 30px rgba(45,212,191,.28);
+    animation:rise .85s .18s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes rise{
+    from{opacity:0;transform:translateY(26px)}
+    to{opacity:1;transform:none}
+  }
 
-  body.entering #title,body.entering #dock{opacity:0;pointer-events:none}
-
-  /* ---------- 身分選擇按鈕：右上角小按鈕，先於影片呈現、可直接點 ---------- */
-  #dock{
-    position:absolute;z-index:7;
-    right:max(24px,env(safe-area-inset-right));
-    top:calc(20px + env(safe-area-inset-top,0px));
-    transition:opacity .5s ease;
+  /* ---------- 身分選鈕：光子軌道玻璃門 ----------
+     一顆光點沿著按鈕邊框軌道繞行（conic 光束），
+     滑鼠靠近時光暈跟隨指尖，點下立即進入、不等動畫。 */
+  @property --orbit{syntax:"<angle>";initial-value:0deg;inherits:false}
+  .portals{
+    display:flex;gap:18px;justify-content:flex-start;
+    margin-top:clamp(30px,5.4vh,56px);
+    animation:rise .85s .3s cubic-bezier(.2,.8,.2,1) both;
   }
-  #dock .row{display:flex;gap:10px}
-  .enter-btn{
-    padding:9px 18px 9px calc(18px + .2em);min-height:40px;
-    font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.2em;white-space:nowrap;
-    color:#fff;background:linear-gradient(180deg,rgba(20,150,140,.94),rgba(13,110,102,.94));
-    border:1.5px solid rgba(255,255,255,.95);border-radius:999px;cursor:pointer;
-    box-shadow:0 14px 34px rgba(13,90,84,.42),inset 0 1px 0 rgba(255,255,255,.45);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    transition:transform .22s cubic-bezier(.2,1.2,.3,1.2),box-shadow .22s ease;
+  .portal{
+    --glow:#2dd4bf;--mx:50%;--my:50%;
+    position:relative;flex:1;max-width:392px;min-height:118px;
+    padding:24px 84px 24px 28px;text-align:left;cursor:pointer;
+    font-family:inherit;color:#f2fbfb;
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.035) 55%,rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.16);border-radius:26px;
+    backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    box-shadow:0 24px 54px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22);
+    transition:transform .28s cubic-bezier(.2,1.1,.3,1.1),box-shadow .28s ease,border-color .28s ease,background .28s ease;
   }
-  .enter-btn.student{
-    background:linear-gradient(180deg,rgba(224,138,30,.95),rgba(180,83,9,.95));
-    box-shadow:0 14px 34px rgba(150,72,8,.42),inset 0 1px 0 rgba(255,255,255,.45);
+  .portal.student{--glow:#fbbf24}
+  /* 軌道光束邊框 */
+  .portal::before{
+    content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.6px;pointer-events:none;
+    background:conic-gradient(from var(--orbit),transparent 0deg,transparent 252deg,var(--glow) 322deg,#fff 348deg,transparent 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    opacity:.75;animation:orbit 5.2s linear infinite;
   }
-  .enter-btn:hover{transform:translateY(-2px) scale(1.03)}
-  .enter-btn:active{transform:scale(.96)}
-  .enter-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .portal.student::before{animation-delay:-2.6s}
+  @keyframes orbit{to{--orbit:360deg}}
+  /* 指尖光暈 */
+  .portal::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+    background:radial-gradient(circle 190px at var(--mx) var(--my),color-mix(in srgb,var(--glow) 26%,transparent),transparent 70%);
+    transition:opacity .3s ease;
+  }
+  .portal:hover,.portal:focus-visible{
+    transform:translateY(-4px);border-color:color-mix(in srgb,var(--glow) 55%,transparent);
+    box-shadow:0 32px 66px rgba(0,0,0,.5),0 0 42px color-mix(in srgb,var(--glow) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .portal:hover::after,.portal:focus-visible::after{opacity:1}
+  .portal:hover::before{opacity:1}
+  .portal:active{transform:translateY(-1px) scale(.98)}
+  .portal:focus-visible{outline:2px solid var(--glow);outline-offset:4px}
+  .portal .p-top{display:flex;align-items:center;gap:10px;color:var(--glow)}
+  .portal .p-top svg{width:24px;height:24px;flex:none;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--glow) 70%,transparent))}
+  .portal .p-en{font-size:10.5px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;opacity:.92}
+  .portal .p-name{display:block;margin-top:10px;font-size:34px;font-weight:900;letter-spacing:.14em;line-height:1.15}
+  .portal .p-desc{display:block;margin-top:7px;font-size:14px;font-weight:500;letter-spacing:.08em;color:rgba(226,244,243,.72)}
+  .portal .p-arrow{
+    position:absolute;right:24px;top:50%;transform:translateY(-50%);
+    width:46px;height:46px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;color:#fff;
+    border:1px solid rgba(255,255,255,.32);
+    background:rgba(255,255,255,.07);
+    transition:background .28s ease,transform .28s cubic-bezier(.2,1.2,.3,1.2),box-shadow .28s ease;
+  }
+  .portal:hover .p-arrow{
+    background:var(--glow);color:#06231f;transform:translateY(-50%) translateX(4px);
+    box-shadow:0 0 26px color-mix(in srgb,var(--glow) 65%,transparent);
+  }
+  .portal.student:hover .p-arrow{color:#2b1a02}
+  .hint{
+    position:absolute;z-index:2;left:0;right:0;text-align:left;pointer-events:none;padding-left:max(20px,calc((100vw - 1120px)/2));
+    bottom:calc(20px + var(--bottom-pad));
+    font-size:11.5px;font-weight:500;letter-spacing:.34em;color:rgba(210,236,234,.42);
+    animation:rise .85s .45s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @media (hover:none){.hint{display:none}}
 
   /* ---------- 內頁（Feltling：上方溫潤漸層紅＋下方奶油米白） ---------- */
   .inner-page{
@@ -196,11 +263,13 @@
   }
   .inner-hero .en{font-size:11px;font-weight:700;letter-spacing:.5em;color:#ffc9a8}
   .inner-hero h2{
-    margin-top:14px;font-family:"Noto Serif TC",serif;font-weight:700;
-    font-size:clamp(38px,5.2vw,62px);line-height:1.28;letter-spacing:.04em;color:#fff7e6;
+    margin-top:14px;font-family:"Noto Serif TC","Songti TC",serif;font-weight:900;
+    font-size:clamp(40px,5.4vw,66px);line-height:1.24;letter-spacing:.03em;color:#fff7e6;
     text-shadow:0 2px 24px rgba(64,0,12,.35);
   }
+  .inner-hero h2 .h2-line2{display:block;margin-left:.92em}
   .inner-hero h2 .accent{color:#ffcf6e}
+  .inner-hero h2 .punct{font-size:.52em;vertical-align:.42em;margin-left:.1em}
   .inner-hero .lead{
     font-size:16px;line-height:1.9;letter-spacing:.06em;color:rgba(255,247,230,.92);
     text-shadow:0 1px 14px rgba(64,0,12,.3);
@@ -316,23 +385,27 @@
     .filter-btn{padding:8px 16px 8px calc(16px + .14em);min-height:40px;font-size:13.5px}
   }
   @media (max-width:640px){
-    #title{left:16px;top:calc(14px + env(safe-area-inset-top,0px))}
-    #title h1{font-size:14px;letter-spacing:.16em}
-    #title .en{font-size:7px;letter-spacing:.16em;margin-top:4px}
-    #dock{right:16px;top:calc(14px + env(safe-area-inset-top,0px))}
-    #dock .row{gap:8px}
-    .enter-btn{padding:8px 14px 8px calc(14px + .16em);min-height:38px;font-size:13.5px;letter-spacing:.16em}
+    /* 手機：左右只留窄邊，標題與選鈕一起貼近螢幕兩側 */
+    #entrance{padding-left:12px;padding-right:12px}
+    .eyebrow{font-size:min(10px,2.6vw);letter-spacing:.3em;gap:12px}
+    .portals{flex-direction:column;align-items:stretch;gap:14px;width:100%}
+    .portal{max-width:none;min-height:104px;padding:20px 78px 20px 24px;border-radius:22px}
+    .portal .p-name{font-size:29px}
+    .portal .p-arrow{right:20px;width:42px;height:42px}
+    .aurora{filter:blur(46px) saturate(1.2)}
   }
-  @media (max-width:380px){
-    /* 小手機：標題與右上角按鈕同時縮小，避免左右相撞 */
-    #title h1{font-size:12.5px;letter-spacing:.1em}
-    #title .en{font-size:6.5px}
-    #dock{right:12px}
-    #dock .row{gap:6px}
-    .enter-btn{padding:7px 11px 7px calc(11px + .12em);min-height:36px;font-size:13px;letter-spacing:.12em}
+  @media (max-height:600px){
+    .hero{--title-size:clamp(36px,11.5vh,70px)}
+    .portals{margin-top:22px}
+    .portal{min-height:92px;padding-top:16px;padding-bottom:16px}
+    .portal .p-name{font-size:26px;margin-top:6px}
+    .portal .p-desc{display:none}
+    .hint{display:none}
   }
   @media (prefers-reduced-motion:reduce){
-    #scene,#zoom,#dock,.card,.card .pic img{transition-duration:.15s}
+    .aurora,.portal::before,.eyebrow,.hero .line1,.hero .line2,.portals,.hint{animation:none}
+    #entrance,.portal,.card,.card .pic img{transition-duration:.12s}
+    .portal:hover{transform:none}
     .inner-page.show,#toolPage.show{animation:none}
     .card:hover{transform:none}
     .card:hover .pic img{transform:none}
@@ -353,35 +426,37 @@ document.addEventListener("error", function(ev){
 </head>
 <body>
 <main id="stage" aria-label="亞東紀念醫院核子醫學科入口">
-  <div id="backdrop" aria-hidden="true"></div>
-  <div id="scene">
-    <div id="zoom">
-      <img class="poster" src="assets/queue-poster-mobile.jpg" srcset="assets/queue-poster-mobile.jpg 768w, assets/queue-poster.jpg 1280w" sizes="100vw" fetchpriority="high" decoding="async" alt="大晴天，皮克斯風動物與放射師、實習學生在亞東紀念醫院核子醫學科門口排隊">
-      <!-- 首頁不卡優先：封面圖與身分按鈕先呈現、可先點，影片不阻塞首屏；
-           排隊段為高畫質無縫循環版，首屏呈現後背景串流播放，
-           走進去段同時背景預載，點選身分即可順暢接續 -->
-      <video class="vid-ambient" id="vidA" src="assets/queue-ambient-loop.mp4"
-             muted playsinline webkit-playsinline loop preload="none"
-             disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-      <video id="vidEnter"
-             muted playsinline webkit-playsinline preload="none"
-             disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
-      <div id="glow" aria-hidden="true"></div>
-      <div class="shade"></div>
+  <div id="entrance">
+    <div class="aurora" aria-hidden="true"></div>
+    <div class="beam" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div class="hero" id="hero">
+      <p class="eyebrow">Far Eastern Memorial Hospital</p>
+      <h1>
+        <span class="line1">亞東紀念醫院</span>
+        <span class="line2"><span class="accent">核子醫學</span>科</span>
+      </h1>
+
+      <div class="portals" role="group" aria-label="選擇身分">
+        <button class="portal" data-role="radiographer" type="button">
+          <span class="p-top"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="24" cy="24" r="3.6" fill="currentColor" stroke="none"/><ellipse cx="24" cy="24" rx="20" ry="8.5"/><ellipse cx="24" cy="24" rx="20" ry="8.5" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8.5" transform="rotate(120 24 24)"/></svg><span class="p-en">Radiographer</span></span>
+          <span class="p-name">放射師</span>
+          <span class="p-desc">工作平台 · 排程、藥物與工具</span>
+          <span class="p-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="portal student" data-role="student" type="button">
+          <span class="p-top"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="24" cy="24" r="3.6" fill="currentColor" stroke="none"/><ellipse cx="24" cy="24" rx="20" ry="8.5"/><ellipse cx="24" cy="24" rx="20" ry="8.5" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8.5" transform="rotate(120 24 24)"/></svg><span class="p-en">Intern Student</span></span>
+          <span class="p-name">實習學生</span>
+          <span class="p-desc">教學網站 · 簡報、情境與測驗</span>
+          <span class="p-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
-  </div>
 
-  <header id="title">
-    <h1>亞東紀念醫院 核子醫學科</h1>
-    <p class="en"><span>Far Eastern Memorial Hospital</span><span>Department of Nuclear Medicine</span></p>
-  </header>
-
-
-  <div id="dock" role="group" aria-label="選擇身分">
-    <div class="row">
-      <button class="enter-btn" data-role="radiographer" type="button">放射師</button>
-      <button class="enter-btn student" data-role="student" type="button">實習生</button>
-    </div>
+    <p class="hint">按 1 放射師 · 按 2 實習學生</p>
   </div>
 
   <section id="inner" class="inner-page" aria-hidden="true" aria-label="放射師網站">
@@ -406,7 +481,7 @@ document.addEventListener("error", function(ev){
       <div class="inner-hero">
         <div>
           <div class="en">NUCLEAR MEDICINE</div>
-          <h2>今天的工作，<br>從<span class="accent">這裡</span>開始。</h2>
+          <h2>今天的工作<span class="punct">，</span><span class="h2-line2">從<span class="accent">這裡</span>開始<span class="punct">。</span></span></h2>
         </div>
         <div>
           <p class="lead">排程、班表、藥物到貨與輻射安全，科內每天要用的系統都在這裡，由八位動物夥伴陪你一起上工。</p>
@@ -569,7 +644,7 @@ document.addEventListener("error", function(ev){
       <div class="inner-hero">
         <div>
           <div class="en">NUCLEAR MEDICINE</div>
-          <h2>實習學習，<br>從<span class="accent">這裡</span>開始。</h2>
+          <h2>實習學習<span class="punct">，</span><span class="h2-line2">從<span class="accent">這裡</span>開始<span class="punct">。</span></span></h2>
         </div>
         <div>
           <p class="lead">教學簡報、情境模擬與國考測驗，依臨床流程、EPA 與歷屆國考題整理，陪你一步步走進核子醫學科。</p>
@@ -635,227 +710,194 @@ document.addEventListener("error", function(ev){
 <script>
 (function(){
   "use strict";
-  var scene = document.getElementById("scene");
-  var zoom = document.getElementById("zoom");
-  var vidA = document.getElementById("vidA");
-  var vidEnter = document.getElementById("vidEnter");
-  var glow = document.getElementById("glow");
+  var entrance = document.getElementById("entrance");
+  var hero = document.getElementById("hero");
+  var canvas = document.getElementById("particles");
   var inner = document.getElementById("inner");
   var innerStudent = document.getElementById("innerStudent");
   var toolPage = document.getElementById("toolPage");
   var currentRole = null;
   var entered = false;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var conn = navigator.connection || {};
-  /* 手機版面輕量化（拿掉全屏模糊等重合成效果）；影片維持高畫質，
-     只有省流量／慢速網路才改用輕量循環版 */
-  var liteLayout = window.matchMedia("(max-width: 900px)").matches ||
-             window.matchMedia("(pointer: coarse) and (max-height: 560px)").matches;
-  if(liteLayout) document.body.classList.add("lite");
-  var liteVideo = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
-  var AMBIENT_SRC = liteVideo ? "assets/queue-ambient-lite.mp4" : "assets/queue-ambient-loop.mp4";
-  var ENTER_SRC = "assets/queue-enter.mp4";
-  function setupVideo(v){
-    v.muted = true;
-    v.defaultMuted = true;
-    v.playsInline = true;
-    v.setAttribute("muted", "");
-    v.setAttribute("playsinline", "");
-    v.setAttribute("webkit-playsinline", "");
-  }
-  [vidA, vidEnter].forEach(setupVideo);
-  function play(v){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
 
-  /* ---------- 場景尺寸：橫式全版，手機直式以背景襯 16:9 畫面 ---------- */
-  function layout(){
-    var vw = window.innerWidth, vh = window.innerHeight, aspect = vw/vh;
-    var w, h, x, y;
-    if(aspect >= 16/9){
-      w = vw; h = vw*9/16; x = 0; y = (vh-h)/2;
-    }else if(aspect >= 1){
-      h = vh; w = vh*16/9;
-      x = Math.max(vw-w, Math.min(0, vw/2 - 0.56*w)); y = 0;
-    }else{
-      w = vh*1.32; h = w*9/16;
-      x = Math.max(vw-w, Math.min(0, vw/2 - 0.63*w));
-      y = Math.max(0, vh*0.11);
-    }
-    scene.style.width = w + "px";
-    scene.style.height = h + "px";
-    scene.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-    scene.style.borderRadius = (aspect < 1 && !liteLayout) ? "26px" : "0";
-  }
-  var lastVW = window.innerWidth, lastVH = window.innerHeight;
-  window.addEventListener("resize", function(){
-    var vw = window.innerWidth, vh = window.innerHeight;
-    /* 手機網址列伸縮只改高度：小幅變化不重排，避免影片畫面一直跳動重繪 */
-    if(vw === lastVW && Math.abs(vh - lastVH) < 140) return;
-    lastVW = vw; lastVH = vh;
-    layout();
-  });
-  layout();
-
-  /* ---------- 左上英文左右對齊中文 ----------
-     量中文標題的字面寬度（扣除尾端 letter-spacing），
-     再把每行英文的字距均分，讓英文左右邊與中文齊平。 */
-  function fitTitleEn(){
-    var h1 = document.querySelector("#title h1");
-    var lines = document.querySelectorAll("#title .en span");
-    if(!h1 || !lines.length) return;
+  /* ---------- 標題滿版：量「亞東紀念醫院」實際字寬，放大到剛好佔滿左右寬 ----------
+     手機開啟時第一行左右貼齊（只留窄邊），第二行同字級靠左；
+     字型載入完成與視窗尺寸改變時重新量測，高度不足時以高度為上限不溢出。 */
+  var titleLine1 = hero.querySelector(".line1");
+  function fitTitle(){
+    var target = hero.clientWidth;
+    if(!target || !titleLine1) return;
     var range = document.createRange();
-    range.selectNodeContents(h1);
-    var h1Spacing = parseFloat(window.getComputedStyle(h1).letterSpacing) || 0;
-    var target = range.getBoundingClientRect().width - h1Spacing;
-    Array.prototype.forEach.call(lines, function(line){
-      line.style.letterSpacing = "0px";
-      range.selectNodeContents(line);
-      var natural = range.getBoundingClientRect().width;
-      var gaps = line.textContent.length - 1;
-      if(gaps > 0 && target > natural){
-        line.style.letterSpacing = ((target - natural) / gaps) + "px";
+    range.selectNodeContents(titleLine1);
+    var w = range.getBoundingClientRect().width;
+    if(!w) return;
+    var cur = parseFloat(window.getComputedStyle(titleLine1).fontSize);
+    var size = cur * target / w;
+    var capByHeight = (window.innerHeight - 210) / 2.24;
+    size = Math.min(size, 190, Math.max(34, capByHeight));
+    hero.style.setProperty("--title-size", size.toFixed(2) + "px");
+  }
+  fitTitle();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+  var fitRaf = null;
+  window.addEventListener("resize", function(){
+    if(fitRaf) return;
+    fitRaf = requestAnimationFrame(function(){ fitRaf = null; fitTitle(); });
+  });
+
+  /* ---------- 光點流動：閃爍光子緩緩漂移 ----------
+     像核醫造影裡的閃爍光點，在虛幻背景中自然流動；
+     進內頁或分頁隱藏時暫停，不耗電、不搶效能。 */
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, particles = [], orbs = [], raf = null, lastT = 0;
+  var COLORS = ["255,255,255", "153,246,228", "45,212,191", "125,211,252", "252,211,106"];
+  function resizeCanvas(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = entrance.clientWidth; H = entrance.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var count = Math.max(34, Math.min(92, Math.round(W * H / 17000)));
+    particles = [];
+    for(var i = 0; i < count; i++){
+      particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: .6 + Math.random() * 1.9,
+        c: COLORS[Math.random() < .42 ? 0 : 1 + Math.floor(Math.random() * 4)],
+        seed: Math.random() * Math.PI * 2,
+        speed: .12 + Math.random() * .34,
+        tw: .5 + Math.random() * 1.1
+      });
+    }
+    orbs = [];
+    for(var j = 0; j < 7; j++){
+      orbs.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 42 + Math.random() * 90,
+        c: COLORS[1 + Math.floor(Math.random() * 4)],
+        seed: Math.random() * Math.PI * 2,
+        speed: .05 + Math.random() * .1
+      });
+    }
+  }
+  function drawFrame(t){
+    var dt = Math.min(50, t - lastT || 16) / 16.7;
+    lastT = t;
+    ctx.clearRect(0, 0, W, H);
+    var i, p, a;
+    for(i = 0; i < orbs.length; i++){
+      p = orbs[i];
+      p.x += Math.cos(t * .00008 + p.seed) * p.speed * dt;
+      p.y += Math.sin(t * .00006 + p.seed * 1.7) * p.speed * dt - .04 * dt;
+      if(p.y < -p.r) p.y = H + p.r;
+      if(p.x < -p.r) p.x = W + p.r;
+      if(p.x > W + p.r) p.x = -p.r;
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, "rgba(" + p.c + ",.13)");
+      g.addColorStop(1, "rgba(" + p.c + ",0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for(i = 0; i < particles.length; i++){
+      p = particles[i];
+      a = Math.sin(t * .00022 + p.seed) * .9 + Math.cos(t * .00013 + p.seed * 2.1) * .6;
+      p.x += (Math.cos(a) * .55 + .3) * p.speed * dt;
+      p.y += (Math.sin(a) * .5 - .22) * p.speed * dt;
+      if(p.x > W + 4) p.x = -4;
+      if(p.x < -4) p.x = W + 4;
+      if(p.y < -4) p.y = H + 4;
+      if(p.y > H + 4) p.y = -4;
+      var alpha = .28 + .55 * (0.5 + 0.5 * Math.sin(t * .001 * p.tw + p.seed * 3));
+      ctx.fillStyle = "rgba(" + p.c + "," + alpha.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      if(p.r > 1.9){
+        ctx.fillStyle = "rgba(" + p.c + "," + (alpha * .16).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.4, 0, Math.PI * 2); ctx.fill();
       }
+    }
+    /* 標題輕微視差，跟隨滑鼠緩緩浮動 */
+    px += (tx - px) * .045;
+    py += (ty - py) * .045;
+    hero.style.transform = "translate3d(" + px.toFixed(2) + "px," + py.toFixed(2) + "px,0)";
+    if(!entered && !document.hidden) raf = requestAnimationFrame(drawFrame);
+    else raf = null;
+  }
+  var px = 0, py = 0, tx = 0, ty = 0;
+  function startParticles(){
+    if(raf !== null || entered) return;
+    lastT = 0;
+    raf = requestAnimationFrame(drawFrame);
+  }
+  resizeCanvas();
+  if(reduced){
+    drawFrame(1200); /* 靜態一幀光點，不流動 */
+    raf = null;
+  }else{
+    startParticles();
+  }
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      resizeCanvas();
+      if(reduced) drawFrame(1200);
+    }, 160);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && !reduced) startParticles();
+  });
+  if(window.matchMedia("(hover:hover) and (pointer:fine)").matches && !reduced){
+    entrance.addEventListener("pointermove", function(ev){
+      tx = (ev.clientX / window.innerWidth - .5) * 14;
+      ty = (ev.clientY / window.innerHeight - .5) * 10;
     });
   }
-  fitTitleEn();
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitleEn);
-  var titleVW = window.innerWidth;
-  window.addEventListener("resize", function(){
-    if(window.innerWidth === titleVW) return;
-    titleVW = window.innerWidth;
-    fitTitleEn();
+  /* 選鈕指尖光暈跟隨 */
+  Array.prototype.forEach.call(document.querySelectorAll(".portal"), function(btn){
+    btn.addEventListener("pointermove", function(ev){
+      var r = btn.getBoundingClientRect();
+      btn.style.setProperty("--mx", (ev.clientX - r.left) + "px");
+      btn.style.setProperty("--my", (ev.clientY - r.top) + "px");
+    });
   });
 
-  /* ---------- 影片背景串流：按鈕與封面先呈現，不等影片 ----------
-     首屏畫完後才開始載排隊段並播放，同時背景預載走進去段，
-     點選身分時走進去段已就緒，溶解接續不卡頓。 */
-  var ambientStarted = false;
-  function startAmbient(){
-    if(ambientStarted || entered) return;
-    if(document.hidden){ setTimeout(startAmbient, 600); return; }
-    ambientStarted = true;
-    if(vidA.getAttribute("src") !== AMBIENT_SRC) vidA.setAttribute("src", AMBIENT_SRC);
-    vidA.preload = "auto";
-    vidA.load();
-    if(reduced){
-      vidA.addEventListener("loadedmetadata", function(){
-        try{ vidA.currentTime = 2.0; }catch(e){}
-      });
-    }else{
-      play(vidA);
-    }
-    /* 走進去段背景預載（稍晚一點，讓排隊段先出畫面） */
-    setTimeout(preloadEnter, 350);
-  }
-  var enterPreloaded = false;
-  function preloadEnter(){
-    if(enterPreloaded) return;
-    enterPreloaded = true;
-    vidEnter.setAttribute("src", ENTER_SRC);
-    vidEnter.preload = "auto";
-    vidEnter.load();
-  }
-  requestAnimationFrame(function(){
-    requestAnimationFrame(function(){ setTimeout(startAmbient, 200); });
-  });
-  vidA.addEventListener("playing", function(){
-    document.body.classList.add("vid-playing");
-    setTimeout(function(){
-      var poster = document.querySelector("#scene img.poster");
-      if(poster) poster.style.display = "none";
-    }, 700);
-  });
-  /* 任何一次點按都順手解鎖自動播放（瀏覽器擋 autoplay 時） */
-  document.getElementById("stage").addEventListener("pointerdown", function(){
-    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
-  }, true);
-  document.addEventListener("visibilitychange", function(){
-    if(document.hidden){
-      vidA.pause(); vidEnter.pause();
-    }else if(!entered && !reduced && ambientStarted){
-      play(vidA);
-    }
-  });
-  window.addEventListener("pageshow", function(){
-    if(!entered && !reduced && ambientStarted && vidA.paused) play(vidA);
-  });
-
-  /* ---------- 內頁圖片與字體延後載入：入口不預載，進內頁時才載 ---------- */
+  /* ---------- 內頁圖片延後載入：入口不預載，點選身分時才載 ---------- */
   var innerImgsLoaded = false;
   function loadInnerImages(){
     if(innerImgsLoaded) return;
     innerImgsLoaded = true;
-    /* 圖片皆為原生 src＋lazy：進內頁（走進去影片播放期間）改 eager 提前載完 */
     Array.prototype.forEach.call(document.querySelectorAll(".inner-page img"), function(img){
       img.loading = "eager";
       if(img.decode) img.decode().catch(function(){});
     });
   }
-  var fontsLoaded = false;
-  function loadFonts(){
-    if(fontsLoaded) return;
-    fontsLoaded = true;
-    var link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap";
-    link.onload = fitTitleEn;
-    document.head.appendChild(link);
-  }
 
-  /* ---------- 選身分：接續女放射師走進去段，再進對應內頁 ---------- */
-  var enterTimers = [];
-  function clearEnterTimers(){
-    enterTimers.forEach(clearTimeout);
-    enterTimers = [];
-  }
+  /* ---------- 選身分：點了立即進內頁，不等動畫 ---------- */
+  var enterTimer = null;
   function enter(role){
     if(entered) return;
     entered = true;
     currentRole = role;
-    document.body.classList.add("entering");
-    loadFonts();
     loadInnerImages();
-    if(reduced){
-      vidA.pause();
-      showInner();
-      return;
-    }
-    preloadEnter();
-    /* 鏡頭緩推＋陽光光暈，溶解到走進去段 */
-    zoom.style.transformOrigin = "68% 52%";
-    zoom.style.transform = "scale(1.06)";
-    glow.style.transition = "opacity .8s ease";
-    glow.style.opacity = "0.5";
-    enterTimers.push(setTimeout(function(){ glow.style.opacity = "0"; }, 900));
-    try{ vidEnter.currentTime = 0; }catch(e){}
-    var pr = vidEnter.play();
-    if(pr && pr.catch) pr.catch(function(){ showInner(); });
-    scene.classList.add("entering");
-    enterTimers.push(setTimeout(function(){ vidA.pause(); }, 850));
-    /* 走進去段若遲遲播不起來（網路慢），直接進內頁，不讓使用者等 */
-    enterTimers.push(setTimeout(function(){
-      if(entered && vidEnter.currentTime < 0.1) showInner();
-    }, 2600));
-    /* 保底：最遲 7 秒進內頁 */
-    enterTimers.push(setTimeout(showInner, 7000));
+    document.body.classList.add("entering");
+    if(reduced){ showInner(); return; }
+    enterTimer = setTimeout(showInner, 340);
   }
   function showInner(){
     if(!entered) return;
     var page = currentRole === "student" ? innerStudent : inner;
     if(page.classList.contains("show")) return;
-    clearEnterTimers();
-    loadFonts();
+    clearTimeout(enterTimer);
     loadInnerImages();
     page.classList.add("show");
     page.setAttribute("aria-hidden","false");
     page.scrollTop = 0;
     page.querySelector(".inner-back").focus({preventScroll:true});
   }
-  vidEnter.addEventListener("ended", showInner);
   function leave(){
     entered = false;
-    clearEnterTimers();
+    clearTimeout(enterTimer);
     document.body.classList.remove("entering");
-    scene.classList.remove("entering");
     [inner, innerStudent].forEach(function(page){
       page.classList.remove("show");
       page.setAttribute("aria-hidden","true");
@@ -864,21 +906,20 @@ document.addEventListener("error", function(ev){
     toolPage.classList.remove("show");
     toolPage.setAttribute("aria-hidden","true");
     currentRole = null;
-    zoom.style.transform = "scale(1)";
-    glow.style.transition = "none";
-    glow.style.opacity = "0";
-    vidEnter.pause();
-    try{ vidEnter.currentTime = 0; }catch(e){}
-    if(!ambientStarted) startAmbient();
-    else if(!reduced) play(vidA);
+    if(!reduced) startParticles();
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".enter-btn"), function(btn){
+  Array.prototype.forEach.call(document.querySelectorAll(".portal"), function(btn){
     btn.addEventListener("click", function(){ enter(btn.dataset.role); });
   });
   window.addEventListener("keydown", function(ev){
-    if(ev.key !== "Escape") return;
-    if(toolPage.classList.contains("show")) closeTool();
-    else if(entered) leave();
+    if(ev.key === "Escape"){
+      if(toolPage.classList.contains("show")) closeTool();
+      else if(entered) leave();
+    }else if(!entered && ev.key === "1"){
+      enter("radiographer");
+    }else if(!entered && ev.key === "2"){
+      enter("student");
+    }
   });
 
   /* ---------- 內頁：篩選、卡片、返回（放射師／學生共用） ---------- */
@@ -906,7 +947,7 @@ document.addEventListener("error", function(ev){
   });
 
   /* ---------- 工具卡：全版開啟查詢頁，返回回到原本內頁 ----------
-     查詢頁首次點開才載入，不搶入口影片與內頁圖片頻寬；
+     查詢頁首次點開才載入，不搶入口與內頁圖片頻寬；
      之後再開沿用同一頁，查詢狀態保留。 */
   var toolFrame = document.getElementById("toolFrame");
   var toolBack = document.getElementById("toolBack");
@@ -937,7 +978,6 @@ document.addEventListener("error", function(ev){
     entered = true;
     currentRole = window.location.hash === "#student" ? "student" : "radiographer";
     document.body.classList.add("entering");
-    vidA.pause(); vidEnter.pause();
     showInner();
   }
 })();
