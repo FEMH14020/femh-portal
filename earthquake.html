@@ -14,7 +14,7 @@ button{font:inherit;cursor:pointer}
 .hidden{display:none!important}
 
 /* ── 標題區：與放射性廢棄物頁同一橫幅排版 ── */
-.hero{position:relative;width:100%;background:radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);color:#fff7e6;box-shadow:0 24px 48px rgba(110,2,22,.22),inset 0 -1px 0 rgba(255,247,230,.12)}
+.hero{position:relative;width:100vw;margin-left:calc(50% - 50vw);background:radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);color:#fff7e6;box-shadow:0 24px 48px rgba(110,2,22,.22),inset 0 -1px 0 rgba(255,247,230,.12)}
 .hero-inner{max-width:920px;margin:0 auto;padding:48px 16px 44px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
 .hero .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:7px 16px;border:1px solid rgba(255,247,230,.45);border-radius:999px;background:rgba(255,247,230,.14);color:#fff7e6;text-decoration:none;font-size:13.5px;font-weight:700;letter-spacing:.08em}
 .hero .kicker{font-size:12px;font-weight:700;letter-spacing:.42em;color:#ffc9a8}
@@ -177,6 +177,7 @@ textarea{min-height:76px;resize:vertical}
 .doc .supp:empty::after{content:"（無）";color:#A99B8E}
 .doc-foot{margin-top:auto;padding-top:10px;border-top:1px solid #E5DCD0;font-size:11.5px;color:#A99B8E;display:flex;justify-content:space-between;gap:12px}
 </style>
+<!-- banner-v20261226b -->
 </head>
 <body>
 <header class="hero">
@@ -185,8 +186,8 @@ textarea{min-height:76px;resize:vertical}
     <div>
       <a class="back" href="index.html#radiographer">← 返回</a>
       <div class="kicker"><a href="index.html#radiographer">核醫科數位管理平台</a></div>
-      <h1>地震<span class="accent">安全</span>通報</h1>
-      <div class="sub">震後巡檢、歷史紀錄、追蹤結案</div>
+      <h1>地震<span class="line2"><span class="accent">安全</span>通報</span></h1>
+      <div class="sub">震後巡檢、歷史紀錄、追蹤結案。</div>
     </div>
     <img class="pic" src="assets/card-earthquake.jpg" alt="土撥鼠在地震搖晃的核醫控制室裡驚訝看著螢幕的插畫">
   </div>
