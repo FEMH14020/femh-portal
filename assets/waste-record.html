@@ -369,8 +369,8 @@
     outline:3px solid var(--acc);outline-offset:3px;
   }
 
-  .login-card{max-width:520px;margin:28px auto;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:26px;box-shadow:var(--shadow)}
-  .login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:6px 0 14px;font-size:16px}
+  .login-card{position:relative;z-index:2;max-width:920px;margin:-20px auto 28px;background:#fff;border:1px solid #eae2d4;border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+  .login-card h2{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:24px}.login-card label{display:block;font-weight:700;margin:16px 0 8px}.login-card input{width:100%;min-height:52px;border:1px solid #d8cbb8;border-radius:14px;padding:0 14px;margin:0 0 6px;font-size:16px;background:#FFFCF7}.login-card .note{color:var(--muted);font-size:14px;line-height:1.7}
   .hidden{display:none!important}
   @media print{
     body{background:#fff;padding:0}
@@ -384,15 +384,6 @@
 <body>
 <div class="wrap">
 
-  <section id="loginCard" class="login-card">
-    <h2>登入</h2>
-    <label for="loginEmail">醫院 Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="femh員編@femh.org.tw">
-    <label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password">
-    <button type="button" class="btn-confirm" id="loginBtn" style="width:100%;min-height:54px">登入</button>
-    <p id="loginMsg" class="form-msg"></p>
-  </section>
-  <!-- ================= 表單 ================= -->
-  <main id="formView" class="hidden">
     <header class="hero">
       <div class="hero-inner">
         <div>
@@ -404,6 +395,16 @@
         <img class="pic" src="assets/card-waste.jpg" alt="浣熊在黃色放射性廢棄物桶旁整理廢棄物的插畫">
       </div>
     </header>
+  <section id="loginCard" class="login-card">
+    <h2>登入</h2>
+    <label for="loginEmail">醫院 Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="femh員編@femh.org.tw">
+    <label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password">
+    <button type="button" class="btn-confirm" id="loginBtn" style="width:100%;min-height:54px">登入</button>
+    <p id="loginMsg" class="form-msg"></p>
+    <p class="note">帳號由管理者建立，只供五位放射師登入。請勿在此輸入病人姓名、病歷號等病人資料。</p>
+  </section>
+  <!-- ================= 表單 ================= -->
+  <main id="formView" class="hidden">
 
     <div class="date-row">
       <label for="fillDate">清理日期</label>
