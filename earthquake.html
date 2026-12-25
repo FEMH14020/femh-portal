@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地震安全通報</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F3EC;--ink:#3B2A20;--muted:#7A6A5E;--red:#B4232A;--red2:#7F1D22;--gold:#D9A441;--card:#fff;--line:#EADFD2;--green:#1B8A4B;--bad:#C0272D;--dark:#33231B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* ── 標題區 ── */
+.hero{background:linear-gradient(120deg,#8E1F26,#C0392B 55%,#E08A4C);color:#FFF7EA;padding:22px 20px 40px}
+.hero-in{max-width:980px;margin:auto;display:flex;gap:24px;align-items:center;justify-content:space-between}
+.back{display:inline-block;color:#FFF7EA;text-decoration:none;font-weight:700;margin-bottom:14px;background:rgba(69,10,10,.38);padding:7px 16px;border-radius:999px}
+.kicker{letter-spacing:.28em;font-size:12px;opacity:.9}
+h1{font-family:"Noto Serif TC",serif;font-size:clamp(34px,6vw,54px);margin:6px 0;line-height:1.15}
+h1 .gold{color:var(--gold)}
+.hero-sub{opacity:.92}
+.hero img{width:min(280px,36vw);border-radius:22px;box-shadow:0 16px 36px rgba(0,0,0,.28)}
+@media(max-width:640px){.hero-in{flex-direction:column;align-items:flex-start}.hero img{width:100%;max-height:190px;object-fit:cover}}
+
+.wrap{max-width:980px;margin:-20px auto 56px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;margin-bottom:16px;box-shadow:0 10px 28px rgba(90,50,20,.08)}
+.card h2{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:24px}
+.meta{color:var(--muted);font-size:14px}
+.note{color:var(--muted);font-size:14px;line-height:1.7}
+.msg{margin-top:12px;color:var(--red2);font-weight:700;white-space:pre-wrap}
+.msg.ok{color:#137547}
+label{display:block;font-weight:700;margin:16px 0 8px}
+input,textarea{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#FFFCF7;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 24px;font-weight:700;background:var(--red);color:#fff;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.gold{background:var(--gold);color:#3B2A20}
+.btn.small{padding:8px 16px;font-size:14px}
+.btn.wide{width:100%;padding:16px;font-size:17px}
+
+/* ── 登入 ── */
+.login-actions{display:grid;gap:10px;margin-top:20px}
+.login-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.login-row{grid-template-columns:1fr}}
+
+/* ── 使用者列＋分頁導覽 ── */
+.userbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px}
+.userbar strong{font-size:16px}
+.nav{display:flex;gap:6px;background:#EFE6D8;border-radius:999px;padding:6px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:1;white-space:nowrap;border:0;background:transparent;border-radius:999px;padding:11px 14px;font-weight:700;color:var(--muted)}
+.nav button.on{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(180,35,42,.35)}
+.nav .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:5px;border-radius:999px;background:var(--gold);color:#3B2A20;font-size:12px;line-height:20px;vertical-align:1px}
+.nav button.on .cnt{background:#fff;color:var(--red)}
+
+/* ── 首頁儀表板 ── */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:linear-gradient(150deg,#3E2A1E,#241811);color:#FFF7EA;border-radius:22px;padding:18px;box-shadow:0 10px 24px rgba(60,35,15,.22)}
+.stat .lab{font-size:13px;letter-spacing:.12em;opacity:.75}
+.stat .num{font-family:"Noto Serif TC",serif;font-size:clamp(28px,5vw,40px);font-weight:900;line-height:1.25}
+.stat .num.gold{color:var(--gold)}
+.stat .sub{font-size:13px;opacity:.8}
+@media(max-width:640px){.stats{grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:14px 12px}.stat .sub{display:none}}
+.cta{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:24px;padding:22px;margin-bottom:16px;color:#fff;background:linear-gradient(120deg,#8E1F26,#C0392B 60%,#D96C3D);box-shadow:0 14px 30px rgba(180,35,42,.32)}
+.cta:active{transform:scale(.99)}
+.cta .plus{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:32px;font-weight:400}
+.cta .t{font-size:22px;font-weight:900}
+.cta .s{opacity:.9;font-size:14px;margin-top:2px}
+.cta .arr{margin-left:auto;font-size:24px;opacity:.85}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
+.sec-head h3{margin:0;font-family:"Noto Serif TC",serif;font-size:19px}
+.linkbtn{border:0;background:none;color:var(--red);font-weight:700;padding:6px}
+
+/* ── 紀錄卡 ── */
+.rec{border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:18px;padding:16px 18px;margin-bottom:12px;background:#FFFCF7;cursor:pointer}
+.rec.bad{border-left-color:var(--bad)}
+.rec.done{border-left-color:#B9C6D6}
+.rec-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rec-title{font-weight:900;font-size:17px}
+.rec-who{font-weight:900;text-align:right;white-space:nowrap}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;vertical-align:2px;margin-left:6px}
+.b-normal{background:#E3F2E7;color:#137547}.b-tracking{background:#FFF1D6;color:#8A5A00}.b-resolved{background:#E6EDF7;color:#2F5D8A}
+.detail{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;cursor:default}
+.detail table{width:100%;border-collapse:collapse;font-size:15px}
+.detail td,.detail th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.detail .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty .big{font-size:34px;margin-bottom:6px}
+
+/* ── 篩選 ── */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 18px;font-weight:700;color:var(--muted)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#FFF7EA}
+
+/* ── 新增通報 ── */
+.step{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.step .no{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900}
+.step h2{font-size:21px}
+.int-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.int-grid{grid-template-columns:1fr}}
+.int-card{border:2px solid var(--line);background:#FFFCF7;border-radius:18px;padding:18px;text-align:left;width:100%}
+.int-card .lv{font-family:"Noto Serif TC",serif;font-size:21px;font-weight:900}
+.int-card .ds{color:var(--muted);font-size:14px;margin-top:3px}
+.int-card.on{border-color:var(--red);background:#FDF0EC;box-shadow:0 8px 20px rgba(180,35,42,.16)}
+.level-badge{display:none;margin-top:12px;background:#FFF1D6;color:#8A5A00;font-weight:900;border-radius:999px;padding:8px 18px}
+.level-badge.show{display:inline-block}
+.who-grid{display:flex;gap:8px;flex-wrap:wrap}
+.who{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:10px 20px;font-weight:700;color:var(--muted)}
+.who.on{background:var(--red);border-color:var(--red);color:#fff}
+.sum-pill{margin-left:auto;background:#EFE6D8;border-radius:999px;padding:7px 16px;font-weight:900;font-size:14px;white-space:nowrap}
+.sum-pill .g{color:var(--green)}.sum-pill .b{color:var(--bad)}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:700px){.items{grid-template-columns:1fr}}
+.item{border:2px solid #CFE6D6;border-radius:18px;padding:16px;background:#FBFEFC}
+.item.bad{border-color:var(--bad);background:#FDF3F2}
+.item h3{margin:0 0 12px;font-size:17px}
+.seg{display:flex;background:#EFE6D8;border-radius:999px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px;font-weight:900;color:var(--muted)}
+.seg button.on-ok{background:var(--green);color:#fff}
+.seg button.on-bad{background:var(--bad);color:#fff}
+.anoms{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.anom{border:1.5px solid #E5B4B6;background:#fff;color:var(--bad);border-radius:999px;padding:8px 15px;font-weight:700;font-size:14px}
+.anom.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.filebox{border:2px dashed var(--line);border-radius:16px;padding:16px;background:#FFFCF7;text-align:center;color:var(--muted);font-weight:700;cursor:pointer}
+.filebox input{display:none}
+.submitbar{position:sticky;bottom:12px;display:grid;grid-template-columns:130px 1fr;gap:10px;background:rgba(247,243,236,.92);backdrop-filter:blur(6px);padding:10px;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px rgba(90,50,20,.18)}
+@media(max-width:480px){.submitbar{grid-template-columns:104px 1fr}}
+
+/* ── 追蹤 ── */
+.track{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:18px;padding:16px 18px;margin-bottom:12px;background:#FFFCF7}
+.track .equip{font-weight:900;font-size:18px}
+.track .anom-txt{color:var(--bad);font-weight:700}
+.track .right{text-align:right;flex:none}
+
+@media print{@page{size:A4;margin:14mm}body>*{display:none!important}#printArea{display:block!important}}
+#printArea{display:none}
+/* ── PDF 文件（A4 專業版式，預覽與下載共用同一結構） ── */
+.pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,26,18,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
+.pdf-sheet{background:#EFE9DF;color:#222;width:min(820px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pdf-warn{background:#FFF1D6;color:#8A5A00;font-weight:700;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.pdf-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pdf-actions .btn{flex:1;min-width:130px}
+.doc{background:#fff;color:#1F1A17;aspect-ratio:210/297;padding:7% 8% 6%;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(60,35,15,.16);font-family:"Noto Sans TC",sans-serif}
+.doc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #B4232A;padding-bottom:14px}
+.doc-org{font-size:13px;letter-spacing:.22em;color:#8A6D5C;font-weight:700}
+.doc-title{font-family:"Noto Serif TC",serif;font-size:clamp(24px,4.6vw,36px);font-weight:900;line-height:1.2;margin-top:4px}
+.doc h3{font-size:15px;letter-spacing:.14em;color:#B4232A;margin:22px 0 10px}
+.doc table{width:100%;border-collapse:collapse;font-size:clamp(13px,2.2vw,15.5px)}
+.doc th,.doc td{border:1px solid #D8CFC4;padding:10px 12px;text-align:left;vertical-align:middle}
+.doc .meta th{background:#F7F1E8;width:19%;font-weight:700;color:#5C4A3D;white-space:nowrap}
+.doc .meta td{width:31%}
+.doc .insp th{background:#33231B;color:#FFF7EA;border-color:#33231B;letter-spacing:.08em}
+.doc .insp tr:nth-child(even) td{background:#FCFAF6}
+.doc .insp tr.bad td{background:#FDF0EF}
+.doc .st{font-weight:900;white-space:nowrap}
+.doc .st.ok{color:#137547}.doc .st.bad{color:#C0272D}
+.doc .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.doc .dot.ok{background:#1B8A4B}.doc .dot.bad{background:#C0272D}
+.doc .summary{display:flex;gap:10px;margin-top:14px}
+.doc .sum{flex:1;border:1px solid #D8CFC4;border-radius:12px;padding:12px 16px;font-size:14px;color:#5C4A3D}
+.doc .sum b{font-size:22px;margin-right:4px}
+.doc .sum.ok b{color:#137547}.doc .sum.bad b{color:#C0272D}
+.doc .supp{border:1px solid #D8CFC4;border-radius:12px;padding:14px 16px;min-height:64px;line-height:1.8;font-size:15px;white-space:pre-wrap}
+.doc .supp:empty::after{content:"（無）";color:#A99B8E}
+.doc-foot{margin-top:auto;padding-top:10px;border-top:1px solid #E5DCD0;font-size:11.5px;color:#A99B8E;display:flex;justify-content:space-between;gap:12px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+  <div>
+    <a class="back" href="https://femh14020.github.io/femh-portal/#radiographer">← 返回</a>
+    <div class="kicker">核醫科數位管理平台</div>
+    <h1>地震<span class="gold">安全</span>通報</h1>
+    <div class="hero-sub">震後巡檢、歷史紀錄、追蹤結案</div>
+  </div>
+  <img src="https://femh14020.github.io/femh-portal/assets/card-earthquake.jpg" alt="地震安全通報">
+</div></header>
+
+<main class="wrap">
+  <!-- 登入 -->
+  <section id="loginCard" class="card">
+    <h2>登入</h2>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="password">密碼</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <div class="login-actions">
+      <button type="button" class="btn wide" id="loginBtn">登入</button>
+    </div>
+    <div class="msg" id="loginMsg"></div>
+    <p class="note">帳號由管理者建立，只供五位放射師登入。請勿在此輸入病人姓名、病歷號等病人資料。</p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card userbar">
+      <div><strong id="userEmail"></strong><div class="meta" id="modeNote"></div></div>
+      <button type="button" class="btn ghost small" id="logoutBtn">登出</button>
+    </div>
+
+    <nav class="nav">
+      <button type="button" id="navHome" class="on">首頁</button>
+      <button type="button" id="navNew">新增通報</button>
+      <button type="button" id="navHistory">歷史紀錄</button>
+      <button type="button" id="navTracking">追蹤管理<span class="cnt hidden" id="trackCnt"></span></button>
+    </nav>
+
+    <!-- 首頁 -->
+    <section id="viewHome">
+      <div class="stats">
+        <div class="stat"><div class="lab">待結案事項</div><div class="num gold" id="statPending">–</div><div class="sub">異常尚未結案</div></div>
+        <div class="stat"><div class="lab">通報總數</div><div class="num" id="statTotal">–</div><div class="sub">累計通報筆數</div></div>
+        <div class="stat"><div class="lab">最近通報</div><div class="num" id="statLast" style="font-size:clamp(19px,3.6vw,27px);padding-top:8px">–</div><div class="sub" id="statLastSub"></div></div>
+      </div>
+      <button type="button" class="cta" id="ctaNew">
+        <span class="plus">＋</span>
+        <span><span class="t">新增通報</span><div class="s">地震發生後，逐項巡檢設備並回報</div></span>
+        <span class="arr">›</span>
+      </button>
+      <div class="card">
+        <div class="sec-head"><h3>最近紀錄</h3><button type="button" class="linkbtn" id="goAllHistory">全部紀錄 ›</button></div>
+        <div id="homeList"></div>
+      </div>
+    </section>
+
+    <!-- 新增通報 -->
+    <form id="viewNew" class="hidden">
+      <div class="card">
+        <div class="step"><span class="no">1</span><h2>地震資訊</h2></div>
+        <label for="occurredAt">地震發生時間</label>
+        <input id="occurredAt" type="datetime-local" required>
+        <label>新北市震度</label>
+        <div class="int-grid">
+          <button type="button" class="int-card" id="int0">
+            <div class="lv">4級以上未達5弱</div><div class="ds">中階巡檢</div>
+          </button>
+          <button type="button" class="int-card" id="int1">
+            <div class="lv">5弱級以上</div><div class="ds">高階巡檢</div>
+          </button>
+        </div>
+        <span class="level-badge" id="levelBadge"></span>
+        <label>回報人</label>
+        <div class="who-grid" id="whoGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="step"><span class="no">2</span><h2>設備巡檢</h2><span class="sum-pill" id="sumPill"></span></div>
+        <div class="items" id="items"></div>
+      </div>
+
+      <div class="card">
+        <div class="step"><span class="no">3</span><h2>補充與附件</h2></div>
+        <label for="supplement">補充說明</label>
+        <textarea id="supplement" placeholder="異常處置、已通知人員等（選填）"></textarea>
+        <label>附件</label>
+        <label class="filebox" for="attachments">
+          <span id="attachNote">＋ 加入照片或檔案</span>
+          <input id="attachments" type="file" multiple>
+        </label>
+        <div style="margin-top:16px">
+          <button type="button" class="btn ghost small" id="pdfBtn">📄 PDF 預覽／存檔</button>
+        </div>
+        <div class="msg" id="formMsg"></div>
+      </div>
+
+      <div class="submitbar">
+        <button type="button" class="btn ghost" id="cancelNew">取消</button>
+        <button type="submit" class="btn" id="submitBtn">送出巡檢結果</button>
+      </div>
+    </form>
+
+    <!-- 歷史紀錄 -->
+    <section id="viewHistory" class="card hidden">
+      <h2>歷史紀錄</h2>
+      <div class="filters" id="filters" style="margin-top:14px"></div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- 追蹤管理 -->
+    <section id="viewTracking" class="card hidden">
+      <h2>追蹤管理</h2>
+      <p class="meta" style="margin:2px 0 16px">待結案追蹤事項</p>
+      <div id="trackingList"></div>
+    </section>
+  </section>
+</main>
+
+<div id="printArea"></div>
+
+<div id="pdfModal" class="pdf-modal hidden" role="dialog" aria-modal="true" aria-label="PDF 預覽">
+  <div class="pdf-sheet">
+    <div id="pdfWarn" class="pdf-warn hidden"></div>
+    <div id="pdfContent"></div>
+    <div class="pdf-actions">
+      <button type="button" class="btn" id="pdfPrintBtn">分享／存 PDF</button>
+      <button type="button" class="btn ghost" id="pdfCloseBtn">關閉</button>
+    </div>
+    <p class="note" id="pdfStatus" style="margin:12px 0 0">按「分享／存 PDF」會產生 PDF 檔，可存到檔案或分享。</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* 資料定義 */
+const $ = id => document.getElementById(id);
+const SUPABASE_URL = "https://hsunaclcuhwccgoslsdr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+const REPORTERS = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
+const ALLOWED = {"yahuang7757@gmail.com":"陳雅凰","piggy1119@gmail.com":"賴佳玟","ego0228@gmail.com":"黃兆駿","kk21115@gmail.com":"李柏葦","a0911205027@gmail.com":"張哲瑋"};
+const EQUIP_ANOMALY = ["無法開機","顯示錯誤訊息","操作功能異常"];
+const ITEMS = [
+  {name:"GE NM 530", anomalies:EQUIP_ANOMALY},
+  {name:"GE MyoSPECT", anomalies:EQUIP_ANOMALY},
+  {name:"GE Infinia", anomalies:EQUIP_ANOMALY},
+  {name:"GE PET/CT", anomalies:EQUIP_ANOMALY},
+  {name:"Siemens Intevo", anomalies:EQUIP_ANOMALY},
+  {name:"輻射廢水儲存槽", anomalies:["劑量率異常","疑似管路滲漏"]}
+];
+const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
+const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
+const FILTERS = [["all","全部"],["tracking","待結案"],["normal","正常"],["resolved","已結案"]];
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = iso => new Date(iso).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+const fmtDay = iso => new Date(iso).toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"});
+
+let db = null, user = null, reports = [];
+let selIntensity = "", selReporter = store.get("eqReporter") || "黃兆駿";
+let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
+let curFilter = "all";
+
+
+
+/* ══ 畫面切換 ══ */
+const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory", tracking:"viewTracking"};
+const NAVS  = {home:"navHome", new:"navNew", history:"navHistory", tracking:"navTracking"};
+function show(view){
+  Object.entries(VIEWS).forEach(([k,id]) => $(id).classList.toggle("hidden", k !== view));
+  Object.entries(NAVS).forEach(([k,id]) => $(id).classList.toggle("on", k === view));
+  if(view === "home") renderHome();
+  if(view === "history") renderHistory();
+  if(view === "tracking") renderTracking();
+  try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){}
+}
+$("navHome").onclick = () => show("home");
+$("navNew").onclick = () => show("new");
+$("navHistory").onclick = () => show("history");
+$("navTracking").onclick = () => show("tracking");
+$("ctaNew").onclick = () => show("new");
+$("goAllHistory").onclick = () => show("history");
+$("cancelNew").onclick = () => show("home");
+
+function showApp(){
+  const inside = !!user;
+  $("loginCard").classList.toggle("hidden", inside);
+  $("app").classList.toggle("hidden", !inside);
+  if(inside){
+    $("userEmail").textContent = (ALLOWED[(user.email||"").toLowerCase()]||"") + "（" + user.email + "）";
+    $("modeNote").textContent = "紀錄保存在雲端，換裝置也看得到";
+    loadReports();
+    show("home");
+  }
+}
+$("logoutBtn").onclick = async () => {
+  user = null;
+  if(db){ try{ await db.auth.signOut(); }catch(e){} }
+  showApp();
+};
+
+/* ══ 新增通報表單 ══ */
+$("occurredAt").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+
+function renderIntensity(){
+  INTENSITIES.forEach((v,i) => $("int"+i).classList.toggle("on", selIntensity === v));
+  const badge = $("levelBadge");
+  badge.textContent = selIntensity ? "巡檢層級：" + LEVEL[selIntensity] : "";
+  badge.classList.toggle("show", !!selIntensity);
+}
+INTENSITIES.forEach((v,i) => { $("int"+i).onclick = () => { selIntensity = v; renderIntensity(); }; });
+
+function renderWho(){
+  $("whoGrid").innerHTML = REPORTERS.map(n =>
+    `<button type="button" class="who${n===selReporter?" on":""}" onclick="setReporter('${n}')">${n}</button>`).join("");
+}
+window.setReporter = n => { selReporter = n; renderWho(); };
+
+function renderItems(){
+  $("items").innerHTML = ITEMS.map((it,i) => {
+    const st = itemState[i], bad = st.result === "異常";
+    return `<div class="item${bad?" bad":""}">
+      <h3>${it.name}</h3>
+      <div class="seg">
+        <button type="button" class="${bad?"":"on-ok"}" onclick="setResult(${i},'正常')">正常</button>
+        <button type="button" class="${bad?"on-bad":""}" onclick="setResult(${i},'異常')">異常</button>
+      </div>
+      ${bad ? `<div class="anoms">${it.anomalies.map(a =>
+        `<button type="button" class="anom${st.anomaly===a?" on":""}" onclick="setAnomaly(${i},'${a}')">${a}</button>`).join("")}</div>` : ""}
+    </div>`;
+  }).join("");
+  const badN = itemState.filter(s => s.result === "異常").length;
+  $("sumPill").innerHTML = `<span class="g">正常 ${ITEMS.length-badN}</span>　<span class="b">異常 ${badN}</span>`;
+}
+window.setResult = (i,v) => { itemState[i].result = v; renderItems(); };
+window.setAnomaly = (i,v) => { itemState[i].anomaly = v; renderItems(); };
+
+$("attachments").onchange = e => {
+  const names = [...e.target.files].map(f => f.name);
+  $("attachNote").textContent = names.length ? names.join("、") : "＋ 加入照片或檔案";
+};
+
+function currentForm(){
+  const inspection = {};
+  ITEMS.forEach((it,i) => {
+    const st = itemState[i];
+    inspection[it.name] = st.result === "異常" ? {result:"異常", anomaly:st.anomaly} : {result:"正常"};
+  });
+  const t = new Date($("occurredAt").value);
+  return {
+    occurred_at:(isNaN(t) ? new Date() : t).toISOString(),
+    intensity:selIntensity,
+    inspection_level:LEVEL[selIntensity] || "",
+    reporter_name:selReporter,
+    supplement:$("supplement").value.trim(),
+    inspection
+  };
+}
+function resetForm(){
+  selIntensity = ""; renderIntensity();
+  itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]})); renderItems();
+  $("supplement").value = ""; $("attachments").value = "";
+  $("attachNote").textContent = "＋ 加入照片或檔案";
+  $("occurredAt").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+
+/* ══ 紀錄呈現 ══ */
+function normItem(v){ return typeof v === "string" ? {result:v} : (v || {result:"正常"}); }
+function openItems(r){
+  return Object.entries(r.inspection || {}).map(([name,v]) => [name, normItem(v)])
+    .filter(([,v]) => v.result === "異常" && !v.closed);
+}
+function statusOf(r){
+  const bad = Object.values(r.inspection || {}).map(normItem).filter(v => v.result === "異常");
+  if(!bad.length) return ["normal","正常"];
+  return openItems(r).length ? ["tracking","待結案"] : ["resolved","已結案"];
+}
+function recCard(r, prefix){
+  const [cls,label] = statusOf(r);
+  const badN = openItems(r).length;
+  return `<article class="rec${cls==="tracking"?" bad":cls==="resolved"?" done":""}" onclick="toggleDetail('${prefix}','${r.id}')">
+    <div class="rec-top">
+      <div>
+        <span class="rec-title">${fmt(r.occurred_at)}</span><span class="badge b-${cls}">${label}${badN?" "+badN+" 項":""}</span>
+        <div class="meta" style="margin-top:4px">${esc(r.intensity || r.magnitude || "")}${r.inspection_level ? "｜" + esc(r.inspection_level) : ""}</div>
+      </div>
+      <div class="rec-who">${esc(r.reporter_name)}</div>
+    </div>
+    <div id="detail-${prefix}-${r.id}" class="detail hidden"></div>
+  </article>`;
+}
+window.toggleDetail = (prefix,id) => {
+  const r = reports.find(x => x.id === id), box = $("detail-"+prefix+"-"+id);
+  if(!r || !box) return;
+  if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+  const rows = ITEMS.map(it => {
+    const v = normItem((r.inspection || {})[it.name]);
+    const mark = v.result === "異常" ? "🔴" : "🟢";
+    return `<tr><td>${it.name}</td><td>${mark} ${esc(v.result)}</td>
+      <td>${v.result==="異常" ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : ""}</td></tr>`;
+  }).join("");
+  box.innerHTML = `<table><tr><th>巡檢項目</th><th>結果</th><th>異常狀態</th></tr>${rows}</table>
+    ${r.supplement ? `<p>補充說明：${esc(r.supplement)}</p>` : ""}
+    ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
+    <div class="acts">
+      <button type="button" class="btn ghost small" onclick="event.stopPropagation();printReport('${r.id}')">📄 PDF</button>
+      ${`<button type="button" class="btn ghost small" onclick="event.stopPropagation();removeReport('${r.id}')">刪除</button>`}
+    </div>`;
+  box.classList.remove("hidden");
+};
+
+function renderHome(){
+  const pending = reports.reduce((n,r) => n + openItems(r).length, 0);
+  $("statPending").textContent = pending;
+  $("statTotal").textContent = reports.length;
+  $("statLast").textContent = reports.length ? fmtDay(reports[0].occurred_at) : "—";
+  $("statLastSub").textContent = reports.length ? [reports[0].reporter_name, reports[0].intensity].filter(Boolean).join("｜") : "";
+  const cnt = $("trackCnt");
+  cnt.textContent = pending;
+  cnt.classList.toggle("hidden", !pending);
+  $("homeList").innerHTML = reports.length
+    ? reports.slice(0,4).map(r => recCard(r,"home")).join("")
+    : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
+}
+function renderFilters(){
+  $("filters").innerHTML = FILTERS.map(([k,label]) =>
+    `<button type="button" class="chip${curFilter===k?" on":""}" onclick="setFilter('${k}')">${label}</button>`).join("");
+}
+window.setFilter = k => { curFilter = k; renderHistory(); };
+function renderHistory(){
+  renderFilters();
+  const list = curFilter === "all" ? reports : reports.filter(r => statusOf(r)[0] === curFilter);
+  $("historyList").innerHTML = list.length
+    ? list.map(r => recCard(r,"hist")).join("")
+    : `<div class="empty"><div class="big">🗂️</div>沒有符合的紀錄</div>`;
+}
+function renderTracking(){
+  const rows = [];
+  reports.forEach(r => openItems(r).forEach(([name,v]) => rows.push({r,name,v})));
+  $("trackingList").innerHTML = rows.length ? rows.map(({r,name,v}) => `
+    <article class="track">
+      <div>
+        <div class="equip">${esc(name)}</div>
+        <div class="anom-txt">${esc(v.anomaly || "異常")}</div>
+        <div class="meta">${esc(r.reporter_name)}｜${fmt(r.occurred_at)}</div>
+      </div>
+      <div class="right">
+        <button type="button" class="btn small" onclick="closeItem('${r.id}','${esc(name)}')">已結案</button>
+      </div>
+    </article>`).join("")
+    : `<div class="empty"><div class="big">✅</div>目前沒有待結案事項</div>`;
+}
+window.closeItem = async (id,name) => {
+  const r = reports.find(x => x.id === id); if(!r) return;
+  const inspection = {...r.inspection};
+  inspection[name] = {...normItem(inspection[name]), closed:true, closed_at:new Date().toISOString()};
+  const {error} = await db.from("earthquake_reports")
+    .update({inspection, status:openItems({...r,inspection}).length ? "tracking" : "resolved", updated_at:new Date().toISOString()})
+    .eq("id", id);
+  if(error){ alert("結案失敗：" + error.message); return; }
+  await loadReports(); renderTracking();
+};
+window.removeReport = async id => {
+  if(!confirm("確定刪除這筆紀錄？")) return;
+  await db.from("earthquake_reports").delete().eq("id", id);
+  await loadReports(); renderHistory();
+};
+
+/* ══ PDF（列印存檔） ══ */
+function printHTML(r){
+  const vals = ITEMS.map(it => normItem((r.inspection || {})[it.name]));
+  const badN = vals.filter(v => v.result === "異常").length;
+  const rows = ITEMS.map((it,i) => {
+    const v = vals[i], bad = v.result === "異常";
+    return `<tr class="${bad?"bad":""}"><td>${i+1}</td><td><b>${it.name}</b></td>
+      <td class="st ${bad?"bad":"ok"}"><span class="dot ${bad?"bad":"ok"}"></span>${esc(v.result)}</td>
+      <td>${bad ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : "—"}</td></tr>`;
+  }).join("");
+  return `<div class="doc">
+    <div class="doc-top">
+      <div><div class="doc-org">亞東紀念醫院　核子醫學科</div><div class="doc-title">地震安全通報記錄</div></div>
+    </div>
+    <h3>通報資訊</h3>
+    <table class="meta">
+      <tr><th>發生時間</th><td>${fmt(r.occurred_at)}</td><th>回報人</th><td>${esc(r.reporter_name)}</td></tr>
+      <tr><th>新北市震度</th><td>${esc(r.intensity || "—")}</td><th>巡檢層級</th><td>${esc(r.inspection_level || "—")}</td></tr>
+    </table>
+    <h3>設備巡檢結果</h3>
+    <table class="insp"><tr><th style="width:8%">項次</th><th>巡檢項目</th><th style="width:18%">結果</th><th style="width:34%">異常狀態</th></tr>${rows}</table>
+    <div class="summary">
+      <div class="sum ok"><b>${ITEMS.length-badN}</b>項正常</div>
+      <div class="sum bad"><b>${badN}</b>項異常${badN ? "，待追蹤處理" : ""}</div>
+    </div>
+    <h3>補充說明</h3>
+    <div class="supp">${esc(r.supplement || "")}</div>
+    <h3>附件</h3>
+    <div class="supp" style="min-height:0">${esc((r.attachments||[]).map(a=>a.name||a).join("、"))}</div>
+    <div class="doc-foot"><span>核醫科數位管理平台</span><span>本表由系統產生</span></div>
+  </div>`;
+}
+/* 頁內預覽先顯示；存檔改產生真正的 PDF 檔（iPhone 分享面板／下載），不依賴 window.print */
+let pdfReport = null;
+function openPdfPreview(html, warn, report){
+  pdfReport = report || null;
+  $("pdfContent").innerHTML = html;
+  $("printArea").innerHTML = html;
+  const w = $("pdfWarn");
+  w.textContent = warn || "";
+  w.classList.toggle("hidden", !warn);
+  $("pdfStatus").textContent = "按「分享／存 PDF」會產生 PDF 檔，可存到檔案或分享。";
+  $("pdfModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  $("pdfModal").scrollTop = 0;
+}
+function closePdfPreview(){
+  $("pdfModal").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+$("pdfCloseBtn").onclick = closePdfPreview;
+$("pdfModal").addEventListener("click", e => { if(e.target === $("pdfModal")) closePdfPreview(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") closePdfPreview(); });
+
+/* 把通報畫到 canvas（用系統字型，中文不缺字）→ JPEG → 包成單頁 A4 PDF，全程不需外部元件 */
+function wrapText(ctx, text, maxW){
+  const lines = [];
+  String(text || "").split("\n").forEach(seg => {
+    let line = "";
+    for(const ch of seg){
+      if(ctx.measureText(line + ch).width > maxW && line){ lines.push(line); line = ch; }
+      else line += ch;
+    }
+    lines.push(line);
+  });
+  return lines;
+}
+function reportCanvas(r){
+  const W = 1654, H = 2339, M = 130; /* A4 @200dpi */
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const INK="#1F1A17", MUT="#7A6A5E", LINE="#D8CFC4", RED="#B4232A", DARK="#33231B", GREEN="#137547", BAD="#C0272D";
+  x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.textBaseline="top";
+  const F=(size,bold,serif)=>`${bold?"900 ":"400 "}${size}px ${serif?'"Noto Serif TC","Songti TC",serif':'"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'}`;
+  const vals=ITEMS.map(it=>normItem((r.inspection||{})[it.name]));
+  const badN=vals.filter(v=>v.result==="異常").length;
+  let y=M;
+  x.fillStyle="#8A6D5C"; x.font=F(30,true); x.fillText("亞 東 紀 念 醫 院　核 子 醫 學 科",M,y); y+=52;
+  x.fillStyle=INK; x.font=F(76,true,true); x.fillText("地震安全通報記錄",M,y);
+  y+=118; x.fillStyle=RED; x.fillRect(M,y,W-M*2,7); y+=56;
+  const section=t=>{ x.fillStyle=RED; x.font=F(34,true); x.fillText(t,M,y); y+=62; };
+  const cell=(cx,cy,w,h,fill)=>{ if(fill){x.fillStyle=fill;x.fillRect(cx,cy,w,h);} x.strokeStyle=LINE;x.lineWidth=2;x.strokeRect(cx,cy,w,h); };
+  section("通 報 資 訊");
+  const mw=[265,432,265,432], meta=[["發生時間",fmt(r.occurred_at),"回報人",r.reporter_name||""],["新北市震度",r.intensity||"—","巡檢層級",r.inspection_level||"—"]];
+  meta.forEach(row=>{ let cx=M; row.forEach((t,i)=>{ cell(cx,y,mw[i],86,i%2?"":"#F7F1E8");
+    x.fillStyle=i%2?INK:"#5C4A3D"; x.font=F(36,i%2===0); x.fillText(String(t),cx+26,y+22); cx+=mw[i]; }); y+=86; });
+  y+=52; section("設 備 巡 檢 結 果");
+  const iw=[110,620,250,414];
+  let cx=M; ["項次","巡檢項目","結果","異常狀態"].forEach((t,i)=>{ cell(cx,y,iw[i],84,DARK);
+    x.fillStyle="#FFF7EA"; x.font=F(34,true); x.fillText(t,cx+26,y+22); cx+=iw[i]; }); y+=84;
+  ITEMS.forEach((it,i)=>{ const v=vals[i], bad=v.result==="異常"; let cx2=M;
+    const cells=[String(i+1),it.name,"",bad?(v.anomaly||"")+(v.closed?"（已結案）":""):"—"];
+    cells.forEach((t,j)=>{ cell(cx2,y,iw[j],92,bad?"#FDF0EF":(i%2?"#FCFAF6":""));
+      x.fillStyle=INK; x.font=F(37,j===1); if(t) x.fillText(t,cx2+26,y+24); cx2+=iw[j]; });
+    const sx=M+iw[0]+iw[1]+26;
+    x.fillStyle=bad?BAD:"#1B8A4B"; x.beginPath(); x.arc(sx+10,y+46,11,0,7); x.fill();
+    x.fillStyle=bad?BAD:GREEN; x.font=F(37,true); x.fillText(v.result,sx+36,y+24);
+    y+=92; });
+  y+=34;
+  [[`${ITEMS.length-badN} 項正常`,GREEN],[`${badN} 項異常${badN?"，待追蹤處理":""}`,BAD]].forEach(([t,col],i)=>{
+    const bx=M+i*712; x.strokeStyle=LINE; x.lineWidth=2;
+    x.beginPath(); x.roundRect(bx,y,682,104,22); x.stroke();
+    x.fillStyle=col; x.font=F(52,true); x.fillText(t.split(" ")[0],bx+36,y+22);
+    x.fillStyle="#5C4A3D"; x.font=F(36); x.fillText(t.slice(t.indexOf(" ")+1),bx+36+x.measureText(t.split(" ")[0]).width+22,y+34);
+  });
+  y+=156; section("補 充 說 明");
+  x.font=F(37);
+  const suppLines=wrapText(x,r.supplement||"（無）",W-M*2-56);
+  const suppH=Math.max(150,suppLines.length*58+48);
+  x.strokeStyle=LINE; x.beginPath(); x.roundRect(M,y,W-M*2,suppH,22); x.stroke();
+  x.fillStyle=r.supplement?INK:"#A99B8E"; x.font=F(37);
+  suppLines.forEach((l,i)=>x.fillText(l,M+28,y+26+i*58));
+  y+=suppH+52; section("附 件");
+  x.font=F(37);
+  const attLines=wrapText(x,(r.attachments||[]).map(a=>a.name||a).join("、")||"（無）",W-M*2-56);
+  const attH=Math.max(110,attLines.length*58+48);
+  x.strokeStyle=LINE; x.beginPath(); x.roundRect(M,y,W-M*2,attH,22); x.stroke();
+  x.fillStyle=(r.attachments||[]).length?INK:"#A99B8E";
+  attLines.forEach((l,i)=>x.fillText(l,M+28,y+26+i*58));
+  x.strokeStyle="#E5DCD0"; x.beginPath(); x.moveTo(M,H-M-52); x.lineTo(W-M,H-M-52); x.stroke();
+  x.fillStyle="#A99B8E"; x.font=F(27); x.fillText("核醫科數位管理平台",M,H-M-30);
+  x.textAlign="right"; x.fillText("本表由系統產生",W-M,H-M-30); x.textAlign="left";
+  return c;
+}
+function canvasToPdfBlob(canvas){
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(async blob => {
+      try{
+        if(!blob) throw new Error("canvas");
+        const jpg = new Uint8Array(await blob.arrayBuffer());
+        const enc = new TextEncoder();
+        const parts = []; let len = 0; const offsets = [];
+        const push = b => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); len += u.length; };
+        push("%PDF-1.4\n");
+        const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n`); body(); push("\nendobj\n"); };
+        obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+        obj(2, () => push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"));
+        obj(3, () => push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"));
+        obj(4, () => {
+          push(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+          push(jpg); push("\nendstream");
+        });
+        const content = "q 595 0 0 842 0 0 cm /Im0 Do Q";
+        obj(5, () => push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+        const xrefAt = len;
+        let xref = "xref\n0 6\n0000000000 65535 f \n";
+        for(let i = 1; i <= 5; i++) xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+        push(xref + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`);
+        resolve(new Blob(parts, {type: "application/pdf"}));
+      }catch(e){ reject(e); }
+    }, "image/jpeg", 0.92);
+  });
+}
+$("pdfPrintBtn").onclick = async () => {
+  const btn = $("pdfPrintBtn"), status = $("pdfStatus");
+  const r = pdfReport || currentForm();
+  btn.disabled = true; btn.textContent = "產生 PDF 中…";
+  try{
+    const blob = await canvasToPdfBlob(reportCanvas(r));
+    const name = "地震安全通報-" + String(r.occurred_at || new Date().toISOString()).slice(0, 10) + ".pdf";
+    const file = new File([blob], name, {type: "application/pdf"});
+    if(navigator.canShare && navigator.canShare({files: [file]})){
+      await navigator.share({files: [file], title: "地震安全通報"});
+      status.textContent = "已開啟分享，可選「儲存到檔案」。";
+    }else if(/iPhone|iPad|iPod/.test(navigator.userAgent)){
+      /* iPhone 無檔案分享時直接開啟 PDF，用系統分享鈕存到檔案 */
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if(!win) location.href = url;
+      status.textContent = "PDF 已開啟，請用分享鈕「儲存到檔案」。";
+    }else{
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status.textContent = "PDF 已下載：" + name;
+    }
+  }catch(e){
+    if(e && e.name === "AbortError") status.textContent = "已取消分享，PDF 尚未儲存。";
+    else status.textContent = "PDF 產生失敗，請再按一次；仍失敗請截圖上方預覽保存。";
+  }finally{
+    btn.disabled = false; btn.textContent = "分享／存 PDF";
+  }
+};
+window.printReport = id => {
+  const r = reports.find(x => x.id === id); if(!r) return;
+  openPdfPreview(printHTML(r), "", r);
+};
+$("pdfBtn").onclick = () => {
+  $("formMsg").textContent = "";
+  const f = currentForm();
+  openPdfPreview(printHTML(f),
+    selIntensity ? "" : "尚未選新北市震度，這是目前內容的預覽；送出前記得回步驟 1 選震度。", f);
+};
+
+/* ══ 送出 ══ */
+$("viewNew").onsubmit = async e => {
+  e.preventDefault();
+  const msg = $("formMsg");
+  if(!selIntensity){ msg.className = "msg"; msg.textContent = "請選新北市震度。"; show("new"); return; }
+  const f = currentForm();
+  store.set("eqReporter", f.reporter_name);
+  if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再送出。"; return; }
+  msg.className = "msg"; msg.textContent = "送出中…";
+  $("submitBtn").disabled = true;
+  try{
+    const attachments = [];
+    for(const file of $("attachments").files){
+      const path = `${user.id}/${Date.now()}-${file.name}`;
+      const {error} = await db.storage.from("earthquake-attachments").upload(path, file);
+      if(error) throw new Error("附件上傳失敗：" + error.message + "（請確認已執行最新建表 SQL）");
+      attachments.push({name:file.name, path});
+    }
+    const hasBad = Object.values(f.inspection).some(v => v.result === "異常");
+    const {error} = await db.from("earthquake_reports").insert({
+      occurred_at:f.occurred_at,
+      reporter_name:f.reporter_name, area:"核子醫學科",
+      magnitude:f.intensity, intensity:f.intensity, inspection_level:f.inspection_level,
+      inspection:f.inspection, anomaly:f.supplement || null, supplement:f.supplement || null,
+      attachments, status:hasBad ? "tracking" : "normal", created_by:user.id
+    });
+    if(error) throw new Error(/relation|table|schema cache|column/i.test(error.message)
+      ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行最新建表 SQL。"
+      : "送出失敗：" + error.message);
+    resetForm(); msg.textContent = "";
+    await loadReports(); show("home");
+  }catch(err){
+    msg.className = "msg"; msg.textContent = err.message;
+  }finally{
+    $("submitBtn").disabled = false;
+  }
+};
+
+/* ══ 資料載入 ══ */
+async function loadReports(){
+  if(!db){ reports = []; renderHome(); return; }
+  const {data, error} = await db.from("earthquake_reports")
+    .select("*").order("occurred_at",{ascending:false}).limit(200);
+  if(error){
+    reports = []; renderHome();
+    $("homeList").innerHTML = `<p class="note">${/relation|table|schema cache|column/i.test(error.message)
+      ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行建表 SQL，執行後重新整理即可。"
+      : "載入失敗：" + esc(error.message)}</p>`;
+    return;
+  }
+  reports = data; renderHome();
+}
+
+/* 登入（只限五位放射師） */
+function needDb(){
+  if(db) return true;
+  $("loginMsg").className = "msg";
+  $("loginMsg").textContent = "登入元件載入中，請稍候再試；請檢查網路後重新整理。";
+  loadSupabase();
+  return false;
+}
+$("loginBtn").onclick = async () => {
+  if(!needDb()) return;
+  $("loginMsg").className = "msg"; $("loginMsg").textContent = "登入中…";
+  const {error} = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
+  $("loginMsg").textContent = error ? "登入失敗：" + error.message : "";
+};
+async function guardUser(){
+  const email=(user?.email||"").toLowerCase();
+  if(!ALLOWED[email]){ user=null; try{ await db.auth.signOut(); }catch(e){} showApp();
+    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在五位放射師名單內，已登出。"; return; }
+  selReporter=ALLOWED[email]; renderWho(); showApp();
+}
+let sbLoading = false;
+function loadSupabase(){
+  if(db || sbLoading) return;
+  sbLoading = true;
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  s.onload = async () => {
+    sbLoading = false;
+    try{
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const {data} = await db.auth.getSession();
+      user = data.session?.user || null;
+      if(user){ await guardUser(); }
+      db.auth.onAuthStateChange(async (_e, session) => {
+        user = session?.user || null;
+        if(user){ await guardUser(); }
+        else showApp();
+      });
+    }catch(e){ db = null; }
+  };
+  s.onerror = () => { sbLoading = false; };
+  document.head.appendChild(s);
+}
+
+/* ══ 初始化 ══ */
+renderIntensity();
+renderWho();
+renderItems();
+loadSupabase();
+</script>
+</body>
+</html>
