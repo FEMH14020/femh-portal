@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#F5F0E6;--bg-top:#FBF6EA;--card:#FFFFFF;--soft:#FAF3E4;--ink:#2B2118;--mut:#7A6A5C;--line:#E9DCC6;--line-strong:#D8C3A0;--teal:#C2410C;--teal-2:#EA580C;--teal-dark:#9A3412;--tealbg:#FBE7D3;--teal-line:#EFC39C;--on-teal:#FFFFFF;--blue:#8A5A2B;--blue-2:#6E451D;--bluebg:#F3E4CC;--on-blue:#FFFFFF;--mustard:#B45309;--amberbg:#FFF3DC;--amber:#8A5A00;--amber-line:#ECD3A1;--red:#B42318;--shadow:0 6px 18px rgba(122,72,20,.07);--shadow-open:0 12px 26px rgba(194,65,12,.14)}
+:root{color-scheme:light dark;--bg:#F7F3EC;--bg-top:#F9F5EE;--card:#FFFFFF;--soft:#FDF6EC;--ink:#1B1512;--mut:#6F6A63;--line:#E3DCD0;--line-strong:#D8CDB8;--teal:#C8102E;--teal-2:#DD1A42;--teal-dark:#8F0A24;--tealbg:#FDEEF0;--teal-line:#F3C2CC;--on-teal:#FFFFFF;--blue:#8F0A24;--blue-2:#6E0216;--bluebg:#F7EAD2;--on-blue:#FFFFFF;--mustard:#D97706;--amberbg:#FFF3DC;--amber:#8A5A00;--amber-line:#ECD3A1;--red:#B42318;--shadow:0 10px 28px rgba(61,40,20,.09),0 3px 10px rgba(61,40,20,.06);--shadow-open:0 14px 32px rgba(200,16,46,.16)}
 @media(prefers-color-scheme:dark){:root{--bg:#1D1712;--bg-top:#261D15;--card:#2B2119;--soft:#241B14;--ink:#F4EAD9;--mut:#B9A58E;--line:#453526;--line-strong:#5C4630;--teal:#FB923C;--teal-2:#FDBA74;--teal-dark:#FDBA74;--tealbg:#3E2716;--teal-line:#7A4A22;--on-teal:#2B1608;--blue:#E2B27A;--blue-2:#F0CD9C;--bluebg:#3A2A18;--on-blue:#2B1B0A;--mustard:#F5C86B;--amberbg:#3A2D10;--amber:#F5C86B;--amber-line:#6B551F;--red:#FF8A7A;--shadow:0 6px 18px rgba(0,0,0,.3);--shadow-open:0 12px 26px rgba(251,146,60,.16)}}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,var(--bg-top),var(--bg) 320px);color:var(--ink);font-family:"Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -19,7 +19,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 h1{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:32px;font-weight:900;letter-spacing:.02em;line-height:1.25;margin:0 0 16px}
 h1::after{content:"";display:block;width:58px;height:4px;border-radius:999px;margin-top:10px;background:linear-gradient(90deg,var(--teal) 0 58%,var(--mustard) 58% 84%,var(--line-strong) 84%)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.seg{--seg-track:#EFE3CE;--seg-on:#C2410C;--seg-on-ink:#FFFFFF;--seg-off:#7A6A5C;--seg-shadow:0 4px 12px rgba(194,65,12,.28);display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--seg-track)}
+.seg{--seg-track:#EFE7D8;--seg-on:#B30D29;--seg-on-ink:#FFFFFF;--seg-off:#6F6A63;--seg-shadow:0 6px 16px rgba(200,16,46,.30);display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--seg-track)}
 @media(prefers-color-scheme:dark){.seg{--seg-track:#241B14;--seg-on:#FB923C;--seg-on-ink:#2B1608;--seg-off:#B9A58E;--seg-shadow:0 4px 12px rgba(0,0,0,.4)}}
 .seg button{flex:1 1 auto;border:0;border-radius:999px;background:transparent;color:var(--seg-off);padding:8px 20px;cursor:pointer;font-size:15px;font-weight:700;letter-spacing:.02em;line-height:1.35;white-space:nowrap;min-height:38px;transition:background .18s,color .18s,box-shadow .18s}
 .seg button:hover{color:var(--teal-dark);background:var(--card)}
@@ -114,12 +114,23 @@ a.cite:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-rad
 .disclaimer strong{color:var(--teal-dark);font-weight:900;letter-spacing:.04em}
 @media(max-width:520px){h1{font-size:27px}.ghead .gname{font-size:17px}.dhead .dname{font-size:15.5px}.row .k{flex-basis:40%}.seg button{padding:8px 16px;font-size:14.5px}.dhead{padding-left:28px}.card{padding-left:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 與放射師內頁／廢棄物頁一致：奶油米白底＋溫潤緋紅漸層標題區 */
+.hero{width:100vw;margin-left:calc(50% - 50vw);margin-top:-24px;margin-bottom:22px;background:radial-gradient(ellipse 72% 130% at 82% 8%,rgba(255,122,138,.42),rgba(255,122,138,0) 56%),radial-gradient(ellipse 62% 110% at 12% 0%,rgba(64,0,12,.6),rgba(64,0,12,0) 62%),linear-gradient(100deg,#3f010c 0%,#6e0216 30%,#a30d2a 56%,#c8102e 79%,#dd1a42 100%);color:#fff7e6;box-shadow:0 24px 48px rgba(110,2,22,.22)}
+.hero-inner{max-width:860px;margin:0 auto;padding:42px 16px 38px}
+.hero .kicker{font-size:12px;font-weight:700;letter-spacing:.42em;color:#ffc9a8;margin-bottom:12px}
+.hero .kicker a{color:inherit;text-decoration:none}
+.hero h1{color:#fff7e6;font-size:clamp(32px,5vw,46px);margin:0;text-shadow:0 2px 24px rgba(64,0,12,.35)}
+.hero h1 .accent{color:#ffcf6e}
+.hero h1::after{background:linear-gradient(90deg,#ffcf6e 0 58%,#ffc9a8 58% 84%,rgba(255,247,230,.35) 84%)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<p style="margin:0 0 6px"><a href="./" style="color:#C2410C;text-decoration:none;font-weight:700">← 核醫科數位管理平台</a></p>
-<h1>輻射劑量快速查詢</h1>
+<header class="hero"><div class="hero-inner">
+<div class="kicker"><a href="./">核醫科數位管理平台</a></div>
+<h1>輻射<span class="accent">劑量</span>快速查詢</h1>
+</div></header>
 
 <div class="bar">
 <div class="seg" role="group" aria-label="成人或兒童專區">
