@@ -276,6 +276,18 @@
   .auth-hi{padding:6px 14px;border-radius:999px;background:rgba(69,10,10,.38);border:1px solid rgba(255,247,230,.55);font-size:13px;font-weight:700;letter-spacing:.06em;color:#fff7e6}
   .auth-btn{padding:8px 16px;min-height:40px;border-radius:999px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.12em;color:#fff7e6;background:rgba(255,247,230,.14);border:1px solid rgba(255,247,230,.45)}
   .auth-btn:hover{background:rgba(255,247,230,.26)}
+  /* 電腦版頂欄：與下方 1180px 內容同寬對齊，文字收緊不分散；手機版不套用 */
+  @media (min-width:901px){
+    .inner-top{
+      gap:24px;
+      padding-left:max(28px,calc((100% - 1180px)/2 + 28px));
+      padding-right:max(28px,calc((100% - 1180px)/2 + 28px));
+    }
+    .inner-brand .name{letter-spacing:.08em}
+    .inner-nav{gap:20px}
+    .inner-nav button{letter-spacing:.08em}
+    .inner-actions{gap:8px}
+  }
   .login-modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(38,4,10,.55)}
   .login-modal.show{display:flex}
   .login-box{width:min(420px,100%);background:#fff;border-radius:28px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.35);color:#1b1512}
@@ -562,7 +574,6 @@ document.addEventListener("error", function(ev){
       </nav>
       <div class="inner-actions">
         <span class="auth-area" id="authArea"><button class="auth-btn" type="button" id="authLoginBtn">登入</button></span>
-        <span class="role-badge">放射師</span>
         <button class="inner-back" type="button">返回入口</button>
       </div>
     </div>
