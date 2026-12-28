@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>每日影像品質紀錄｜核醫科數位管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f0e6; --card:#ffffff; --ink:#2b2118; --muted:#7a6a5c;
+    --line:#e7dcc9; --orange:#c2410c; --orange-dark:#9a3412; --orange-soft:#fdf0e4;
+    --green:#15803d; --green-soft:#e8f5ec; --red:#b42318; --red-soft:#fdecea;
+    --amber:#8a5a00; --amber-soft:#fff4e0; --radius:16px;
+    --shadow:0 6px 18px rgba(120,72,20,.08);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:28px;
+  }
+  button,select,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+    outline:3px solid rgba(194,65,12,.45); outline-offset:2px;
+  }
+  /* 工作流程順序：今日狀態 → 所選日期＋日曆＋五台機器 → 確認送出 → 本月統計／匯出 */
+  .wrap{max-width:880px;margin:0 auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .card h2{font-size:17px;margin:0;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 svg{color:var(--orange);flex:none}
+
+  /* ---------- 表頭 ---------- */
+  .page-head{text-align:center;padding:8px 8px 4px}
+  .page-head .org{margin:0;font-size:14.5px;font-weight:900;color:var(--orange-dark);letter-spacing:.14em}
+  .page-head h1{margin:3px 0 0;font-size:27px;font-weight:900;line-height:1.25;letter-spacing:.06em}
+  .page-head .rule{width:56px;height:4px;border-radius:999px;background:var(--orange);margin:10px auto 0}
+
+  /* ---------- 1. 今日狀態（固定今天，一列小標籤＋狀態，不佔卡片） ---------- */
+  .today-bar{
+    display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:999px;
+    padding:6px 6px 6px 8px;
+  }
+  .today-label{
+    flex:none;font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--orange-dark);
+    background:var(--orange-soft);border-radius:999px;padding:4px 9px 4px 11px;white-space:nowrap;
+  }
+  .today-date{flex:none;font-size:15px;font-weight:900;white-space:nowrap}
+  .today-detail{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .status-pill{
+    flex:none;display:inline-flex;align-items:center;gap:6px;
+    font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap;
+    background:var(--amber-soft);color:var(--amber);border:1px solid #f0dcb2;
+  }
+  .status-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+  .status-pill.done{background:var(--green-soft);color:var(--green);border-color:#bfe3cc}
+  .status-pill.abnormal{background:var(--red-soft);color:var(--red);border-color:#f0b8b2}
+  .stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .stat-card{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:7px 6px 5px;text-align:center;transition:filter .15s;
+  }
+  .stat-card:hover{filter:brightness(.97)}
+  .stat-card:active{filter:brightness(.94)}
+  .stat-card .stat-label{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    font-size:12.5px;font-weight:900;color:var(--muted);letter-spacing:.04em;white-space:nowrap;
+  }
+  .stat-card .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+  .stat-card .stat-num{display:block;font-size:24px;font-weight:900;line-height:1.2}
+  .stat-card .stat-unit{font-size:12px;font-weight:700;color:var(--muted);margin-left:2px}
+  .stat-card.pending{background:var(--amber-soft);border-color:#f0dcb2}
+  .stat-card.pending .dot,.stat-card.pending .stat-num{color:var(--amber)}
+  .stat-card.normal{background:var(--green-soft);border-color:#bfe3cc}
+  .stat-card.normal .dot,.stat-card.normal .stat-num{color:var(--green)}
+  .stat-card.abnormal{background:var(--red-soft);border-color:#f0b8b2}
+  .stat-card.abnormal .dot,.stat-card.abnormal .stat-num{color:var(--red)}
+
+  /* ---------- 2. 所選日期＋日曆＋五台機器（一頁預覽，異常才展開） ---------- */
+  .machines-card{padding:14px 16px}
+  .machines-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .machines-head h2{font-size:19px}
+  .machines-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  /* 所選日期狀態小標籤：顏色與日曆同一套（合格綠、有異常紅、未確認琥珀黃、假日橘） */
+  .selected-status{
+    flex:none;display:inline-flex;align-items:center;gap:6px;
+    font-weight:900;font-size:13px;padding:5px 11px;border-radius:999px;white-space:nowrap;
+    background:#fde68a;color:#78350f;border:1px solid #d97706;
+  }
+  .selected-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+  .selected-status.pass{background:var(--green-soft);color:var(--green);border-color:#7cc491}
+  .selected-status.abnormal{background:var(--red-soft);color:var(--red);border-color:#e08a80}
+  .selected-status.holiday{background:var(--orange-soft);color:var(--orange-dark);border-color:#eec39f}
+  .selected-status.editing{background:var(--amber-soft);color:var(--amber);border-color:#f0dcb2}
+  .selected-detail{font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .machine{border:1.5px solid var(--line);border-radius:13px;margin-top:8px;background:#fffdf8;overflow:hidden}
+  .machine.abnormal{border-color:#f0b8b2;background:#fff9f8}
+  .machine.notdone{border-color:#ecd9ac;background:#fffdf4}
+  .machine-head{
+    width:100%;min-height:54px;border:0;background:transparent;color:var(--ink);
+    display:flex;align-items:center;gap:9px;padding:9px 12px;text-align:left;
+  }
+  .machine-head:hover{background:var(--orange-soft)}
+  .machine-name{flex:1;min-width:0;font-size:16px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+  .machine-executor{flex:none;font-size:14.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .machine-toggle{flex:none;display:flex;color:var(--orange-dark)}
+  .machine-toggle svg{display:block;transition:transform .18s}
+  .machine.open .machine-toggle svg{transform:rotate(180deg)}
+  .machine .result-badge{flex:none;font-weight:900;font-size:13px;padding:5px 10px;border-radius:999px;
+    background:var(--green-soft);color:var(--green);white-space:nowrap}
+  .machine.abnormal .result-badge{background:var(--red-soft);color:var(--red)}
+  .machine.notdone .result-badge{background:var(--amber-soft);color:var(--amber)}
+  .machine-body{padding:2px 12px 12px;border-top:1px solid var(--line)}
+  .machine-body[hidden]{display:none}
+  .machine-controls{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-top:10px}
+  .field label{display:block;font-size:13px;font-weight:900;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
+  .field select,.field input[type="text"],.field textarea{
+    width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
+    padding:9px 12px;font-size:16px;color:var(--ink);
+  }
+  .field select:disabled,.field textarea:disabled{background:#f6f1e7;color:var(--muted)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
+  .seg button{
+    min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:900;font-size:15px;color:var(--muted);
+  }
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--green);box-shadow:0 2px 8px rgba(120,72,20,.14)}
+  .seg button[data-result="abnormal"][aria-pressed="true"]{color:var(--red)}
+  .seg button[data-result="notdone"][aria-pressed="true"]{color:var(--amber)}
+  .seg button:disabled{cursor:not-allowed;opacity:.6}
+  .note-field{margin-top:10px}
+  .note-field textarea{min-height:48px;resize:vertical}
+  .note-field .req{color:var(--red)}
+
+  /* ---------- 3. 確認送出（機器下方；手機改固定底列） ---------- */
+  .issues{display:none;background:var(--red-soft);border:1px solid #f0b8b2;color:var(--red);
+    border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.6;font-weight:700}
+  .issues.show{display:block}
+  .submit-row{display:flex;gap:10px}
+  .confirm-btn{
+    flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);
+    color:#fff;font-size:17px;font-weight:900;letter-spacing:.02em;box-shadow:0 8px 18px rgba(194,65,12,.25);
+  }
+  .confirm-btn:hover{background:var(--orange-dark)}
+  .confirm-btn.saved{background:var(--green);box-shadow:0 8px 18px rgba(21,128,61,.22)}
+  .cancel-btn{
+    min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);
+    background:#fff;font-weight:900;font-size:16px;color:var(--muted);padding:0 18px;
+  }
+  .cancel-btn:hover{background:#f6f1e7;color:var(--ink)}
+  .cancel-btn[hidden]{display:none}
+
+  /* ---------- 日曆（機器卡標題列右側圖示展開）／4. 下方：本月統計＋匯出 ---------- */
+  .secondary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .secondary-card{padding:14px 16px}
+  .stats-card{display:flex;flex-direction:column;justify-content:center}
+  .stats-label{font-weight:900;font-size:15px;margin:0 0 8px}
+  .stats-card .stat-row{flex:none}
+  .month-nav{display:flex;gap:8px;align-items:center}
+  .nav-btn{
+    min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);
+    background:#fff;font-weight:900;color:var(--orange-dark);padding:0 12px;
+  }
+  .nav-btn:hover{background:var(--orange-soft)}
+  .nav-btn:disabled{opacity:.35;cursor:not-allowed}
+  .nav-btn:disabled:hover{background:#fff}
+  .month-title{font-weight:900;color:var(--ink);font-size:16px;min-width:96px;text-align:center}
+  .calendar-toggle{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:44px;height:44px;min-width:44px;padding:0;border-radius:12px;color:var(--orange-dark);
+  }
+  .calendar-toggle svg{display:block}
+  .calendar-toggle[aria-expanded="true"]{background:var(--orange-soft);border-color:var(--orange)}
+  .month-nav-row{display:flex;justify-content:center}
+  #calendarBody{
+    margin-top:12px;padding:12px;background:#fffdf8;
+    border:1px solid var(--line);border-radius:13px;
+  }
+  #calendarBody[hidden]{display:none}
+  .weekday-row,.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .weekday-row{margin-top:10px}
+  .weekday-row span{text-align:center;font-size:13px;font-weight:900;color:var(--muted);padding:2px 0}
+  .weekday-row .weekend{color:var(--orange)}
+  .month-grid{margin-top:6px}
+  .day{
+    border:1.5px solid var(--line);background:#fffdf8;border-radius:12px;padding:6px 2px 5px;
+    text-align:center;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    transition:border-color .15s,background .15s;
+  }
+  .day:hover{filter:brightness(.965)}
+  .day .dn{font-size:18px;font-weight:900;line-height:1.1}
+  /* 日期狀態色：合格綠、有異常紅、未確認琥珀黃、六日假日橘、還沒到灰色 */
+  .day.status-pass{background:var(--green-soft);border-color:#7cc491}
+  .day.status-pass .dn{color:#14532d}
+  .day.status-abnormal{background:var(--red-soft);border-color:#e08a80}
+  .day.status-abnormal .dn{color:var(--red)}
+  .day.status-pending{background:#fde68a;border-color:#d97706}
+  .day.status-pending .dn{color:#78350f}
+  .day.status-holiday{background:var(--orange-soft);border-color:#eec39f}
+  .day.status-holiday .dn{color:var(--orange)}
+  .day.status-future{background:#efedea;border-color:#d8d3cc}
+  .day.status-future .dn{color:#9a948c}
+  .day:disabled{cursor:not-allowed}
+  .day:disabled:hover{filter:none}
+  .day.today{box-shadow:inset 0 0 0 1.5px var(--orange)}
+  .day.selected{outline:2.5px solid var(--orange);outline-offset:1px}
+  .day .day-mark{font-size:11px;font-weight:900;color:var(--green);min-height:14px;line-height:1.25}
+  .day.status-abnormal .day-mark{color:var(--red)}
+  .day.status-holiday .day-mark{color:var(--orange-dark)}
+  .day .day-mark.today-mark{color:var(--orange-dark)}
+  .day-blank{min-height:52px}
+  .export-label{font-weight:900;font-size:15px;margin:0 0 8px}
+  .export-month{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .export-month .month-title{flex:1;min-width:0}
+  .export-summary{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
+  .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .export-btn{min-height:48px;border-radius:12px;border:1.5px solid var(--orange);background:#fff;
+    color:var(--orange-dark);font-weight:900;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .export-btn:hover{background:var(--orange-soft)}
+  .export-btn:disabled{opacity:.55;cursor:wait}
+
+  /* ---------- modal / toast ---------- */
+  .modal-back{position:fixed;inset:0;background:rgba(43,33,24,.52);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:14px}
+  .modal-back.show{display:flex}
+  .modal{background:#fff;border-radius:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:22px}
+  .modal h2{margin:0 0 4px;font-size:21px;font-weight:900}
+  .modal .m-sub{color:var(--muted);margin:0 0 14px;line-height:1.6;font-size:14.5px}
+  .modal table{width:100%;border-collapse:collapse;font-size:14.5px}
+  .modal th,.modal td{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+  .modal th{color:var(--muted);font-size:12.5px}
+  .modal-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:18px}
+  .modal-actions .cancel{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
+  .modal-actions .ok{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
+  .toast{
+    position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#2b2118;color:#fff;font-weight:900;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;
+    transition:opacity .25s,transform .25s;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.25);max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 手機：主流程一頁看完，確認固定底列 ---------- */
+  .bottom-bar{display:none}
+  @media (max-width:860px){
+    body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    button{scroll-margin-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .wrap{padding:12px 12px 4px;gap:10px}
+    .page-head{padding:4px 8px 2px}
+    .page-head .org{font-size:13.5px}
+    .page-head h1{font-size:24px}
+    .card{padding:12px 14px}
+    .machines-card,.secondary-card{padding:12px 14px}
+    .today-date{font-size:14.5px}
+    .today-detail{font-size:13px}
+    .card h2{font-size:16.5px}
+    .stat-row{gap:6px}
+    .machines-head h2{font-size:18px}
+    .machines-title{gap:7px}
+    .selected-status{font-size:12.5px;padding:4px 9px}
+    .selected-detail{font-size:13px}
+    .stat-card .stat-num{font-size:22px}
+    .machine-head{min-height:52px;padding:8px 10px;gap:8px}
+    .machine-name{font-size:15.5px}
+    .machine-executor{font-size:14px}
+    .machine .result-badge{padding:4px 8px}
+    .machine-controls{grid-template-columns:1fr;gap:10px}
+    .submit-row{display:none}
+    .secondary-grid{grid-template-columns:1fr;gap:10px}
+    .weekday-row,.month-grid{gap:5px}
+    .day{min-height:48px;border-radius:11px}
+    .day-blank{min-height:48px}
+    .day .dn{font-size:17px}
+    .day .saved-text{display:none}
+    .month-title{min-width:88px;font-size:15.5px}
+    .bottom-bar{
+      display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;
+      background:rgba(255,253,248,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+      padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    .bottom-bar .b-editing{
+      flex:none;font-size:14px;font-weight:900;color:var(--amber);
+      background:var(--amber-soft);border:1px solid #f0dcb2;border-radius:999px;padding:7px 12px;
+    }
+    .bottom-bar .b-editing[hidden]{display:none}
+    .bottom-bar .confirm-btn{flex:1;margin:0;min-height:52px;font-size:16.5px;padding:0 18px}
+    .bottom-bar .cancel-btn{min-width:76px;margin:0;min-height:52px;padding:0 14px;flex:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .toast,.machine-toggle svg,.stat-card{transition:none}
+  }
+
+  .hidden{display:none!important}
+  .topbar{max-width:920px;margin:0 auto;padding:18px 16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .topbar a.back,.auth-chip .hi,.auth-chip button{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:700;box-sizing:border-box}
+  .topbar a.back{border:1px solid #e3d5c2;background:#fff;color:#7c2d12;text-decoration:none}
+  .auth-chip{display:flex;gap:8px;align-items:center}
+  .auth-chip .hi{background:#fff;border:1px solid #e3d5c2;color:#3B2A20}
+  .auth-chip button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font:inherit}
+  .login-card{max-width:888px;margin:16px auto 28px;background:#fff;border:1px solid #EADFD2;border-radius:24px;box-shadow:0 10px 28px rgba(90,50,20,.08);padding:22px;width:calc(100% - 32px);box-sizing:border-box}
+  .login-card h2{margin:0 0 22px;font-size:24px}
+  .login-card label{display:block;font-weight:700;margin:16px 0 8px}
+  .login-card label[for="loginEmail"]{margin-top:0}
+  .login-card label[for="loginPassword"]{margin-top:24px}
+  .login-card input{width:100%;min-height:52px;border:1px solid #EADFD2;border-radius:14px;padding:0 14px;font-size:16px;background:#FFFCF7;box-sizing:border-box}
+  #loginBtn{width:100%;min-height:57px;margin-top:14px;border:0;border-radius:999px;background:#B4232A;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+  .form-msg{color:#b42318;font-size:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="index.html#radiographer">← 返回</a>
+  <div class="auth-chip hidden" id="authChip"><span class="hi" id="authHi"></span><button type="button" id="authLogout">登出</button></div>
+</div>
+<section id="loginCard" class="login-card hidden">
+  <h2>登入</h2>
+  <label for="loginEmail">帳號</label><input id="loginEmail" type="email" autocomplete="email">
+  <label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password">
+  <button type="button" id="loginBtn">登入</button>
+  <p id="loginMsg" class="form-msg"></p>
+</section>
+<div class="wrap hidden" id="appView">
+
+  <header class="page-head">
+    <p class="org">亞東紀念醫院 核子醫學科</p>
+    <h1>每日影像品質紀錄</h1>
+    <div class="rule" aria-hidden="true"></div>
+  </header>
+
+  <!-- 1. 今日狀態（固定只顯示今天，不隨下方選取日期變；一列小標籤＋狀態） -->
+  <section class="today-bar" id="todayBar" aria-label="今日狀態">
+    <span class="today-label">今日</span>
+    <span class="today-date" id="todayDate">—</span>
+    <span class="today-detail" id="todayDetail"></span>
+    <span class="status-pill" id="sumStatus" role="status">—</span>
+  </section>
+
+  <!-- 2. 所選日期（預設今天）＋右側日曆圖示選日期，下方五台機器 QC 跟著換；
+       機器一頁預覽，點列展開修改，異常自動展開 -->
+  <section class="card machines-card" id="machinesCard" aria-label="當日 QC">
+    <div class="machines-head">
+      <div class="machines-title">
+        <h2><span id="machinesDate">—</span></h2>
+        <span class="selected-status" id="selectedStatus" role="status">—</span>
+        <span class="selected-detail" id="selectedDetail"></span>
+      </div>
+      <button class="nav-btn calendar-toggle" id="calendarToggle" aria-expanded="false" aria-controls="calendarBody" aria-label="選擇日期">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </button>
+    </div>
+    <div id="calendarBody" hidden>
+      <div class="month-nav-row">
+        <div class="month-nav">
+          <button class="nav-btn" id="prevMonth" aria-label="上一個月">‹</button>
+          <span class="month-title" id="monthTitle"></span>
+          <button class="nav-btn" id="nextMonth" aria-label="下一個月">›</button>
+          <button class="nav-btn" id="thisMonth">本月</button>
+        </div>
+      </div>
+      <div class="weekday-row" aria-hidden="true">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="weekend">六</span><span class="weekend">日</span>
+      </div>
+      <div class="month-grid" id="monthGrid"></div>
+    </div>
+    <div id="machineList"></div>
+  </section>
+
+  <div class="issues" id="issues" role="alert"></div>
+
+  <!-- 3. 確認送出（手機改用固定底列） -->
+  <div class="submit-row">
+    <button type="button" class="cancel-btn" id="cancelBtn" hidden>取消修改</button>
+    <button class="confirm-btn" id="confirmBtn">✅ 確認並儲存紀錄</button>
+  </div>
+
+  <!-- 4. 下方：本月統計（未確認／正常／異常，點按展開上方日曆）＋匯出 -->
+  <div class="secondary-grid">
+    <section class="card secondary-card stats-card" aria-label="本月統計">
+      <p class="stats-label">本月統計</p>
+      <div class="stat-row" role="group" aria-label="本月統計">
+        <button type="button" class="stat-card pending" id="statPendingCard" aria-expanded="false" aria-controls="calendarBody">
+          <span class="stat-label"><span class="dot" aria-hidden="true"></span>未確認</span>
+          <span class="stat-num"><span id="statPending">—</span><span class="stat-unit">天</span></span>
+        </button>
+        <button type="button" class="stat-card normal" id="statNormalCard" aria-expanded="false" aria-controls="calendarBody">
+          <span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span>
+          <span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">天</span></span>
+        </button>
+        <button type="button" class="stat-card abnormal" id="statAbnormalCard" aria-expanded="false" aria-controls="calendarBody">
+          <span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span>
+          <span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">天</span></span>
+        </button>
+      </div>
+    </section>
+
+    <aside class="card secondary-card" aria-label="匯出紀錄">
+      <p class="export-label">匯出紀錄</p>
+      <div class="export-month">
+        <button class="nav-btn" id="exportPrev" aria-label="匯出上一個月">‹</button>
+        <span class="month-title" id="exportMonth" aria-live="polite">—</span>
+        <button class="nav-btn" id="exportNext" aria-label="匯出下一個月">›</button>
+      </div>
+      <p class="export-summary" id="exportSummary"></p>
+      <div class="export-btns">
+        <button class="export-btn" id="exportExcel">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+          Excel
+        </button>
+        <button class="export-btn" id="exportPdf">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+          PDF
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 手機下方確認列 -->
+<div class="bottom-bar hidden" id="bottomBar">
+  <span class="b-editing" id="bottomEditing" role="status" hidden>修改中</span>
+  <button type="button" class="cancel-btn" id="cancelBtnMobile" hidden>取消</button>
+  <button class="confirm-btn" id="confirmBtnMobile">✅ 確認儲存</button>
+</div>
+
+<!-- 確認前總覽 -->
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h2 id="modalTitle">確認儲存這筆紀錄？</h2>
+    <p class="m-sub" id="modalSub"></p>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="cancel" id="modalCancel">返回修改</button>
+      <button class="ok" id="modalOk">✅ 確認儲存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STAFF = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
+  var MACHINES = [
+    {id:"nm530c", name:"GE Discovery NM 530c", short:"NM 530c", type:"心臟專用半導體掃描儀"},
+    {id:"myospect", name:"GE MyoSPECT", short:"MyoSPECT", type:"心臟 SPECT"},
+    {id:"hawkeye", name:"GE Infinia Hawkeye", short:"Hawkeye", type:"SPECT/CT"},
+    {id:"intevo", name:"Siemens Symbia Intevo", short:"Symbia Intevo", type:"SPECT/CT"},
+    {id:"omni", name:"GE Omni Legend", short:"Omni Legend", type:"PET/CT"}
+  ];
+  var RESULT_LABEL = {pass:"合格", abnormal:"異常", notdone:"N/A"};
+  var WD = ["日","一","二","三","四","五","六"];
+  var DEFAULT_EXECUTOR = "黃兆駿"; /* 之後連動班表帶入執行人 */
+  var RECORD_START = "2026-12-01"; /* 紀錄起始日，之前不計未確認 */
+
+  function pad(n){ return (n<10?"0":"")+n; }
+  function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function noon(d){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12,0,0); return x; }
+  function addMonths(d,n){ return new Date(d.getFullYear(),d.getMonth()+n,1,12,0,0); }
+  function firstOfMonth(d){ return new Date(d.getFullYear(),d.getMonth(),1,12,0,0); }
+  function fmtDate(d){ return d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日 星期"+WD[d.getDay()]; }
+  function fmtShort(d){ return (d.getMonth()+1)+"/"+d.getDate()+"（"+WD[d.getDay()]+"）"; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  var today = noon(new Date());
+  var selected = noon(today);
+  var viewMonth = firstOfMonth(today);
+  var exportMonthDate = firstOfMonth(today); /* 匯出選定的月份，預設本月，與選取日期分開 */
+  var calendarOpen = false; /* 日期預設收折 */
+  var openMachines = {};    /* 機器圖卡展開狀態（預設全收折） */
+  var forms = {};                   /* iso -> form state（草稿） */
+  var records = [];                 /* 已儲存紀錄（新到舊） */
+
+  function freshForm(){
+    return {
+      editing:false,
+      machines: MACHINES.map(function(m){
+        return {id:m.id, result:"pass", executor:DEFAULT_EXECUTOR, note:""};
+      })
+    };
+  }
+  function form(){
+    var key = iso(selected);
+    if (!forms[key]){
+      var rec = latestRecord(key);
+      forms[key] = rec ? {
+        editing:false,
+        machines: rec.machines.map(function(m,i){
+          return {id:MACHINES[i].id, result:m.result, executor:m.executor, note:m.note};
+        })
+      } : freshForm();
+    }
+    return forms[key];
+  }
+  function latestRecord(key){
+    for (var i=0;i<records.length;i++) if (records[i].date===key) return records[i];
+    return null;
+  }
+  function isLocked(){
+    var f = form();
+    return !!latestRecord(iso(selected)) && !f.editing;
+  }
+  /* 五台先一頁預覽；只有異常的機器自動展開（看得到補充說明），其餘收折 */
+  function resetMachineOpen(){
+    openMachines = {};
+    form().machines.forEach(function(m,i){
+      if (m.result==="abnormal") openMachines[MACHINES[i].id] = true;
+    });
+  }
+  /* 本月統計（頁面下方小字卡）：本月今天以前（含今天）的天數分三類——
+     未確認＝平日尚無確認紀錄（與日曆琥珀黃一致，六日假日與還沒到的日期不計）、
+     正常＝已確認且五台皆無異常、異常＝已確認但有機器異常 */
+  function monthStats(){
+    var s = {pending:0, normal:0, abnormal:0};
+    for (var day=1; day<=today.getDate(); day++){
+      var d = new Date(today.getFullYear(), today.getMonth(), day, 12, 0, 0);
+      var rec = latestRecord(iso(d));
+      if (rec){
+        if (rec.machines.some(function(m){ return m.result==="abnormal"; })) s.abnormal++;
+        else s.normal++;
+      } else if (iso(d) >= RECORD_START && d.getDay()!==0 && d.getDay()!==6){
+        s.pending++;
+      }
+    }
+    return s;
+  }
+
+
+  /* ---------- render ---------- */
+  var el = {};
+  ["statPendingCard","statNormalCard","statAbnormalCard",
+   "statPending","statNormal","statAbnormal",
+   "monthGrid","monthTitle","calendarBody","calendarToggle",
+   "machinesCard","machinesDate","selectedStatus","selectedDetail",
+   "machineList","todayBar","todayDate","todayDetail","sumStatus","issues","confirmBtn","confirmBtnMobile",
+   "cancelBtn","cancelBtnMobile","bottomBar",
+   "exportMonth","exportPrev","exportNext","exportSummary","exportExcel","exportPdf",
+   "bottomEditing","modalBack","modalSub","modalBody","toast"]
+   .forEach(function(id){ el[id]=document.getElementById(id); });
+
+  function staffOptions(current, emptyLabel){
+    var html = '<option value="">'+esc(emptyLabel)+'</option>';
+    STAFF.forEach(function(name){
+      html += '<option value="'+esc(name)+'"'+(name===current?" selected":"")+'>'+esc(name)+'</option>';
+    });
+    return html;
+  }
+
+  function renderMonth(){
+    el.calendarBody.hidden = !calendarOpen;
+    el.calendarToggle.setAttribute("aria-expanded", String(calendarOpen));
+    el.calendarToggle.setAttribute("aria-label", calendarOpen ? "收起日曆" : "選擇日期");
+    [el.statPendingCard, el.statNormalCard, el.statAbnormalCard].forEach(function(card){
+      card.setAttribute("aria-expanded", String(calendarOpen));
+    });
+    var year = viewMonth.getFullYear(), month = viewMonth.getMonth();
+    var first = new Date(year,month,1,12,0,0);
+    var daysInMonth = new Date(year,month+1,0).getDate();
+    var leadingBlanks = (first.getDay()+6)%7; /* 週一為第一欄 */
+    el.monthTitle.textContent = year+" 年 "+(month+1)+" 月";
+
+    var html = "";
+    for (var b=0;b<leadingBlanks;b++) html += '<span class="day-blank" aria-hidden="true"></span>';
+    for (var day=1;day<=daysInMonth;day++){
+      var d = new Date(year,month,day,12,0,0), key = iso(d);
+      var isToday = key===iso(today), rec = latestRecord(key);
+      var isFuture = d > today;
+      var isWeekend = d.getDay()===0 || d.getDay()===6;
+      /* 狀態色：合格綠、有異常紅、未確認（平日、今天以前）琥珀黃、
+         六日不上班用假日橘、還沒到的平日灰色且不可點選（未來六日仍假日橘、不可點選） */
+      var status = rec
+        ? (rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass")
+        : (isWeekend || key < RECORD_START ? "holiday" : (isFuture ? "future" : "pending"));
+      var cls = "day status-"+status
+        + (key===iso(selected)?" selected":"")
+        + (isToday?" today":"")
+        + ((d.getDay()===0||d.getDay()===6)?" weekend":"");
+      var mark = status==="pass"
+        ? '✓<span class="saved-text"> 已確認</span>'+(isToday?' · 今天':"")
+        : status==="abnormal"
+          ? '!<span class="saved-text"> 異常</span>'+(isToday?' · 今天':"")
+          : status==="holiday"
+            ? (isToday ? "今天" : "")
+            : (isToday ? "今天" : "");
+      var statusLabel = status==="pass" ? "，已確認，合格"
+        : status==="abnormal" ? "，已確認，有異常"
+        : status==="holiday" ? "，假日，不上班"+(isFuture?"，尚未到":"")
+        : status==="future" ? "，尚未到" : "，未確認";
+      html += '<button class="'+cls+'" data-date="'+key+'"'
+        + (isFuture ? " disabled" : "")
+        + ' aria-label="'+esc(fmtDate(d))+statusLabel+'"'
+        + ' aria-pressed="'+(key===iso(selected))+'">'
+        + '<span class="dn">'+day+'</span>'
+        + '<span class="day-mark'+(status==="pending"&&isToday?" today-mark":"")+'">'+mark+'</span>'
+        + '</button>';
+    }
+    el.monthGrid.innerHTML = html;
+    Array.prototype.forEach.call(el.monthGrid.querySelectorAll(".day"),function(btn){
+      btn.addEventListener("click",function(){
+        var p = btn.getAttribute("data-date").split("-");
+        selected = new Date(+p[0],+p[1]-1,+p[2],12,0,0);
+        viewMonth = firstOfMonth(selected);
+        calendarOpen = false;
+        resetMachineOpen();
+        renderAll();
+        window.scrollTo({top:0,behavior:"smooth"});
+      });
+    });
+  }
+
+  function renderMachines(){
+    var f = form(), locked = isLocked();
+    el.machineList.innerHTML = f.machines.map(function(m,i){
+      var meta = MACHINES[i];
+      var open = !!openMachines[meta.id];
+      var seg = ["pass","abnormal","notdone"].map(function(r){
+        return '<button type="button" data-result="'+r+'" aria-pressed="'+(m.result===r)+'"'
+          + (locked?" disabled":"")+'>'+RESULT_LABEL[r]+'</button>';
+      }).join("");
+      var noteField = (m.result==="abnormal" || m.note.trim())
+        ? '<div class="field note-field"><label>補充說明'
+          + (m.result==="abnormal" ? '<span class="req">（異常必填）</span>' : '')
+          + '</label><textarea class="note-input" '+(locked?"disabled":"")+'>'+esc(m.note)+'</textarea></div>'
+        : "";
+      return '<article class="machine '+(m.result!=="pass"?m.result:"")+(open?" open":"")+'" data-idx="'+i+'">'
+        + '<button type="button" class="machine-head" aria-expanded="'+open+'" aria-controls="machine-body-'+meta.id+'"'
+        +   ' aria-label="'+esc(meta.name)+'，執行人 '+esc(m.executor||"未填")+'，'+RESULT_LABEL[m.result]+'，'+(open?"收起":"展開修改")+'">'
+        +   '<span class="machine-name">'+esc(meta.name)+'</span>'
+        +   '<span class="machine-executor">'+esc(m.executor||"—")+'</span>'
+        +   '<span class="result-badge">'+RESULT_LABEL[m.result]+'</span>'
+        +   '<span class="machine-toggle" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>'
+        + '</button>'
+        + '<div class="machine-body" id="machine-body-'+meta.id+'"'+(open?"":" hidden")+'>'
+        +   '<div class="machine-controls">'
+        +     '<div class="field"><label>QC 結果</label><div class="seg" role="group" aria-label="'+esc(meta.name)+' QC 結果">'+seg+'</div></div>'
+        +     '<div class="field"><label>執行人</label>'
+        +       '<select class="exec-select" '+(locked?"disabled":"")+'>'
+        +         staffOptions(m.executor, "請選擇執行人")
+        +       '</select>'
+        +     '</div>'
+        +   '</div>'
+        +   noteField
+        + '</div>'
+        + '</article>';
+    }).join("");
+
+    Array.prototype.forEach.call(el.machineList.querySelectorAll(".machine"),function(card){
+      var idx = +card.getAttribute("data-idx");
+      card.querySelector(".machine-head").addEventListener("click",function(){
+        openMachines[MACHINES[idx].id] = !openMachines[MACHINES[idx].id];
+        renderMachines();
+      });
+      Array.prototype.forEach.call(card.querySelectorAll(".seg button"),function(btn){
+        btn.addEventListener("click",function(){
+          form().machines[idx].result = btn.getAttribute("data-result");
+          renderAll();
+          if (form().machines[idx].result==="abnormal"){
+            var ta = el.machineList.querySelectorAll(".machine")[idx].querySelector(".note-input");
+            if (ta) ta.focus();
+          }
+        });
+      });
+      card.querySelector(".exec-select").addEventListener("change",function(e){
+        form().machines[idx].executor = e.target.value;
+        card.querySelector(".machine-executor").textContent = e.target.value || "—";
+        renderSummary();
+      });
+      var noteInput = card.querySelector(".note-input");
+      if (noteInput) noteInput.addEventListener("input",function(e){
+        form().machines[idx].note = e.target.value;
+      });
+    });
+  }
+
+  /* 匯出月份選擇：顯示選定月份與該月確認概況；未來月份沒有紀錄，不給選 */
+  function renderExport(){
+    var year = exportMonthDate.getFullYear(), month = exportMonthDate.getMonth();
+    el.exportMonth.textContent = year+" 年 "+(month+1)+" 月";
+    el.exportNext.disabled = exportMonthDate >= firstOfMonth(today);
+    var days = new Date(year, month+1, 0).getDate();
+    var confirmed = 0, abnormal = 0, pending = 0;
+    for (var day=1; day<=days; day++){
+      var d = new Date(year, month, day, 12, 0, 0);
+      var rec = latestRecord(iso(d));
+      if (rec){
+        confirmed++;
+        if (rec.machines.some(function(m){ return m.result==="abnormal"; })) abnormal++;
+      } else if (d.getDay()!==0 && d.getDay()!==6 && d <= today){
+        if (iso(d) >= RECORD_START) pending++;
+      }
+    }
+    el.exportSummary.textContent = "已確認 "+confirmed+" 天 · 未確認 "+pending+" 天"
+      + (abnormal ? " · 有異常 "+abnormal+" 天" : "");
+  }
+
+  function renderSummary(){
+    var locked = isLocked();
+
+    /* 機器卡標題顯示所選日期（預設今天），選其他天就換成那天，
+       下方五台機器 QC 內容同步換成該日紀錄；日期旁狀態小標籤與日曆同色，
+       一眼看出這天已確認／有異常／未確認，不用再開日曆對顏色 */
+    el.machinesDate.textContent = fmtShort(selected);
+    var selRec = latestRecord(iso(selected));
+    var editing = !!selRec && form().editing;
+    var selPass = 0, selAbnormal = 0;
+    form().machines.forEach(function(m){
+      if (m.result==="pass") selPass++;
+      if (m.result==="abnormal") selAbnormal++;
+    });
+    var selWeekend = selected.getDay()===0 || selected.getDay()===6;
+    var selStatus, selClass, selDetail;
+    if (editing){
+      selStatus = "修改中"; selClass = "editing";
+      selDetail = selAbnormal ? "異常 "+selAbnormal+" 台" : "合格 "+selPass+"/"+MACHINES.length;
+    } else if (selRec && selAbnormal){
+      selStatus = "有異常"; selClass = "abnormal";
+      selDetail = "異常 "+selAbnormal+" 台";
+    } else if (selRec){
+      selStatus = "已確認"; selClass = "pass";
+      selDetail = "合格 "+selPass+"/"+MACHINES.length;
+    } else if (selWeekend){
+      selStatus = "假日"; selClass = "holiday";
+      selDetail = "無需確認";
+    } else {
+      selStatus = "未確認"; selClass = "pending";
+      selDetail = "五台待確認";
+    }
+    el.selectedStatus.textContent = selStatus;
+    el.selectedStatus.className = "selected-status "+selClass;
+    el.selectedDetail.textContent = selDetail;
+    el.machinesCard.setAttribute("aria-label",
+      fmtDate(selected)+" QC，"+selStatus+"，"+selDetail);
+    var stats = monthStats();
+    el.statPending.textContent = stats.pending;
+    el.statNormal.textContent = stats.normal;
+    el.statAbnormal.textContent = stats.abnormal;
+    el.statPendingCard.setAttribute("aria-label",
+      "本月統計，未確認 "+stats.pending+" 天，點按展開日曆查看");
+    el.statNormalCard.setAttribute("aria-label",
+      "本月正常 "+stats.normal+" 天，點按展開日曆查看");
+    el.statAbnormalCard.setAttribute("aria-label",
+      "本月異常 "+stats.abnormal+" 天，點按展開日曆查看");
+
+    /* 上方一列固定只顯示今天，不隨下方選取日期變：
+       「今日」小標籤＋今天日期＋合格台數＋狀態（未確認／已確認／修改中），
+       一眼知道今天做了沒；下方選哪天只影響機器卡標題與內容 */
+    var todayKey = iso(today);
+    var todayRec = latestRecord(todayKey);
+    var todayForm = forms[todayKey];
+    var todayEditing = !!todayRec && !!(todayForm && todayForm.editing);
+    var todayMachines = todayForm ? todayForm.machines
+      : todayRec ? todayRec.machines : null;
+    var todayPass = 0, todayAbnormal = 0;
+    if (todayMachines) todayMachines.forEach(function(m){
+      if (m.result==="pass") todayPass++;
+      if (m.result==="abnormal") todayAbnormal++;
+    });
+    el.todayDate.textContent = fmtShort(today);
+    el.sumStatus.textContent = todayEditing ? "修改中"
+      : !todayRec ? "未確認"
+      : todayAbnormal ? "已確認 · 有異常" : "已確認";
+    el.sumStatus.className = "status-pill"
+      + (todayEditing || !todayRec ? "" : todayAbnormal ? " abnormal" : " done");
+    /* 未確認時不顯示合格台數（還沒確認，預設值不算數） */
+    el.todayDetail.textContent = todayRec ? "合格 "+todayPass+"/"+MACHINES.length : "";
+    el.todayBar.setAttribute("aria-label",
+      "今日狀態，"+fmtDate(today)+"，"+el.sumStatus.textContent
+      + (el.todayDetail.textContent ? "，"+el.todayDetail.textContent : ""));
+    renderExport();
+
+    /* 修改中（已確認紀錄按下修改後）：儲存改稱「儲存修改」，並出現取消可返回 */
+    el.confirmBtn.textContent = locked ? "✎ 修改這筆紀錄"
+      : editing ? "✅ 儲存修改" : "✅ 確認並儲存紀錄";
+    el.confirmBtn.className = "confirm-btn" + (locked?" saved":"");
+    el.confirmBtnMobile.textContent = locked ? "✎ 修改紀錄"
+      : editing ? "✅ 儲存修改" : "✅ 確認儲存";
+    el.confirmBtnMobile.className = "confirm-btn" + (locked?" saved":"");
+    el.cancelBtn.hidden = !editing;
+    el.cancelBtnMobile.hidden = !editing;
+    el.bottomBar.className = "bottom-bar" + (editing ? " editing" : "");
+    /* 手機下方列左邊只在修改中顯示「修改中」，其餘不放字（狀態由按鈕文字辨識，
+       送出前確認視窗會跳出完整內容） */
+    el.bottomEditing.hidden = !editing;
+  }
+
+  function renderAll(){
+    renderMonth();
+    renderMachines();
+    renderSummary();
+  }
+
+  /* ---------- validation & save ---------- */
+  function validate(){
+    var f = form(), issues = [];
+    f.machines.forEach(function(m,i){
+      if (m.result!=="notdone" && !m.executor)
+        issues.push(MACHINES[i].name+" 尚未選擇執行人。");
+      if (m.result==="abnormal" && !m.note.trim())
+        issues.push(MACHINES[i].name+" 標示異常，請填寫補充說明。");
+    });
+    return issues;
+  }
+
+  function showIssues(issues){
+    if (issues.length){
+      el.issues.innerHTML = issues.map(esc).join("<br>");
+      el.issues.className = "issues show";
+    } else {
+      el.issues.className = "issues";
+      el.issues.innerHTML = "";
+    }
+  }
+
+  function openConfirm(){
+    if (isLocked()){
+      form().editing = true;
+      showIssues([]);
+      renderAll();
+      toast("已開啟修改");
+      return;
+    }
+    var issues = validate();
+    showIssues(issues);
+    if (issues.length){
+      form().machines.forEach(function(m,i){
+        if ((m.result!=="notdone" && !m.executor)
+            || (m.result==="abnormal" && !m.note.trim()))
+          openMachines[MACHINES[i].id] = true;
+      });
+      renderMachines();
+      toast("還有項目未完成");
+      el.issues.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+    var f = form();
+    el.modalSub.textContent = fmtDate(selected);
+    el.modalBody.innerHTML = '<table><thead><tr><th>機器</th><th>執行人</th><th>結果</th></tr></thead><tbody>'
+      + f.machines.map(function(m,i){
+          return '<tr><td><b>'+esc(MACHINES[i].name)+'</b>'
+            + (m.note.trim()?'<br><span style="color:'+(m.result==="abnormal"?"var(--red)":"var(--muted)")+'">'+esc(m.note)+'</span>':"")
+            + '</td><td>'+esc(m.executor||"—")+'</td><td>'+RESULT_LABEL[m.result]+'</td></tr>';
+        }).join("")
+      + '</tbody></table>';
+    el.modalBack.className = "modal-back show";
+  }
+
+  /* 取消修改：捨棄未儲存的改動，回到原本已確認的內容 */
+  function cancelEdit(){
+    var key = iso(selected), rec = latestRecord(key);
+    if (!rec) return;
+    forms[key] = {
+      editing:false,
+      machines: rec.machines.map(function(m,i){
+        return {id:MACHINES[i].id, result:m.result, executor:m.executor, note:m.note};
+      })
+    };
+    el.modalBack.className = "modal-back";
+    showIssues([]);
+    resetMachineOpen();
+    renderAll();
+    toast("已取消修改");
+  }
+
+  async function saveRecord(){
+    var f = form(), key = iso(selected), now = new Date();
+    var prev = latestRecord(key);
+    var rec = {
+      date:key, dateLabel:fmtDate(selected),
+      version: prev ? prev.version+1 : 1,
+      savedLabel: now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes()),
+      timeLabel: pad(now.getHours())+":"+pad(now.getMinutes()),
+      machines: f.machines.map(function(m,i){
+        return {name:MACHINES[i].name, type:MACHINES[i].type, executor:m.executor, result:m.result, note:m.note.trim()};
+      })
+    };
+    if (!db || !currentUser){ toast("尚未登入，紀錄未儲存"); return; }
+    var okBtn=document.getElementById("modalOk"); okBtn.disabled=true;
+    var r = await db.from("qc_daily_records").insert({
+      record_date:key, machines:rec.machines, version:rec.version,
+      confirmed_by:(profile&&profile.display_name)||"", created_by:currentUser.id
+    }).select().single();
+    okBtn.disabled=false;
+    if (r.error){
+      el.modalBack.className="modal-back";
+      if (/qc_daily_records|relation|schema cache|PGRST205|42P01/i.test(r.error.message||""))
+        toast("資料表尚未建立：請先在 Supabase 執行 qc-setup.sql，紀錄未儲存");
+      else toast("儲存失敗："+r.error.message);
+      return;
+    }
+    records.unshift(rec); f.editing=false;
+    el.modalBack.className="modal-back"; showIssues([]); resetMachineOpen(); renderAll();
+    toast("✅ 已儲存 "+fmtShort(selected)+" QC 紀錄（第 "+rec.version+" 版）");
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.className = "toast show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.className = "toast"; },2600);
+  }
+
+  /* ---------- 匯出當月紀錄（Excel / PDF） ---------- */
+  /*EXPORT-CORE-START*/
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function xmlEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]; }); }
+
+  function buildMonthExport(year, month, latestByDate, machines, today, now){
+    var WDl = ["日","一","二","三","四","五","六"];
+    var label = {pass:"合格", abnormal:"異常", notdone:"N/A"};
+    var days = new Date(year, month+1, 0).getDate();
+    var rows = [], summary = {confirmed:0, pass:0, abnormal:0, pending:0, holiday:0};
+    for (var d=1; d<=days; d++){
+      var date = new Date(year, month, d, 12, 0, 0);
+      var key = year+"-"+pad2(month+1)+"-"+pad2(d);
+      var rec = latestByDate[key];
+      var weekend = date.getDay()===0 || date.getDay()===6;
+      var kind, cells = null, notes = [];
+      if (rec){
+        kind = rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass";
+        summary.confirmed++; summary[kind]++;
+        cells = rec.machines.map(function(m){
+          return {result:m.result, status:label[m.result], executor:m.executor||""};
+        });
+        rec.machines.forEach(function(m,i){
+          if (m.note) notes.push((machines[i].short||machines[i].name)+"："+m.note);
+        });
+      } else if (weekend){ kind = "holiday"; summary.holiday++; }
+      else if (date > today){ kind = "future"; }
+      else { kind = "pending"; summary.pending++; }
+      rows.push({day:d, dateLabel:(month+1)+"/"+d, fullDate:key,
+                 weekday:WDl[date.getDay()], kind:kind, cells:cells, notes:notes});
+    }
+    return {
+      year:year, month:month,
+      title:"亞東紀念醫院 核子醫學科 每日 QC 紀錄",
+      monthLabel:year+" 年 "+(month+1)+" 月",
+      summary:summary,
+      summaryText:"已確認 "+summary.confirmed+" 天（全部合格 "+summary.pass+" 天 · 有異常 "
+        +summary.abnormal+" 天）· 未確認 "+summary.pending+" 天 · 假日 "+summary.holiday+" 天",
+      exportedAt: now.getFullYear()+"/"+pad2(now.getMonth()+1)+"/"+pad2(now.getDate())
+        +" "+pad2(now.getHours())+":"+pad2(now.getMinutes()),
+      headers:["日期","星期"].concat(machines.map(function(m){ return m.name; }),["補充說明"]),
+      rows:rows
+    };
+  }
+
+  var CRC_TABLE = null;
+  function crc32(bytes){
+    if (!CRC_TABLE){
+      CRC_TABLE = new Int32Array(256);
+      for (var n=0;n<256;n++){
+        var c=n;
+        for (var k=0;k<8;k++) c = (c&1) ? (0xEDB88320^(c>>>1)) : (c>>>1);
+        CRC_TABLE[n]=c;
+      }
+    }
+    var crc = -1;
+    for (var i=0;i<bytes.length;i++) crc = (crc>>>8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+    return (crc ^ -1) >>> 0;
+  }
+
+  function zipStore(files){
+    var enc = new TextEncoder();
+    var chunks = [], central = [], offset = 0;
+    function u16(v){ return [v&255,(v>>8)&255]; }
+    function u32(v){ return [v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255]; }
+    files.forEach(function(f){
+      var nameBytes = enc.encode(f.name);
+      var crc = crc32(f.data), size = f.data.length;
+      var local = [].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+                           u32(crc),u32(size),u32(size),u16(nameBytes.length),u16(0));
+      chunks.push(new Uint8Array(local), nameBytes, f.data);
+      var cen = [].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+                         u32(crc),u32(size),u32(size),u16(nameBytes.length),
+                         u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset));
+      central.push(new Uint8Array(cen), nameBytes);
+      offset += local.length + nameBytes.length + size;
+    });
+    var centralSize = central.reduce(function(s,c){ return s+c.length; },0);
+    var end = new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),
+      u16(files.length),u16(files.length),u32(centralSize),u32(offset),u16(0)));
+    var all = chunks.concat(central,[end]);
+    var out = new Uint8Array(all.reduce(function(s,c){ return s+c.length; },0));
+    var pos = 0;
+    all.forEach(function(c){ out.set(c,pos); pos += c.length; });
+    return out;
+  }
+
+  function buildXlsx(exp){
+    var enc = new TextEncoder();
+    var STATUS_COLOR = {pass:"15803D", abnormal:"B42318", notdone:"B45309"};
+    var fills = [], fillMap = {}, xfs = [], xfMap = {};
+    function fillId(color){
+      if (!color) return 0;
+      if (fillMap[color]==null){ fillMap[color] = fills.length+2; fills.push(color); }
+      return fillMap[color];
+    }
+    function xfId(fill, align, border){
+      var key = fill+"|"+align+"|"+(border?1:0);
+      if (xfMap[key]==null){ xfMap[key] = xfs.length; xfs.push({fill:fill, align:align, border:border}); }
+      return xfMap[key];
+    }
+    function runXml(r){
+      return "<r><rPr><rFont val=\"Microsoft JhengHei\"/>"
+        + (r.b ? "<b/>" : "")
+        + "<color rgb=\"FF"+(r.color||"2B2118")+"\"/>"
+        + "<sz val=\""+(r.sz||11)+"\"/></rPr>"
+        + "<t xml:space=\"preserve\">"+xmlEsc(r.t)+"</t></r>";
+    }
+    function cellXml(ref, cell){
+      var s = xfId(fillId(cell.fill), cell.align||"center", cell.border!==false);
+      if (!cell.runs) return "<c r=\""+ref+"\" s=\""+s+"\"/>";
+      return "<c r=\""+ref+"\" s=\""+s+"\" t=\"inlineStr\"><is>"
+        + cell.runs.map(runXml).join("") + "</is></c>";
+    }
+    var COLS = ["A","B","C","D","E","F","G","H"];
+    var sheetRows = [];
+    function pushRow(height, cells){
+      var r = sheetRows.length+1;
+      sheetRows.push("<row r=\""+r+"\" ht=\""+height+"\" customHeight=\"1\">"
+        + cells.map(function(c,i){ return cellXml(COLS[i]+r, c); }).join("") + "</row>");
+    }
+    pushRow(28, [{runs:[{t:exp.title, sz:16, b:true, color:"7C2D12"}], align:"left", border:false}]);
+    pushRow(19, [{runs:[{t:exp.monthLabel+" · "+exp.summaryText+" · 匯出時間 "+exp.exportedAt,
+                          sz:10.5, color:"7A6A5C"}], align:"left", border:false}]);
+    pushRow(36, exp.headers.map(function(h){
+      return {runs:[{t:h, sz:11, b:true, color:"FFFFFF"}], fill:"9A3412"};
+    }));
+    exp.rows.forEach(function(row, ri){
+      var grey = row.kind==="holiday" || row.kind==="future";
+      var rowFill = grey ? "F4F1EC" : (ri%2 ? "FBF7EF" : null);
+      var cells = [
+        {runs:[{t:row.fullDate, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill},
+        {runs:[{t:row.weekday, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill}
+      ];
+      for (var mi=0; mi<5; mi++){
+        if (row.cells){
+          var c = row.cells[mi];
+          cells.push({
+            runs:[{t:c.status, sz:11, b:true, color:STATUS_COLOR[c.result]},
+                  {t:"\n"+(c.executor||"—"), sz:10, color:"7A6A5C"}],
+            fill: c.result==="abnormal" ? "FDECEA" : rowFill
+          });
+        } else {
+          cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+        }
+      }
+      if (row.kind==="pending")
+        cells.push({runs:[{t:"未確認", sz:11, b:true, color:"B45309"}], align:"left", fill:rowFill});
+      else if (row.kind==="holiday")
+        cells.push({runs:[{t:"假日", sz:11, color:"9A948C"}], align:"left", fill:rowFill});
+      else if (row.kind==="future")
+        cells.push({runs:[{t:"尚未到", sz:11, color:"9A948C"}], align:"left", fill:rowFill});
+      else if (row.notes.length)
+        cells.push({runs:[{t:row.notes.join("\n"), sz:10.5}], align:"left", fill:rowFill});
+      else
+        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], align:"left", fill:rowFill});
+      var estLines = row.notes.reduce(function(s,n){
+        return s + Math.max(1, Math.ceil(n.length/21));
+      },0);
+      pushRow(Math.max(30, estLines*15+9), cells);
+    });
+    var widths = [13,7,17,17,17,17,17,44];
+    var sheetXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+      + "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"
+      + "<dimension ref=\"A1:H"+sheetRows.length+"\"/>"
+      + "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"3\" topLeftCell=\"A4\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A4\" sqref=\"A4\"/></sheetView></sheetViews>"
+      + "<sheetFormatPr defaultRowHeight=\"15\"/>"
+      + "<cols>"+widths.map(function(w,i){
+          return "<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+w+"\" customWidth=\"1\"/>";
+        }).join("")+"</cols>"
+      + "<sheetData>"+sheetRows.join("")+"</sheetData>"
+      + "<mergeCells count=\"2\"><mergeCell ref=\"A1:H1\"/><mergeCell ref=\"A2:H2\"/></mergeCells>"
+      + "<pageMargins left=\"0.3\" right=\"0.3\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/>"
+      + "<pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>"
+      + "</worksheet>";
+    var stylesXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+      + "<fonts count=\"1\"><font><name val=\"Microsoft JhengHei\"/><family val=\"2\"/><color rgb=\"FF2B2118\"/><sz val=\"11\"/></font></fonts>"
+      + "<fills count=\""+(fills.length+2)+"\">"
+      + "<fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
+      + fills.map(function(c){
+          return "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF"+c+"\"/><bgColor rgb=\"FF"+c+"\"/></patternFill></fill>";
+        }).join("")
+      + "</fills>"
+      + "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border>"
+      + "<border><left style=\"thin\"><color rgb=\"FFD9CBB2\"/></left><right style=\"thin\"><color rgb=\"FFD9CBB2\"/></right>"
+      + "<top style=\"thin\"><color rgb=\"FFD9CBB2\"/></top><bottom style=\"thin\"><color rgb=\"FFD9CBB2\"/></bottom><diagonal/></border></borders>"
+      + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+      + "<cellXfs count=\""+xfs.length+"\">"
+      + xfs.map(function(x){
+          return "<xf numFmtId=\"0\" fontId=\"0\" fillId=\""+x.fill+"\" borderId=\""+(x.border?1:0)+"\" xfId=\"0\""
+            + (x.fill ? " applyFill=\"1\"" : "") + (x.border ? " applyBorder=\"1\"" : "")
+            + " applyAlignment=\"1\"><alignment horizontal=\""+x.align+"\" vertical=\"center\" wrapText=\"1\"/></xf>";
+        }).join("")
+      + "</cellXfs>"
+      + "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>"
+      + "</styleSheet>";
+    var sheetName = exp.year+"年"+(exp.month+1)+"月";
+    var workbookXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+      + "<bookViews><workbookView xWindow=\"0\" yWindow=\"0\" windowWidth=\"16000\" windowHeight=\"9000\"/></bookViews>"
+      + "<sheets><sheet name=\""+xmlEsc(sheetName)+"\" sheetId=\"1\" r:id=\"rId1\"/></sheets>"
+      + "<definedNames><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">'"+xmlEsc(sheetName)+"'!$1:$3</definedName></definedNames>"
+      + "</workbook>";
+    var contentTypes = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+      + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+      + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+      + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+      + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+      + "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>"
+      + "</Types>";
+    var rootRels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+      + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>"
+      + "</Relationships>";
+    var wbRels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+      + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+      + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+      + "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
+      + "</Relationships>";
+    return zipStore([
+      {name:"[Content_Types].xml", data:enc.encode(contentTypes)},
+      {name:"_rels/.rels", data:enc.encode(rootRels)},
+      {name:"xl/workbook.xml", data:enc.encode(workbookXml)},
+      {name:"xl/_rels/workbook.xml.rels", data:enc.encode(wbRels)},
+      {name:"xl/worksheets/sheet1.xml", data:enc.encode(sheetXml)},
+      {name:"xl/styles.xml", data:enc.encode(stylesXml)}
+    ]);
+  }
+
+  function buildPdf(pages, pageW, pageH){
+    var enc = new TextEncoder();
+    var objects = [];
+    var pageNums = pages.map(function(_,i){ return 3 + i*3; });
+    function streamObj(dict, data){
+      var head = enc.encode("<< "+dict+" /Length "+data.length+" >>\nstream\n");
+      var tail = enc.encode("\nendstream");
+      var out = new Uint8Array(head.length + data.length + tail.length);
+      out.set(head,0); out.set(data,head.length); out.set(tail,head.length+data.length);
+      return out;
+    }
+    objects.push(enc.encode("<< /Type /Catalog /Pages 2 0 R >>"));
+    objects.push(enc.encode("<< /Type /Pages /Kids ["
+      + pageNums.map(function(n){ return n+" 0 R"; }).join(" ")
+      + "] /Count "+pages.length+" >>"));
+    pages.forEach(function(p,i){
+      var pageNum = 3 + i*3, contentNum = pageNum+1, imageNum = pageNum+2;
+      objects.push(enc.encode("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pageW+" "+pageH+"]"
+        + " /Resources << /XObject << /Im"+i+" "+imageNum+" 0 R >> >> /Contents "+contentNum+" 0 R >>"));
+      objects.push(streamObj("", enc.encode(
+        "q "+pageW+" 0 0 "+pageH+" 0 0 cm /Im"+i+" Do Q")));
+      objects.push(streamObj("/Type /XObject /Subtype /Image /Width "+p.w+" /Height "+p.h
+        + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", p.jpeg));
+    });
+    var chunks = [new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,
+                                   0x25,0xE2,0xE3,0xCF,0xD3,0x0A])];
+    var offsets = [], pos = chunks[0].length;
+    objects.forEach(function(body,i){
+      var head = enc.encode((i+1)+" 0 obj\n");
+      var tail = enc.encode("\nendobj\n");
+      offsets.push(pos);
+      chunks.push(head, body, tail);
+      pos += head.length + body.length + tail.length;
+    });
+    var xrefPos = pos;
+    var xref = "xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+    offsets.forEach(function(off){
+      xref += ("0000000000"+off).slice(-10)+" 00000 n \n";
+    });
+    xref += "trailer\n<< /Size "+(objects.length+1)+" /Root 1 0 R >>\nstartxref\n"
+      + xrefPos+"\n%%EOF\n";
+    chunks.push(enc.encode(xref));
+    var out = new Uint8Array(chunks.reduce(function(s,c){ return s+c.length; },0));
+    var p2 = 0;
+    chunks.forEach(function(c){ out.set(c,p2); p2 += c.length; });
+    return out;
+  }
+  /*EXPORT-CORE-END*/
+
+  function wrapByWidth(ctx, text, maxW){
+    var lines = [], line = "";
+    for (var i=0;i<text.length;i++){
+      var ch = text[i];
+      if (line && ctx.measureText(line+ch).width > maxW){ lines.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+  function wrapWords(ctx, text, maxW){
+    var words = text.split(" "), lines = [], line = "";
+    words.forEach(function(w){
+      var trial = line ? line+" "+w : w;
+      if (line && ctx.measureText(trial).width > maxW){ lines.push(line); line = w; }
+      else line = trial;
+    });
+    if (line) lines.push(line);
+    var out = [];
+    lines.forEach(function(l){
+      if (ctx.measureText(l).width > maxW) out = out.concat(wrapByWidth(ctx,l,maxW));
+      else out.push(l);
+    });
+    return out;
+  }
+
+  function drawExportPages(exp){
+    var SCALE = 3, PW = 842, PH = 595, M = 36, CW = PW - M*2;
+    var colW = [64,36,92,92,92,92,92,210];
+    var colX = [], cx0 = M;
+    colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
+    var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    var mc = document.createElement("canvas").getContext("2d");
+    function notesLines(row){
+      if (row.kind==="pending") return ["未確認"];
+      if (row.kind==="holiday") return ["假日"];
+      if (row.kind==="future") return ["尚未到"];
+      if (!row.notes.length) return ["—"];
+      mc.font = "10px "+FONT;
+      var out = [];
+      row.notes.forEach(function(n){ out = out.concat(wrapByWidth(mc,n,colW[7]-14)); });
+      return out;
+    }
+    var rows = exp.rows.map(function(r){
+      var nl = notesLines(r);
+      return {row:r, notes:nl, h:Math.max(27, nl.length*13+10)};
+    });
+    var titleH = 74, runH = 30, headerH = 32, footerH = 30;
+    var pages = [], cur = [], used = 0, first = true;
+    function avail(){ return PH - M - (first?titleH:runH) - headerH - footerH; }
+    rows.forEach(function(r){
+      if (cur.length && used + r.h > avail()){
+        pages.push(cur); cur = []; used = 0; first = false;
+      }
+      cur.push(r); used += r.h;
+    });
+    if (cur.length) pages.push(cur);
+
+    return Promise.all(pages.map(function(pageRows, pi){
+      var canvas = document.createElement("canvas");
+      canvas.width = PW*SCALE; canvas.height = PH*SCALE;
+      var ctx = canvas.getContext("2d");
+      ctx.scale(SCALE, SCALE);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,PW,PH);
+      var y = M;
+      if (pi===0){
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#9a3412"; ctx.font = "700 11px "+FONT;
+        ctx.fillText("亞東紀念醫院 · 核子醫學科", M, y+11);
+        ctx.fillStyle = "#2b2118"; ctx.font = "900 23px "+FONT;
+        ctx.fillText("每日 QC 紀錄", M, y+40);
+        ctx.textAlign = "right";
+        ctx.font = "900 17px "+FONT;
+        ctx.fillText(exp.monthLabel, PW-M, y+40);
+        ctx.font = "400 10px "+FONT; ctx.fillStyle = "#7a6a5c";
+        ctx.fillText("匯出時間 "+exp.exportedAt, PW-M, y+56);
+        ctx.textAlign = "left"; ctx.font = "400 11px "+FONT; ctx.fillStyle = "#5c4f42";
+        ctx.fillText(exp.summaryText, M, y+58);
+        y += titleH - 8;
+        ctx.fillStyle = "#c2410c"; ctx.fillRect(M, y, CW, 2.5);
+        y += 8;
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#2b2118"; ctx.font = "900 13px "+FONT;
+        ctx.fillText("每日 QC 紀錄 · "+exp.monthLabel+"（續）", M, y+14);
+        y += runH - 6;
+        ctx.fillStyle = "#c2410c"; ctx.fillRect(M, y, CW, 2);
+        y += 6;
+      }
+      ctx.fillStyle = "#9a3412"; ctx.fillRect(M, y, CW, headerH);
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+      exp.headers.forEach(function(h, ci){
+        var lines = (ci>=2 && ci<=6) ? wrapWords(ctx,h,colW[ci]-10) : [h];
+        var ly = y + headerH/2 - (lines.length-1)*6.5 + 3.5;
+        lines.forEach(function(ln, li){
+          ctx.fillText(ln, colX[ci]+colW[ci]/2, ly + li*13);
+        });
+      });
+      y += headerH;
+      pageRows.forEach(function(r, ri){
+        var row = r.row, h = r.h;
+        var grey = row.kind==="holiday" || row.kind==="future";
+        ctx.fillStyle = grey ? "#f4f1ec" : (ri%2 ? "#fbf7ef" : "#ffffff");
+        ctx.fillRect(M, y, CW, h);
+        if (row.cells) row.cells.forEach(function(c, mi){
+          if (c.result==="abnormal"){
+            ctx.fillStyle = "#fdecea";
+            ctx.fillRect(colX[2+mi], y, colW[2+mi], h);
+          }
+        });
+        ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6;
+        ctx.strokeRect(M, y, CW, h);
+        for (var ci=1; ci<8; ci++){
+          ctx.beginPath(); ctx.moveTo(colX[ci], y); ctx.lineTo(colX[ci], y+h); ctx.stroke();
+        }
+        ctx.textAlign = "center";
+        ctx.fillStyle = grey ? "#9a948c" : "#2b2118";
+        ctx.font = "700 11px "+FONT;
+        ctx.fillText(row.dateLabel, colX[0]+colW[0]/2, y+h/2+4);
+        ctx.font = "400 11px "+FONT;
+        ctx.fillText(row.weekday, colX[1]+colW[1]/2, y+h/2+4);
+        for (var mi=0; mi<5; mi++){
+          var ccx = colX[2+mi] + colW[2+mi]/2;
+          if (row.cells){
+            var c = row.cells[mi];
+            ctx.fillStyle = c.result==="pass" ? "#15803d"
+                          : c.result==="abnormal" ? "#b42318" : "#b45309";
+            ctx.font = "900 11px "+FONT;
+            ctx.fillText(c.status, ccx, y+h/2-1);
+            ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
+            ctx.fillText(c.executor||"—", ccx, y+h/2+11.5);
+          } else {
+            ctx.fillStyle = "#b8ab97"; ctx.font = "400 11px "+FONT;
+            ctx.fillText("—", ccx, y+h/2+4);
+          }
+        }
+        ctx.textAlign = "left";
+        if (row.kind==="pending"){ ctx.fillStyle = "#b45309"; ctx.font = "900 10.5px "+FONT; }
+        else if (grey){ ctx.fillStyle = "#9a948c"; ctx.font = "400 10.5px "+FONT; }
+        else { ctx.fillStyle = "#2b2118"; ctx.font = "400 10px "+FONT; }
+        var ny = y + h/2 - (r.notes.length-1)*6.5 + 3.5;
+        r.notes.forEach(function(ln, li){
+          ctx.fillText(ln, colX[7]+7, ny + li*13);
+        });
+        y += h;
+      });
+      ctx.fillStyle = "#9a8b78"; ctx.font = "400 9px "+FONT;
+      ctx.textAlign = "left";
+      ctx.fillText("亞東紀念醫院 核子醫學科 · 每日 QC 紀錄", M, PH-M+14);
+      ctx.textAlign = "right";
+      ctx.fillText("第 "+(pi+1)+" 頁 / 共 "+pages.length+" 頁", PW-M, PH-M+14);
+      return new Promise(function(resolve){
+        canvas.toBlob(function(blob){
+          blob.arrayBuffer().then(function(buf){
+            resolve({jpeg:new Uint8Array(buf), w:canvas.width, h:canvas.height});
+          });
+        }, "image/jpeg", 0.92);
+      });
+    }));
+  }
+
+  function downloadBlob(blob, filename){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function currentExport(){
+    var latest = {};
+    records.forEach(function(r){ if (!latest[r.date]) latest[r.date] = r; });
+    return buildMonthExport(exportMonthDate.getFullYear(), exportMonthDate.getMonth(),
+                            latest, MACHINES, today, new Date());
+  }
+  function shareText(exp){
+    var lines = [exp.title+"（"+exp.monthLabel+"）", exp.summaryText];
+    var abnormal = [];
+    exp.rows.forEach(function(row){
+      if (!row.cells) return;
+      row.cells.forEach(function(c, i){
+        if (c.result==="abnormal")
+          abnormal.push(row.dateLabel+" "+MACHINES[i].short+" 異常（執行人 "
+            +(c.executor||"—")+"）");
+      });
+      if (row.kind==="abnormal" && row.notes.length)
+        abnormal.push("　"+row.notes.join("；"));
+    });
+    if (abnormal.length) lines.push("異常紀錄：", abnormal.join("\n"));
+    return lines.join("\n");
+  }
+  function makeExportFile(format){
+    var exp = currentExport();
+    var base = "每日QC紀錄-"+exp.year+"-"+pad(exp.month+1);
+    if (format==="excel"){
+      var mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      var blob = new Blob([buildXlsx(exp)], {type:mime});
+      return Promise.resolve({exp:exp, blob:blob, mime:mime, filename:base+".xlsx", kind:"Excel"});
+    }
+    var ready = (document.fonts && document.fonts.ready)
+      ? document.fonts.ready : Promise.resolve();
+    return ready.then(function(){ return drawExportPages(exp); }).then(function(pages){
+      var blob = new Blob([buildPdf(pages, 842, 595)], {type:"application/pdf"});
+      return {exp:exp, blob:blob, mime:"application/pdf", filename:base+".pdf", kind:"PDF"};
+    });
+  }
+
+  /* ---------- 匯出：一般常見的分享 ---------- */
+  /* 點匯出直接跳系統分享選單（LINE／Teams／Mail…），不支援的裝置直接下載 */
+  function canShareFile(file){
+    try { return !!(navigator.canShare && navigator.canShare({files:[file]})); }
+    catch (e){ return false; }
+  }
+  function startExport(format){
+    el.exportExcel.disabled = true;
+    el.exportPdf.disabled = true;
+    makeExportFile(format).then(function(item){
+      var file = new File([item.blob], item.filename, {type:item.mime});
+      if (canShareFile(file)){
+        return navigator.share({
+          files:[file],
+          title:item.exp.title+"（"+item.exp.monthLabel+"）",
+          text:shareText(item.exp)
+        }).then(function(){
+          toast("已分享 "+item.exp.monthLabel+" "+item.kind+" 紀錄");
+        }).catch(function(err){
+          if (err && err.name==="AbortError") return; /* 使用者取消分享 */
+          downloadBlob(item.blob, item.filename);
+          toast("已下載 "+item.filename);
+        });
+      }
+      downloadBlob(item.blob, item.filename);
+      toast("已下載 "+item.filename);
+    }).catch(function(){
+      toast("匯出失敗，請再試一次");
+    }).then(function(){
+      el.exportExcel.disabled = false;
+      el.exportPdf.disabled = false;
+    });
+  }
+  el.exportPrev.addEventListener("click", function(){
+    exportMonthDate = addMonths(exportMonthDate,-1); renderExport();
+  });
+  el.exportNext.addEventListener("click", function(){
+    if (exportMonthDate >= firstOfMonth(today)) return;
+    exportMonthDate = addMonths(exportMonthDate,1); renderExport();
+  });
+  el.exportExcel.addEventListener("click", function(){ startExport("excel"); });
+  el.exportPdf.addEventListener("click", function(){ startExport("pdf"); });
+
+  /* ---------- events ---------- */
+  el.confirmBtn.addEventListener("click",openConfirm);
+  el.confirmBtnMobile.addEventListener("click",openConfirm);
+  el.cancelBtn.addEventListener("click",cancelEdit);
+  el.cancelBtnMobile.addEventListener("click",cancelEdit);
+  document.getElementById("modalCancel").addEventListener("click",function(){
+    el.modalBack.className = "modal-back";
+  });
+  document.getElementById("modalOk").addEventListener("click",saveRecord);
+  el.modalBack.addEventListener("click",function(e){
+    if (e.target===el.modalBack) el.modalBack.className = "modal-back";
+  });
+  document.addEventListener("keydown",function(e){
+    if (e.key==="Escape"){
+      el.modalBack.className = "modal-back";
+    }
+  });
+  el.calendarToggle.addEventListener("click",function(){
+    calendarOpen = !calendarOpen;
+    renderMonth();
+  });
+  [el.statPendingCard, el.statNormalCard, el.statAbnormalCard].forEach(function(card){
+    card.addEventListener("click",function(){
+      viewMonth = firstOfMonth(today); /* 統計的是本月，展開就顯示本月日曆 */
+      calendarOpen = true;
+      renderMonth();
+      el.machinesCard.scrollIntoView({block:"start",behavior:"smooth"});
+    });
+  });
+  document.getElementById("prevMonth").addEventListener("click",function(){
+    viewMonth = addMonths(viewMonth,-1); renderMonth();
+  });
+  document.getElementById("nextMonth").addEventListener("click",function(){
+    viewMonth = addMonths(viewMonth,1); renderMonth();
+  });
+  document.getElementById("thisMonth").addEventListener("click",function(){
+    viewMonth = firstOfMonth(today); selected = noon(today); calendarOpen = false;
+    resetMachineOpen(); renderAll(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+
+  /* ---------- Supabase 登入與共用紀錄（比照廢棄物/地震頁） ---------- */
+  var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
+  var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+  var db=null,currentUser=null,profile=null,profileUid=null,tableReady=true;
+  function syncAuthChip(){var c=document.getElementById("authChip");var name=currentUser&&profile&&profile.display_name;
+    if(name){document.getElementById("authHi").textContent="Hi, "+name;c.classList.remove("hidden");}else c.classList.add("hidden");}
+  function showLogin(msg){syncAuthChip();document.getElementById("loginCard").classList.remove("hidden");
+    document.getElementById("appView").classList.add("hidden");document.getElementById("bottomBar").classList.add("hidden");
+    if(msg)document.getElementById("loginMsg").textContent=msg;}
+  function showApp(){syncAuthChip();document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");document.getElementById("bottomBar").classList.remove("hidden");}
+  async function loadRecords(){
+    var r=await db.from("qc_daily_records").select("*").order("created_at",{ascending:false}).limit(2000);
+    if(r.error){
+      if(/qc_daily_records|relation|schema cache|PGRST205|42P01/i.test(r.error.message||"")){
+        tableReady=false; records=[]; forms={}; renderAll();
+        toast("資料表尚未建立：請先在 Supabase 執行 qc-setup.sql");
+        return;
+      }
+      toast("紀錄讀取失敗："+r.error.message); return;
+    }
+    tableReady=true;
+    records=(r.data||[]).map(function(row){
+      var d=new Date(row.created_at);
+      return {date:row.record_date,dateLabel:row.record_date,version:row.version||1,
+        savedLabel:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
+        timeLabel:pad(d.getHours())+":"+pad(d.getMinutes()),machines:row.machines||[]};
+    });
+    forms={}; resetMachineOpen(); renderAll();
+  }
+  async function guard(){
+    try{
+      if(profileUid!==currentUser.id){
+        var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+        if(r.error) throw r.error;
+        profile=r.data; profileUid=currentUser.id;
+      }
+    }catch(e){currentUser=null;profile=null;profileUid=null;await db.auth.signOut();showLogin("授權資料尚未建立，請先執行後端 SQL。");return;}
+    if(!profile){currentUser=null;profile=null;profileUid=null;await db.auth.signOut();showLogin("此帳號不在放射師名單內。");return;}
+    showApp(); loadRecords();
+  }
+  document.getElementById("authLogout").addEventListener("click",async function(){
+    currentUser=null;profile=null;profileUid=null;syncAuthChip();
+    if(db){try{await db.auth.signOut();}catch(e){}} showLogin();});
+  document.getElementById("loginBtn").addEventListener("click",async function(){
+    if(!db){showLogin("登入元件載入中，請稍候。");return;}
+    var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),
+      password:document.getElementById("loginPassword").value});
+    if(r.error) showLogin("登入失敗："+r.error.message);});
+  (function loadSb(){var sc=document.createElement("script");
+    sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    sc.onload=async function(){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      var r=await db.auth.getSession();currentUser=r.data.session&&r.data.session.user;
+      if(currentUser)guard();else showLogin();
+      db.auth.onAuthStateChange(function(_e,session){currentUser=session&&session.user;
+        if(currentUser)guard();else{profile=null;profileUid=null;showLogin();}});};
+    sc.onerror=function(){showLogin("登入元件載入失敗，請檢查網路後重新整理。");};
+    document.head.appendChild(sc);})();
+
+
+  resetMachineOpen();
+  renderAll();
+})();
+</script>
+</body>
+</html>
