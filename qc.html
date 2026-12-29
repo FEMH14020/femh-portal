@@ -32,13 +32,13 @@
   /* 工作流程順序：今日狀態 → 所選日期＋日曆＋五台機器 → 確認送出 → 本月統計／匯出 */
   .wrap{max-width:880px;margin:0 auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:12px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
-  .card h2{font-size:17px;margin:0;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2{font-size:17px;margin:0;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .card h2 svg{color:var(--orange);flex:none}
 
   /* ---------- 表頭 ---------- */
   .page-head{text-align:center;padding:8px 8px 4px}
-  .page-head .org{margin:0;font-size:14.5px;font-weight:900;color:var(--orange-dark);letter-spacing:.14em}
-  .page-head h1{margin:3px 0 0;font-size:27px;font-weight:900;line-height:1.25;letter-spacing:.06em}
+  .page-head .org{margin:0;font-size:14.5px;font-weight:700;color:var(--orange-dark);letter-spacing:.14em}
+  .page-head h1{margin:3px 0 0;font-size:27px;font-weight:700;line-height:1.25;letter-spacing:.06em}
   .page-head .rule{width:56px;height:4px;border-radius:999px;background:var(--orange);margin:10px auto 0}
 
   /* ---------- 1. 今日狀態（固定今天，一列小標籤＋狀態，不佔卡片） ---------- */
@@ -48,19 +48,20 @@
     padding:6px 6px 6px 8px;
   }
   .today-label{
-    flex:none;font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--orange-dark);
+    flex:none;font-size:12px;font-weight:400;letter-spacing:.14em;color:var(--orange-dark);
     background:var(--orange-soft);border-radius:999px;padding:4px 9px 4px 11px;white-space:nowrap;
   }
-  .today-date{flex:none;font-size:15px;font-weight:900;white-space:nowrap}
-  .today-detail{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .today-date{flex:none;font-size:15px;font-weight:400;white-space:nowrap}
+  #machinesDate{font-weight:400}
+  .today-detail{margin-left:auto;font-size:13.5px;font-weight:400;color:var(--muted);white-space:nowrap}
   .status-pill{
     flex:none;display:inline-flex;align-items:center;gap:6px;
-    font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap;
+    font-weight:400;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap;
     background:var(--amber-soft);color:var(--amber);border:1px solid #f0dcb2;
   }
   .status-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
   .status-pill.done{background:var(--green-soft);color:var(--green);border-color:#bfe3cc}
-  .status-pill.abnormal{background:var(--red-soft);color:var(--red);border-color:#f0b8b2}
+  .status-pill.abnormal{font-weight:700;background:var(--red-soft);color:var(--red);border-color:#f0b8b2}
   .stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .stat-card{
     border:1px solid var(--line);border-radius:12px;background:var(--card);
@@ -70,17 +71,17 @@
   .stat-card:active{filter:brightness(.94)}
   .stat-card .stat-label{
     display:flex;align-items:center;justify-content:center;gap:6px;
-    font-size:12.5px;font-weight:900;color:var(--muted);letter-spacing:.04em;white-space:nowrap;
+    font-size:12.5px;font-weight:400;color:var(--muted);letter-spacing:.04em;white-space:nowrap;
   }
   .stat-card .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-  .stat-card .stat-num{display:block;font-size:24px;font-weight:900;line-height:1.2}
-  .stat-card .stat-unit{font-size:12px;font-weight:700;color:var(--muted);margin-left:2px}
+  .stat-card .stat-num{display:block;font-size:24px;font-weight:400;line-height:1.2}
+  .stat-card .stat-unit{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
   .stat-card.pending{background:var(--amber-soft);border-color:#f0dcb2}
   .stat-card.pending .dot,.stat-card.pending .stat-num{color:var(--amber)}
   .stat-card.normal{background:var(--green-soft);border-color:#bfe3cc}
   .stat-card.normal .dot,.stat-card.normal .stat-num{color:var(--green)}
   .stat-card.abnormal{background:var(--red-soft);border-color:#f0b8b2}
-  .stat-card.abnormal .dot,.stat-card.abnormal .stat-num{color:var(--red)}
+  .stat-card.abnormal .dot,.stat-card.abnormal .stat-num{font-weight:700;color:var(--red)}
 
   /* ---------- 2. 所選日期＋日曆＋五台機器（一頁預覽，異常才展開） ---------- */
   .machines-card{padding:14px 16px}
@@ -90,15 +91,15 @@
   /* 所選日期狀態小標籤：顏色與日曆同一套（合格綠、有異常紅、未確認琥珀黃、假日橘） */
   .selected-status{
     flex:none;display:inline-flex;align-items:center;gap:6px;
-    font-weight:900;font-size:13px;padding:5px 11px;border-radius:999px;white-space:nowrap;
+    font-weight:400;font-size:13px;padding:5px 11px;border-radius:999px;white-space:nowrap;
     background:#fde68a;color:#78350f;border:1px solid #d97706;
   }
   .selected-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
   .selected-status.pass{background:var(--green-soft);color:var(--green);border-color:#7cc491}
-  .selected-status.abnormal{background:var(--red-soft);color:var(--red);border-color:#e08a80}
+  .selected-status.abnormal{font-weight:700;background:var(--red-soft);color:var(--red);border-color:#e08a80}
   .selected-status.holiday{background:var(--orange-soft);color:var(--orange-dark);border-color:#eec39f}
   .selected-status.editing{background:var(--amber-soft);color:var(--amber);border-color:#f0dcb2}
-  .selected-detail{font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .selected-detail{font-size:13.5px;font-weight:400;color:var(--muted);white-space:nowrap}
   .machine{border:1.5px solid var(--line);border-radius:13px;margin-top:8px;background:#fffdf8;overflow:hidden}
   .machine.abnormal{border-color:#f0b8b2;background:#fff9f8}
   .machine.notdone{border-color:#ecd9ac;background:#fffdf4}
@@ -107,19 +108,19 @@
     display:flex;align-items:center;gap:9px;padding:9px 12px;text-align:left;
   }
   .machine-head:hover{background:var(--orange-soft)}
-  .machine-name{flex:1;min-width:0;font-size:16px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
-  .machine-executor{flex:none;font-size:14.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .machine-name{flex:1;min-width:0;font-size:16px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+  .machine-executor{flex:none;font-size:14.5px;font-weight:400;color:var(--muted);white-space:nowrap}
   .machine-toggle{flex:none;display:flex;color:var(--orange-dark)}
   .machine-toggle svg{display:block;transition:transform .18s}
   .machine.open .machine-toggle svg{transform:rotate(180deg)}
-  .machine .result-badge{flex:none;font-weight:900;font-size:13px;padding:5px 10px;border-radius:999px;
+  .machine .result-badge{flex:none;font-weight:400;font-size:13px;padding:5px 10px;border-radius:999px;
     background:var(--green-soft);color:var(--green);white-space:nowrap}
-  .machine.abnormal .result-badge{background:var(--red-soft);color:var(--red)}
+  .machine.abnormal .result-badge{font-weight:700;background:var(--red-soft);color:var(--red)}
   .machine.notdone .result-badge{background:var(--amber-soft);color:var(--amber)}
   .machine-body{padding:2px 12px 12px;border-top:1px solid var(--line)}
   .machine-body[hidden]{display:none}
   .machine-controls{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-top:10px}
-  .field label{display:block;font-size:13px;font-weight:900;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
+  .field label{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
   .field select,.field input[type="text"],.field input[type="time"],.field textarea{
     width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
     padding:9px 12px;font-size:16px;color:var(--ink);
@@ -127,23 +128,23 @@
   .field select:disabled,.field input:disabled,.field textarea:disabled{background:#f6f1e7;color:var(--muted)}
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
   .seg button{
-    min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:900;font-size:15px;color:var(--muted);
+    min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:400;font-size:15px;color:var(--muted);
   }
   .seg button[aria-pressed="true"]{background:#fff;color:var(--green);box-shadow:0 2px 8px rgba(120,72,20,.14)}
-  .seg button[data-result="abnormal"][aria-pressed="true"]{color:var(--red)}
+  .seg button[data-result="abnormal"][aria-pressed="true"]{font-weight:700;color:var(--red)}
   .seg button[data-result="notdone"][aria-pressed="true"]{color:var(--amber)}
   .seg button:disabled{cursor:not-allowed;opacity:.6}
   .note-field{margin-top:10px}
   .note-field textarea{min-height:48px;resize:vertical}
   .note-field .req{color:var(--red)}
   .time-row{display:flex;align-items:center;gap:10px;margin-top:12px}
-  .time-row label{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+  .time-row label{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
   .time-row input[type="time"]{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:6px 12px;font-size:16px;color:var(--ink)}
   .time-row input[type="time"]:disabled{background:#f6f1e7;color:var(--muted)}
   .time-row[hidden]{display:none}
   .day-type-row{margin-top:12px}
   .day-type-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
-  .day-type-seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:900;font-size:15px;color:var(--muted)}
+  .day-type-seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:400;font-size:15px;color:var(--muted)}
   .day-type-seg button[aria-pressed="true"]{background:#fff;color:var(--orange-dark);box-shadow:0 2px 8px rgba(120,72,20,.14)}
   .day-type-seg button:disabled{cursor:not-allowed;opacity:.6}
   .status-pill.holiday{background:var(--orange-soft);color:var(--orange-dark);border-color:#eec39f}
@@ -154,18 +155,18 @@
 
   /* ---------- 3. 確認送出（機器下方；手機改固定底列） ---------- */
   .issues{display:none;background:var(--red-soft);border:1px solid #f0b8b2;color:var(--red);
-    border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.6;font-weight:700}
+    border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.6;font-weight:400}
   .issues.show{display:block}
   .submit-row{display:flex;gap:10px}
   .confirm-btn{
     flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);
-    color:#fff;font-size:17px;font-weight:900;letter-spacing:.02em;box-shadow:0 8px 18px rgba(194,65,12,.25);
+    color:#fff;font-size:17px;font-weight:400;letter-spacing:.02em;box-shadow:0 8px 18px rgba(194,65,12,.25);
   }
   .confirm-btn:hover{background:var(--orange-dark)}
   .confirm-btn.saved{background:var(--green);box-shadow:0 8px 18px rgba(21,128,61,.22)}
   .cancel-btn{
     min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);
-    background:#fff;font-weight:900;font-size:16px;color:var(--muted);padding:0 18px;
+    background:#fff;font-weight:400;font-size:16px;color:var(--muted);padding:0 18px;
   }
   .cancel-btn:hover{background:#f6f1e7;color:var(--ink)}
   .cancel-btn[hidden]{display:none}
@@ -174,17 +175,17 @@
   .secondary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .secondary-card{padding:14px 16px}
   .stats-card{display:flex;flex-direction:column;justify-content:center}
-  .stats-label{font-weight:900;font-size:15px;margin:0 0 8px}
+  .stats-label{font-weight:700;font-size:15px;margin:0 0 8px}
   .stats-card .stat-row{flex:none}
   .month-nav{display:flex;gap:8px;align-items:center}
   .nav-btn{
     min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);
-    background:#fff;font-weight:900;color:var(--orange-dark);padding:0 12px;
+    background:#fff;font-weight:400;color:var(--orange-dark);padding:0 12px;
   }
   .nav-btn:hover{background:var(--orange-soft)}
   .nav-btn:disabled{opacity:.35;cursor:not-allowed}
   .nav-btn:disabled:hover{background:#fff}
-  .month-title{font-weight:900;color:var(--ink);font-size:16px;min-width:96px;text-align:center}
+  .month-title{font-weight:700;color:var(--ink);font-size:16px;min-width:96px;text-align:center}
   .calendar-toggle{
     display:inline-flex;align-items:center;justify-content:center;flex:none;
     width:44px;height:44px;min-width:44px;padding:0;border-radius:12px;color:var(--orange-dark);
@@ -199,7 +200,7 @@
   #calendarBody[hidden]{display:none}
   .weekday-row,.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
   .weekday-row{margin-top:10px}
-  .weekday-row span{text-align:center;font-size:13px;font-weight:900;color:var(--muted);padding:2px 0}
+  .weekday-row span{text-align:center;font-size:13px;font-weight:400;color:var(--muted);padding:2px 0}
   .weekday-row .weekend{color:var(--orange)}
   .month-grid{margin-top:6px}
   .day{
@@ -208,12 +209,12 @@
     transition:border-color .15s,background .15s;
   }
   .day:hover{filter:brightness(.965)}
-  .day .dn{font-size:18px;font-weight:900;line-height:1.1}
+  .day .dn{font-size:18px;font-weight:400;line-height:1.1}
   /* 日期狀態色：合格綠、有異常紅、未確認琥珀黃、六日假日橘、還沒到灰色 */
   .day.status-pass{background:var(--green-soft);border-color:#7cc491}
   .day.status-pass .dn{color:#14532d}
   .day.status-abnormal{background:var(--red-soft);border-color:#e08a80}
-  .day.status-abnormal .dn{color:var(--red)}
+  .day.status-abnormal .dn{font-weight:700;color:var(--red)}
   .day.status-pending{background:#fde68a;border-color:#d97706}
   .day.status-pending .dn{color:#78350f}
   .day.status-holiday{background:var(--orange-soft);border-color:#eec39f}
@@ -224,18 +225,18 @@
   .day:disabled:hover{filter:none}
   .day.today{box-shadow:inset 0 0 0 1.5px var(--orange)}
   .day.selected{outline:2.5px solid var(--orange);outline-offset:1px}
-  .day .day-mark{font-size:11px;font-weight:900;color:var(--green);min-height:14px;line-height:1.25}
-  .day.status-abnormal .day-mark{color:var(--red)}
+  .day .day-mark{font-size:11px;font-weight:400;color:var(--green);min-height:14px;line-height:1.25}
+  .day.status-abnormal .day-mark{font-weight:700;color:var(--red)}
   .day.status-holiday .day-mark{color:var(--orange-dark)}
   .day .day-mark.today-mark{color:var(--orange-dark)}
   .day-blank{min-height:52px}
-  .export-label{font-weight:900;font-size:15px;margin:0 0 8px}
+  .export-label{font-weight:700;font-size:15px;margin:0 0 8px}
   .export-month{display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .export-month .month-title{flex:1;min-width:0}
   .export-summary{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px}
   .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .export-btn{min-height:48px;border-radius:12px;border:1.5px solid var(--orange);background:#fff;
-    color:var(--orange-dark);font-weight:900;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:7px}
+    color:var(--orange-dark);font-weight:400;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:7px}
   .export-btn:hover{background:var(--orange-soft)}
   .export-btn:disabled{opacity:.55;cursor:wait}
 
@@ -244,7 +245,7 @@
   .qa-card>summary{
     list-style:none;cursor:pointer;min-height:52px;padding:14px 16px;
     display:flex;align-items:center;justify-content:space-between;gap:12px;
-    font-weight:900;font-size:15px;color:var(--ink);
+    font-weight:700;font-size:15px;color:var(--ink);
   }
   .qa-card>summary::-webkit-details-marker{display:none}
   .qa-card>summary .qa-chevron{flex:none;color:var(--orange-dark);transition:transform .2s}
@@ -252,8 +253,8 @@
   .qa-body{border-top:1px solid var(--line);padding:6px 16px 14px}
   .qa-machine{padding:12px 0 4px;border-top:1px solid var(--line)}
   .qa-machine:first-child{border-top:0}
-  .qa-machine h3{margin:0 0 8px;font-size:15.5px;font-weight:900;color:var(--ink)}
-  .qa-machine h4{margin:10px 0 6px;font-size:13.5px;font-weight:900;color:var(--orange-dark)}
+  .qa-machine h3{margin:0 0 8px;font-size:15.5px;font-weight:700;color:var(--ink)}
+  .qa-machine h4{margin:10px 0 6px;font-size:13.5px;font-weight:500;color:var(--orange-dark)}
   .qa-machine ul{margin:0;padding-left:20px}
   .qa-machine li{font-size:14px;line-height:1.7;color:var(--ink)}
   .qa-std{color:var(--muted)}
@@ -262,19 +263,20 @@
   .modal-back{position:fixed;inset:0;background:rgba(43,33,24,.52);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:14px}
   .modal-back.show{display:flex}
   .modal{background:#fff;border-radius:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:22px}
-  .modal h2{margin:0 0 4px;font-size:21px;font-weight:900}
+  .modal h2{margin:0 0 4px;font-size:21px;font-weight:700}
   .modal .m-sub{color:var(--muted);margin:0 0 14px;line-height:1.6;font-size:14.5px}
   .modal table{width:100%;border-collapse:collapse;font-size:14.5px}
   .modal th,.modal td{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
-  .modal th{color:var(--muted);font-size:12.5px}
+  .modal th{color:var(--muted);font-size:12.5px;font-weight:400}
+  .modal td b{font-weight:500}
   .modal-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:18px}
-  .modal-actions .cancel{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
-  .modal-actions .ok{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
+  .modal-actions .cancel{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:400}
+  .modal-actions .ok{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:400;font-size:16.5px}
   /* PDF 預覽彈窗（分享／下載／關閉） */
   .pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,33,24,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
   .pdf-modal.hidden{display:none!important}
   .pdf-sheet{background:#fff;width:min(920px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
-  .pdf-sheet h2{margin:0 0 4px;font-size:19px;font-weight:900}
+  .pdf-sheet h2{margin:0 0 4px;font-size:19px;font-weight:700}
   .pdf-sheet .m-sub{color:var(--muted);margin:0 0 12px;font-size:14px}
   .pdf-frame-wrap{background:var(--bg,#F5F0E6);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .pdf-pages{max-height:min(68vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f5f0e6;padding:8px}
@@ -282,12 +284,12 @@
   .pdf-pages img:last-child{margin-bottom:0}
   .pdf-fallback{padding:28px 20px;text-align:center;color:var(--muted);line-height:1.7;font-size:15px}
   .pdf-actions{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:10px;margin-top:14px}
-  .pdf-actions .share{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
-  .pdf-actions .download{min-height:54px;border-radius:14px;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-weight:900;font-size:16.5px}
-  .pdf-actions .close{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
+  .pdf-actions .share{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:400;font-size:16.5px}
+  .pdf-actions .download{min-height:54px;border-radius:14px;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-weight:400;font-size:16.5px}
+  .pdf-actions .close{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:400}
   .toast{
     position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:#2b2118;color:#fff;font-weight:900;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;
+    background:#2b2118;color:#fff;font-weight:400;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;
     transition:opacity .25s,transform .25s;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.25);max-width:92vw;text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -331,7 +333,7 @@
       padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     }
     .bottom-bar .b-editing{
-      flex:none;font-size:14px;font-weight:900;color:var(--amber);
+      flex:none;font-size:14px;font-weight:400;color:var(--amber);
       background:var(--amber-soft);border:1px solid #f0dcb2;border-radius:999px;padding:7px 12px;
     }
     .bottom-bar .b-editing[hidden]{display:none}
@@ -345,18 +347,18 @@
 
   .hidden{display:none!important}
   .topbar{max-width:920px;margin:0 auto;padding:18px 16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .topbar a.back,.auth-chip .hi,.auth-chip button{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:700;box-sizing:border-box}
+  .topbar a.back,.auth-chip .hi,.auth-chip button{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:400;box-sizing:border-box}
   .topbar a.back{border:1px solid #e3d5c2;background:#fff;color:#7c2d12;text-decoration:none}
   .auth-chip{display:flex;gap:8px;align-items:center}
   .auth-chip .hi{background:#fff;border:1px solid #e3d5c2;color:#3B2A20}
   .auth-chip button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font:inherit}
   .login-card{max-width:888px;margin:16px auto 28px;background:#fff;border:1px solid #EADFD2;border-radius:24px;box-shadow:0 10px 28px rgba(90,50,20,.08);padding:22px;width:calc(100% - 32px);box-sizing:border-box}
   .login-card h2{margin:0 0 22px;font-size:24px}
-  .login-card label{display:block;font-weight:700;margin:16px 0 8px}
+  .login-card label{display:block;font-weight:400;margin:16px 0 8px}
   .login-card label[for="loginEmail"]{margin-top:0}
   .login-card label[for="loginPassword"]{margin-top:24px}
   .login-card input{width:100%;min-height:52px;border:1px solid #EADFD2;border-radius:14px;padding:0 14px;font-size:16px;background:#FFFCF7;box-sizing:border-box}
-  #loginBtn{width:100%;min-height:57px;margin-top:14px;border:0;border-radius:999px;background:#B4232A;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+  #loginBtn{width:100%;min-height:57px;margin-top:14px;border:0;border-radius:999px;background:#B4232A;color:#fff;font:inherit;font-size:17px;font-weight:400;cursor:pointer}
   .form-msg{color:#b42318;font-size:14px;line-height:1.7}
 </style>
 </head>
@@ -485,7 +487,7 @@
     </summary>
     <div class="qa-body">
       <section class="qa-machine">
-        <h3>GE Discovery NM 530c</h3>
+        <h3>NM 530c</h3>
         <h4>每日品保-SPECT</h4>
         <ul>
           <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：依原廠規定</span></li>
@@ -495,7 +497,7 @@
         </ul>
       </section>
       <section class="qa-machine">
-        <h3>GE MyoSPECT</h3>
+        <h3>MyoSPECT</h3>
         <h4>每日品保-SPECT</h4>
         <ul>
           <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：依原廠規定</span></li>
@@ -505,7 +507,7 @@
         </ul>
       </section>
       <section class="qa-machine">
-        <h3>GE Infinia Hawkeye</h3>
+        <h3>Infinia Hawkeye</h3>
         <h4>每日品保-核醫用CT</h4>
         <ul>
           <li>目視檢查：指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
@@ -520,7 +522,7 @@
         </ul>
       </section>
       <section class="qa-machine">
-        <h3>Siemens Symbia Intevo</h3>
+        <h3>Symbia Intevo</h3>
         <h4>每日品保-核醫用CT</h4>
         <ul>
           <li>目視檢查：雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
@@ -535,7 +537,7 @@
         </ul>
       </section>
       <section class="qa-machine">
-        <h3>GE Omni Legend</h3>
+        <h3>Omni Legend</h3>
         <h4>每日品保-核醫用CT</h4>
         <ul>
           <li>目視檢查：雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
@@ -594,11 +596,11 @@
 
   var STAFF = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
   var MACHINES = [
-    {id:"nm530c", name:"GE Discovery NM 530c", short:"NM 530c", type:"心臟專用半導體掃描儀"},
-    {id:"myospect", name:"GE MyoSPECT", short:"MyoSPECT", type:"心臟 SPECT"},
-    {id:"hawkeye", name:"GE Infinia Hawkeye", short:"Hawkeye", type:"SPECT/CT"},
-    {id:"intevo", name:"Siemens Symbia Intevo", short:"Symbia Intevo", type:"SPECT/CT"},
-    {id:"omni", name:"GE Omni Legend", short:"Omni Legend", type:"PET/CT"}
+    {id:"nm530c", name:"NM 530c", short:"NM 530c", type:"心臟專用半導體掃描儀"},
+    {id:"myospect", name:"MyoSPECT", short:"MyoSPECT", type:"心臟 SPECT"},
+    {id:"hawkeye", name:"Infinia Hawkeye", short:"Infinia Hawkeye", type:"SPECT/CT"},
+    {id:"intevo", name:"Symbia Intevo", short:"Symbia Intevo", type:"SPECT/CT"},
+    {id:"omni", name:"Omni Legend", short:"Omni Legend", type:"PET/CT"}
   ];
   var RESULT_LABEL = {pass:"合格", abnormal:"異常", notdone:"N/A"};
   var WD = ["日","一","二","三","四","五","六"];
@@ -1250,7 +1252,7 @@
     pushRow(19, [{runs:[{t:exp.summaryText+" · 匯出時間 "+exp.exportedAt,
                           sz:10.5, color:"8A7A68"}], align:"left", border:false}]);
     pushRow(36, exp.headers.map(function(h){
-      return {runs:[{t:h, sz:11, b:true, color:"8A7A68"}]};
+      return {runs:[{t:h, sz:11, color:"8A7A68"}]};
     }));
     exp.rows.forEach(function(row, ri){
       var grey = row.kind==="holiday" || row.kind==="future";
@@ -1264,7 +1266,7 @@
         if (row.cells){
           var c = row.cells[mi];
           cells.push({
-            runs:[{t:c.status, sz:11, b:true, color:STATUS_COLOR[c.result]},
+            runs:[{t:c.status, sz:11, b:c.result==="abnormal", color:STATUS_COLOR[c.result]},
                   {t:"\n"+(c.executor||"—"), sz:10, color:"A08B74"}],
             fill: c.result==="abnormal" ? "FDECEA" : rowFill
           });
@@ -1281,7 +1283,7 @@
       }
       if (row.kind==="pending" || row.kind==="holiday" || row.kind==="future"){
         var kindText = row.kind==="pending" ? "未確認" : row.kind==="holiday" ? "假日" : "尚未到";
-        cells.push({runs:[{t:kindText, sz:11, b:row.kind==="pending",
+        cells.push({runs:[{t:kindText, sz:11,
           color:row.kind==="pending"?"8A7A68":"C2A98C"}], align:"left", fill:rowFill});
         cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
         cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
@@ -1461,9 +1463,9 @@
     var anomalies = [];
     exp.rows.forEach(function(r){ (r.anomalies||[]).forEach(function(a){ anomalies.push(a); }); });
     var QA_REF = [
-      ["每日品保-核醫用CT（Infinia、Symbia、Omni Legend）",
-       "Symbia、Omni Legend 目視檢查：雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖。Infinia 目視檢查：指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖。合格標準：各項功能正常。水假體影像 CT 值準確度及假影評估；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間。"],
-      ["每日品保-SPECT（NM 530c、MyoSPECT、Infinia、Symbia）",
+      ["每日品保-核醫用CT（Infinia Hawkeye、Symbia Intevo、Omni Legend）",
+       "Symbia Intevo、Omni Legend 目視檢查：雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖。Infinia Hawkeye 目視檢查：指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖。合格標準：各項功能正常。水假體影像 CT 值準確度及假影評估；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間。"],
+      ["每日品保-SPECT（NM 530c、MyoSPECT、Infinia Hawkeye、Symbia Intevo）",
        "目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖；Touch pad 與緊急停止測試；能峰偵測：Tc-99m、Co-57；影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度。合格標準：依原廠規定。"],
       ["每日品保-PET（Omni Legend）",
        "Daily QA Check（Ge-68 環狀假體射源）；合格標準：系統判定合格（依原廠規定）。"]
@@ -1472,11 +1474,6 @@
     var colX = [], cx0 = M;
     colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
     var machineNames = exp.headers.slice(3,8);
-    /* PDF 儀器名稱分兩行：廠牌在上、型號在下 */
-    function brandModel(name){
-      var i = String(name||"").indexOf(" ");
-      return i>0 ? [name.slice(0,i), name.slice(i+1)] : [String(name||"")];
-    }
     var aColW = [64,150,210,210,76]; /* 日期 機器 分析 改進 復歸 */
     var aColX = [], ax0 = M;
     aColW.forEach(function(w){ aColX.push(ax0); ax0 += w; });
@@ -1493,7 +1490,7 @@
       anomalies.forEach(function(a){
         var lines = Math.max(wrap(a.analysis,aColW[2]-14,10).length,
                              wrap(a.improvement,aColW[3]-14,10).length,
-                             brandModel(a.machine).length);
+                             1);
         blocks.push({type:"anomaly", a:a, h:Math.max(32,lines*15+12)});
       });
     } else {
@@ -1543,25 +1540,25 @@
       var y = M;
       ctx.textAlign = "left";
       if (pi===0){
-        ctx.fillStyle = "#2b2118"; ctx.font = "900 15px "+FONT;
+        ctx.fillStyle = "#2b2118"; ctx.font = "700 15px "+FONT;
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
-        ctx.fillStyle = "#c2410c"; ctx.font = "900 23px "+FONT;
+        ctx.fillStyle = "#c2410c"; ctx.font = "700 23px "+FONT;
         ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel, M, y+44);
         y += titleH;
       } else {
-        ctx.fillStyle = "#2b2118"; ctx.font = "900 13px "+FONT;
+        ctx.fillStyle = "#2b2118"; ctx.font = "700 13px "+FONT;
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
-        ctx.fillStyle = "#c2410c"; ctx.font = "900 13px "+FONT;
+        ctx.fillStyle = "#c2410c"; ctx.font = "700 13px "+FONT;
         ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel,
                      M + ctx.measureText("亞東紀念醫院 核子醫學科").width + 16, y+14);
         y += runH;
       }
       pageBlocks.forEach(function(b){
         if (b.type==="monthHeader"){
-          ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          ctx.fillStyle = "#8a7a68"; ctx.font = "500 10.5px "+FONT; ctx.textAlign = "center";
           var heads = ["日期","時間"].concat(machineNames);
           heads.forEach(function(hd,ci){
-            var lines = ci>=2 ? brandModel(hd) : [hd];
+            var lines = [hd];
             var ly = y + b.h/2 - (lines.length-1)*6.5 + 3.5;
             lines.forEach(function(ln,li){ ctx.fillText(ln,colX[ci]+colW[ci]/2,ly+li*13); });
           });
@@ -1574,7 +1571,7 @@
           ctx.fillRect(M,y,CW,h);
           ctx.fillStyle = "#f0e7d8"; ctx.fillRect(M,y+h-1,CW,1);
           ctx.textAlign = "center";
-          ctx.fillStyle = grey ? "#c2a98c" : "#2b2118"; ctx.font = "700 11px "+FONT;
+          ctx.fillStyle = grey ? "#c2a98c" : "#2b2118"; ctx.font = "400 11px "+FONT;
           ctx.fillText(row.dateLabel+"（"+row.weekday+"）", colX[0]+colW[0]/2, y+h/2+4);
           ctx.font = "400 11px "+FONT;
           ctx.fillText(row.time||"—", colX[1]+colW[1]/2, y+h/2+4);
@@ -1583,12 +1580,12 @@
             if (row.cells){
               var c = row.cells[mi];
               ctx.fillStyle = c.result==="pass" ? "#15803d" : c.result==="abnormal" ? "#b42318" : "#8a7a68";
-              ctx.font = "900 11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-2);
+              ctx.font = (c.result==="abnormal"?"700 ":"400 ")+"11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-2);
               ctx.fillStyle = "#a08b74"; ctx.font = "400 9.5px "+FONT;
               ctx.fillText(c.executor||"—",ccx,y+h/2+13);
             } else if (mi===0 && (row.kind==="holiday"||row.kind==="pending"||row.kind==="future")){
               ctx.fillStyle = row.kind==="pending" ? "#8a7a68" : "#c2a98c";
-              ctx.font = (row.kind==="pending"?"900 ":"400 ")+"11px "+FONT;
+              ctx.font = "400 "+"11px "+FONT;
               ctx.textAlign = "left";
               ctx.fillText(row.kind==="holiday"?"假日":row.kind==="pending"?"未確認":"尚未到", colX[2]+10, y+h/2+4);
               ctx.textAlign = "center";
@@ -1597,12 +1594,12 @@
           y += h;
         } else if (b.type==="section"){
           y += 16;
-          ctx.textAlign = "left"; ctx.fillStyle = "#2b2118"; ctx.font = "900 14px "+FONT;
+          ctx.textAlign = "left"; ctx.fillStyle = "#2b2118"; ctx.font = "700 14px "+FONT;
           ctx.fillText(b.title, M, y+16);
           ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+24,CW,1.5);
           y += b.h - 16;
         } else if (b.type==="anomalyHeader"){
-          ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          ctx.fillStyle = "#8a7a68"; ctx.font = "500 10.5px "+FONT; ctx.textAlign = "center";
           ["日期","機器","分析及評估","改進或修正措施","復歸時間"].forEach(function(hd,ci){
             ctx.fillText(hd,aColX[ci]+aColW[ci]/2,y+b.h/2+3.5);
           });
@@ -1615,7 +1612,7 @@
           var vals = [a.dateLabel,a.machine,a.analysis,a.improvement,a.recovery||"—"];
           vals.forEach(function(v,ci){
             ctx.textAlign = ci<2||ci===4 ? "center" : "left";
-            var lines = ci===1 ? brandModel(v) : wrap(v,aColW[ci]-14,10);
+            var lines = ci===1 ? [v] : wrap(v,aColW[ci]-14,10);
             var ly = y + ah/2 - (lines.length-1)*7.5 + 3.5;
             lines.forEach(function(ln,li){
               ctx.fillText(ln, ci<2||ci===4 ? aColX[ci]+aColW[ci]/2 : aColX[ci]+7, ly+li*15);
@@ -1631,7 +1628,7 @@
           var qaSplit = b.title.indexOf("（");
           var qaHead = qaSplit>=0 ? b.title.slice(0,qaSplit) : b.title;
           var qaTail = qaSplit>=0 ? b.title.slice(qaSplit) : "";
-          ctx.fillStyle = "#c2410c"; ctx.font = "900 11.5px "+FONT;
+          ctx.fillStyle = "#c2410c"; ctx.font = "500 11.5px "+FONT;
           ctx.fillText(qaHead,M,y+15);
           var qaHeadW = ctx.measureText(qaHead).width;
           if (qaTail){
