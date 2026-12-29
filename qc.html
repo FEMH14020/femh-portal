@@ -263,6 +263,18 @@
   .modal-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:18px}
   .modal-actions .cancel{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
   .modal-actions .ok{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
+  /* PDF 預覽彈窗（比照廢棄物頁：分享／關閉） */
+  .pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,33,24,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
+  .pdf-modal.hidden{display:none!important}
+  .pdf-sheet{background:#fff;width:min(920px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .pdf-sheet h2{margin:0 0 4px;font-size:19px;font-weight:900}
+  .pdf-sheet .m-sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+  .pdf-frame-wrap{background:var(--bg,#F5F0E6);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .pdf-frame{width:100%;height:min(68vh,640px);border:0;display:block;background:#fff}
+  .pdf-fallback{padding:28px 20px;text-align:center;color:var(--muted);line-height:1.7;font-size:15px}
+  .pdf-actions{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:14px}
+  .pdf-actions .share{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
+  .pdf-actions .close{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
   .toast{
     position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:#2b2118;color:#fff;font-weight:900;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;
@@ -538,6 +550,22 @@
     <div class="modal-actions">
       <button class="cancel" id="modalCancel">返回修改</button>
       <button class="ok" id="modalOk">✅ 確認儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF 預覽彈窗：先預覽，分享／關閉 -->
+<div class="pdf-modal hidden" id="pdfModal" role="dialog" aria-modal="true" aria-label="PDF 預覽">
+  <div class="pdf-sheet">
+    <h2>PDF 預覽</h2>
+    <p class="m-sub" id="pdfModalSub"></p>
+    <div class="pdf-frame-wrap" id="pdfFrameWrap">
+      <iframe class="pdf-frame" id="pdfFrame" title="PDF 預覽"></iframe>
+      <div class="pdf-fallback" id="pdfFallback" hidden>此裝置無法直接預覽 PDF，請按下方「分享」開啟或下載。</div>
+    </div>
+    <div class="pdf-actions">
+      <button type="button" class="share" id="pdfShareBtn">分享</button>
+      <button type="button" class="close" id="pdfCloseBtn">關閉</button>
     </div>
   </div>
 </div>
@@ -1617,26 +1645,72 @@
     try { return !!(navigator.canShare && navigator.canShare({files:[file]})); }
     catch (e){ return false; }
   }
+  function shareExportItem(item){
+    var file = new File([item.blob], item.filename, {type:item.mime});
+    if (canShareFile(file)){
+      return navigator.share({
+        files:[file],
+        title:item.exp.title+"（"+item.exp.monthLabel+"）",
+        text:shareText(item.exp)
+      }).then(function(){
+        toast("已分享 "+item.exp.monthLabel+" "+item.kind+" 紀錄");
+      }).catch(function(err){
+        if (err && err.name==="AbortError") return; /* 使用者取消分享 */
+        downloadBlob(item.blob, item.filename);
+        toast("已下載 "+item.filename);
+      });
+    }
+    downloadBlob(item.blob, item.filename);
+    toast("已下載 "+item.filename);
+    return Promise.resolve();
+  }
+  /* PDF 先預覽再分享：彈窗只有分享／關閉，關閉釋放 blob URL */
+  var pdfPreview = null; /* {item, url} */
+  function closePdfPreview(){
+    document.getElementById("pdfModal").classList.add("hidden");
+    var frame = document.getElementById("pdfFrame");
+    frame.removeAttribute("src");
+    if (pdfPreview && pdfPreview.url) URL.revokeObjectURL(pdfPreview.url);
+    pdfPreview = null;
+  }
+  function openPdfPreview(item){
+    closePdfPreview();
+    var url = URL.createObjectURL(item.blob);
+    pdfPreview = {item:item, url:url};
+    document.getElementById("pdfModalSub").textContent =
+      item.exp.title+"（"+item.exp.monthLabel+"）· "+item.filename;
+    var frame = document.getElementById("pdfFrame");
+    var fallback = document.getElementById("pdfFallback");
+    frame.hidden = false; fallback.hidden = true;
+    /* 手機瀏覽器內嵌 PDF 支援不一：載入失敗或逾時未載入就顯示提示，不白屏 */
+    var settled = false;
+    frame.onload = function(){ settled = true; };
+    frame.onerror = function(){
+      settled = true; frame.hidden = true; fallback.hidden = false;
+    };
+    frame.src = url;
+    setTimeout(function(){
+      if (!settled && pdfPreview && pdfPreview.url===url){
+        /* 部分手機 iframe 不觸發 onload 也不顯示內容，給提示但保留分享 */
+        fallback.hidden = false;
+      }
+    }, 2500);
+    document.getElementById("pdfModal").classList.remove("hidden");
+    document.getElementById("pdfModal").scrollTop = 0;
+  }
+  document.getElementById("pdfShareBtn").addEventListener("click", function(){
+    if (pdfPreview) shareExportItem(pdfPreview.item);
+  });
+  document.getElementById("pdfCloseBtn").addEventListener("click", closePdfPreview);
+  document.getElementById("pdfModal").addEventListener("click", function(e){
+    if (e.target===this) closePdfPreview();
+  });
   function startExport(format){
     el.exportExcel.disabled = true;
     el.exportPdf.disabled = true;
     makeExportFile(format).then(function(item){
-      var file = new File([item.blob], item.filename, {type:item.mime});
-      if (canShareFile(file)){
-        return navigator.share({
-          files:[file],
-          title:item.exp.title+"（"+item.exp.monthLabel+"）",
-          text:shareText(item.exp)
-        }).then(function(){
-          toast("已分享 "+item.exp.monthLabel+" "+item.kind+" 紀錄");
-        }).catch(function(err){
-          if (err && err.name==="AbortError") return; /* 使用者取消分享 */
-          downloadBlob(item.blob, item.filename);
-          toast("已下載 "+item.filename);
-        });
-      }
-      downloadBlob(item.blob, item.filename);
-      toast("已下載 "+item.filename);
+      if (format==="pdf"){ openPdfPreview(item); return; }
+      return shareExportItem(item);
     }).catch(function(){
       toast("匯出失敗，請再試一次");
     }).then(function(){
@@ -1670,6 +1744,7 @@
   document.addEventListener("keydown",function(e){
     if (e.key==="Escape"){
       el.modalBack.className = "modal-back";
+      closePdfPreview();
     }
   });
   el.calendarToggle.addEventListener("click",function(){
