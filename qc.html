@@ -1164,7 +1164,7 @@
 
   function buildXlsx(exp){
     var enc = new TextEncoder();
-    var STATUS_COLOR = {pass:"15803D", abnormal:"B42318", notdone:"B45309"};
+    var STATUS_COLOR = {pass:"15803D", abnormal:"B42318", notdone:"8A7A68"};
     var fills = [], fillMap = {}, xfs = [], xfMap = {};
     function fillId(color){
       if (!color) return 0;
@@ -1199,28 +1199,28 @@
     pushRow(28, [{runs:[{t:exp.title, sz:16, b:true}], align:"left", border:false}]);
     pushRow(22, [{runs:[{t:"每日影像品質紀錄 · "+exp.monthLabel, sz:13, b:true, color:"C2410C"}], align:"left", border:false}]);
     pushRow(19, [{runs:[{t:exp.summaryText+" · 匯出時間 "+exp.exportedAt,
-                          sz:10.5, color:"7A6A5C"}], align:"left", border:false}]);
+                          sz:10.5, color:"8A7A68"}], align:"left", border:false}]);
     pushRow(36, exp.headers.map(function(h){
-      return {runs:[{t:h, sz:11, b:true, color:"FFFFFF"}], fill:"9A3412"};
+      return {runs:[{t:h, sz:11, b:true, color:"8A7A68"}]};
     }));
     exp.rows.forEach(function(row, ri){
       var grey = row.kind==="holiday" || row.kind==="future";
-      var rowFill = grey ? "F4F1EC" : (ri%2 ? "FBF7EF" : null);
+      var rowFill = grey ? "FAF6EE" : null;
       var cells = [
-        {runs:[{t:row.fullDate, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill},
-        {runs:[{t:row.weekday, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill},
-        {runs:[{t:row.time||"—", sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill}
+        {runs:[{t:row.fullDate, sz:11, color:grey?"C2A98C":"2B2118"}], fill:rowFill},
+        {runs:[{t:row.weekday, sz:11, color:grey?"C2A98C":"2B2118"}], fill:rowFill},
+        {runs:[{t:row.time||"—", sz:11, color:grey?"C2A98C":"2B2118"}], fill:rowFill}
       ];
       for (var mi=0; mi<5; mi++){
         if (row.cells){
           var c = row.cells[mi];
           cells.push({
             runs:[{t:c.status, sz:11, b:true, color:STATUS_COLOR[c.result]},
-                  {t:"\n"+(c.executor||"—"), sz:10, color:"7A6A5C"}],
+                  {t:"\n"+(c.executor||"—"), sz:10, color:"A08B74"}],
             fill: c.result==="abnormal" ? "FDECEA" : rowFill
           });
         } else {
-          cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+          cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
         }
       }
       function anomalyText(field){
@@ -1231,18 +1231,18 @@
       if (row.kind==="pending" || row.kind==="holiday" || row.kind==="future"){
         var kindText = row.kind==="pending" ? "未確認" : row.kind==="holiday" ? "假日" : "尚未到";
         cells.push({runs:[{t:kindText, sz:11, b:row.kind==="pending",
-          color:row.kind==="pending"?"B45309":"9A948C"}], align:"left", fill:rowFill});
-        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
-        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+          color:row.kind==="pending"?"8A7A68":"C2A98C"}], align:"left", fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
       } else if (row.anomalies && row.anomalies.length){
         cells.push({runs:[{t:anomalyText("analysis"), sz:10.5}], align:"left", fill:"FDECEA"});
         cells.push({runs:[{t:anomalyText("improvement"), sz:10.5}], align:"left", fill:"FDECEA"});
         cells.push({runs:[{t:anomalyText("recovery"), sz:10.5}], align:"left", fill:"FDECEA"});
       } else {
         cells.push({runs:[{t:row.notes.length?row.notes.join("\n"):"—", sz:10.5,
-          color:row.notes.length?"2B2118":"B8AB97"}], align:"left", fill:rowFill});
-        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
-        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+          color:row.notes.length?"2B2118":"C2A98C"}], align:"left", fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
       }
       var estLines = (row.anomalies||[]).reduce(function(s,a){
         return s + Math.max(1, Math.ceil((a.analysis||"").length/18),
@@ -1277,8 +1277,8 @@
         }).join("")
       + "</fills>"
       + "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border>"
-      + "<border><left style=\"thin\"><color rgb=\"FFD9CBB2\"/></left><right style=\"thin\"><color rgb=\"FFD9CBB2\"/></right>"
-      + "<top style=\"thin\"><color rgb=\"FFD9CBB2\"/></top><bottom style=\"thin\"><color rgb=\"FFD9CBB2\"/></bottom><diagonal/></border></borders>"
+      + "<border><left style=\"thin\"><color rgb=\"FFF0E7D8\"/></left><right style=\"thin\"><color rgb=\"FFF0E7D8\"/></right>"
+      + "<top style=\"thin\"><color rgb=\"FFF0E7D8\"/></top><bottom style=\"thin\"><color rgb=\"FFF0E7D8\"/></bottom><diagonal/></border></borders>"
       + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
       + "<cellXfs count=\""+xfs.length+"\">"
       + xfs.map(function(x){
@@ -1488,7 +1488,7 @@
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
         ctx.fillStyle = "#c2410c"; ctx.font = "900 23px "+FONT;
         ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel, M, y+44);
-        ctx.font = "400 10.5px "+FONT; ctx.fillStyle = "#5c4f42";
+        ctx.font = "400 10.5px "+FONT; ctx.fillStyle = "#8a7a68";
         ctx.fillText(exp.summaryText, M, y+62);
         y += titleH;
       } else {
@@ -1500,27 +1500,23 @@
       }
       pageBlocks.forEach(function(b){
         if (b.type==="monthHeader"){
-          ctx.fillStyle = "#9a3412"; ctx.fillRect(M,y,CW,b.h);
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
           var heads = ["日期","時間"].concat(machineNames);
           heads.forEach(function(hd,ci){
             var lines = ci>=2 ? wrapWords(ctx,hd,colW[ci]-10) : [hd];
             var ly = y + b.h/2 - (lines.length-1)*6.5 + 3.5;
             lines.forEach(function(ln,li){ ctx.fillText(ln,colX[ci]+colW[ci]/2,ly+li*13); });
           });
+          ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+b.h-2,CW,2);
           y += b.h;
         } else if (b.type==="day"){
           var row = b.row, h = b.h;
           var grey = row.kind==="holiday" || row.kind==="future";
-          ctx.fillStyle = grey ? "#f4f1ec" : (b.ri%2 ? "#fbf7ef" : "#ffffff");
+          ctx.fillStyle = grey ? "#faf6ee" : "#ffffff";
           ctx.fillRect(M,y,CW,h);
-          if (row.cells) row.cells.forEach(function(c,mi){
-            if (c.result==="abnormal"){ ctx.fillStyle="#fdecea"; ctx.fillRect(colX[2+mi],y,colW[2+mi],h); }
-          });
-          ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6; ctx.strokeRect(M,y,CW,h);
-          for (var ci=1;ci<7;ci++){ ctx.beginPath(); ctx.moveTo(colX[ci],y); ctx.lineTo(colX[ci],y+h); ctx.stroke(); }
+          ctx.fillStyle = "#f0e7d8"; ctx.fillRect(M,y+h-1,CW,1);
           ctx.textAlign = "center";
-          ctx.fillStyle = grey ? "#9a948c" : "#2b2118"; ctx.font = "700 11px "+FONT;
+          ctx.fillStyle = grey ? "#c2a98c" : "#2b2118"; ctx.font = "700 11px "+FONT;
           ctx.fillText(row.dateLabel+"（"+row.weekday+"）", colX[0]+colW[0]/2, y+h/2+4);
           ctx.font = "400 11px "+FONT;
           ctx.fillText(row.time||"—", colX[1]+colW[1]/2, y+h/2+4);
@@ -1528,12 +1524,12 @@
             var ccx = colX[2+mi]+colW[2+mi]/2;
             if (row.cells){
               var c = row.cells[mi];
-              ctx.fillStyle = c.result==="pass" ? "#15803d" : c.result==="abnormal" ? "#b42318" : "#b45309";
+              ctx.fillStyle = c.result==="pass" ? "#15803d" : c.result==="abnormal" ? "#b42318" : "#8a7a68";
               ctx.font = "900 11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-1);
-              ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
+              ctx.fillStyle = "#a08b74"; ctx.font = "400 9.5px "+FONT;
               ctx.fillText(c.executor||"—",ccx,y+h/2+11.5);
             } else if (mi===0 && (row.kind==="holiday"||row.kind==="pending"||row.kind==="future")){
-              ctx.fillStyle = row.kind==="pending" ? "#b45309" : "#9a948c";
+              ctx.fillStyle = row.kind==="pending" ? "#8a7a68" : "#c2a98c";
               ctx.font = (row.kind==="pending"?"900 ":"400 ")+"11px "+FONT;
               ctx.textAlign = "left";
               ctx.fillText(row.kind==="holiday"?"假日":row.kind==="pending"?"未確認":"尚未到", colX[2]+10, y+h/2+4);
@@ -1543,22 +1539,20 @@
           y += h;
         } else if (b.type==="section"){
           y += 12;
-          ctx.textAlign = "left"; ctx.fillStyle = "#c2410c"; ctx.font = "900 14px "+FONT;
+          ctx.textAlign = "left"; ctx.fillStyle = "#2b2118"; ctx.font = "900 14px "+FONT;
           ctx.fillText(b.title, M, y+14);
-          ctx.fillStyle = "#e7dcc9"; ctx.fillRect(M,y+20,CW,1.5);
+          ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+20,CW,1.5);
           y += b.h - 12;
         } else if (b.type==="anomalyHeader"){
-          ctx.fillStyle = "#9a3412"; ctx.fillRect(M,y,CW,b.h);
-          ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
           ["日期","機器","分析及評估","改進或修正措施","復歸時間"].forEach(function(hd,ci){
             ctx.fillText(hd,aColX[ci]+aColW[ci]/2,y+b.h/2+3.5);
           });
+          ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+b.h-2,CW,2);
           y += b.h;
         } else if (b.type==="anomaly"){
           var a = b.a, ah = b.h;
-          ctx.fillStyle = "#fff9f8"; ctx.fillRect(M,y,CW,ah);
-          ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6; ctx.strokeRect(M,y,CW,ah);
-          for (var ai=1;ai<5;ai++){ ctx.beginPath(); ctx.moveTo(aColX[ai],y); ctx.lineTo(aColX[ai],y+ah); ctx.stroke(); }
+          ctx.fillStyle = "#f0e7d8"; ctx.fillRect(M,y+ah-1,CW,1);
           ctx.fillStyle = "#2b2118"; ctx.font = "400 10px "+FONT;
           var vals = [a.dateLabel,a.machine,a.analysis,a.improvement,a.recovery||"—"];
           vals.forEach(function(v,ci){
@@ -1571,22 +1565,22 @@
           });
           y += ah;
         } else if (b.type==="text"){
-          ctx.textAlign = "left"; ctx.fillStyle = "#5c4f42"; ctx.font = "400 11px "+FONT;
+          ctx.textAlign = "left"; ctx.fillStyle = "#4a3b2c"; ctx.font = "400 11px "+FONT;
           ctx.fillText(b.text,M,y+14); y += b.h;
         } else if (b.type==="qa"){
-          ctx.textAlign = "left"; ctx.fillStyle = "#9a3412"; ctx.font = "900 11.5px "+FONT;
+          ctx.textAlign = "left"; ctx.fillStyle = "#c2410c"; ctx.font = "900 11.5px "+FONT;
           ctx.fillText(b.title,M,y+13);
-          ctx.fillStyle = "#2b2118"; ctx.font = "400 10.5px "+FONT;
+          ctx.fillStyle = "#4a3b2c"; ctx.font = "400 10.5px "+FONT;
           b.lines.forEach(function(ln,li){ ctx.fillText(ln,M+8,y+30+li*14); });
           y += b.h;
         } else if (b.type==="note"){
           y += 8;
-          ctx.textAlign = "left"; ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
+          ctx.textAlign = "left"; ctx.fillStyle = "#8a7a68"; ctx.font = "400 9.5px "+FONT;
           wrap(b.text,CW,9.5).forEach(function(ln,li){ ctx.fillText(ln,M,y+12+li*13); });
           y += b.h;
         }
       });
-      ctx.fillStyle = "#9a8b78"; ctx.font = "400 9px "+FONT;
+      ctx.fillStyle = "#8a7a68"; ctx.font = "400 9px "+FONT;
       ctx.textAlign = "left";
       ctx.fillText("亞東紀念醫院 核子醫學科 · 每日影像品質紀錄", M, PH-M+14);
       ctx.textAlign = "right";
