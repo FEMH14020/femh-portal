@@ -137,16 +137,21 @@
   .note-field{margin-top:10px}
   .note-field textarea{min-height:48px;resize:vertical}
   .note-field .req{color:var(--red)}
-  .time-row{display:flex;align-items:center;gap:10px;margin-top:12px}
-  .time-row label{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
-  .time-row input[type="time"]{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:6px 12px;font-size:16px;color:var(--ink)}
+  .time-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:nowrap;min-width:0}
+  .time-row label{flex:none;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+  .time-row input[type="time"]{flex:0 1 112px;min-width:92px;min-height:38px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:4px 8px;font-size:13.5px;color:var(--ink)}
   .time-row input[type="time"]:disabled{background:#f6f1e7;color:var(--muted)}
-  .time-row[hidden]{display:none}
-  .day-type-row{margin-top:12px}
-  .day-type-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
-  .day-type-seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:400;font-size:15px;color:var(--muted)}
+  .time-row.holiday label,.time-row.holiday input[type="time"]{display:none}
+  .day-type-seg{flex:none;margin-left:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f3ecdd;border-radius:10px;padding:3px}
+  .day-type-seg button{min-height:36px;border:0;border-radius:8px;background:transparent;font-weight:400;font-size:13px;color:var(--muted);padding:0 10px;white-space:nowrap}
   .day-type-seg button[aria-pressed="true"]{background:#fff;color:var(--orange-dark);box-shadow:0 2px 8px rgba(120,72,20,.14)}
   .day-type-seg button:disabled{cursor:not-allowed;opacity:.6}
+  @media (max-width:380px){
+    .time-row{gap:6px}
+    .time-row label{font-size:11.5px}
+    .time-row input[type="time"]{flex-basis:100px;min-width:88px;padding:4px 6px;font-size:13px}
+    .day-type-seg button{padding:0 8px;font-size:12.5px}
+  }
   .status-pill.holiday{background:var(--orange-soft);color:var(--orange-dark);border-color:#eec39f}
   .abnormal-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
   .abnormal-fields .field textarea{min-height:48px;resize:vertical}
@@ -417,15 +422,13 @@
       </div>
       <div class="month-grid" id="monthGrid"></div>
     </div>
-    <div class="day-type-row">
+    <div class="time-row" id="timeRow">
+      <label for="recordTime">完成確認時間</label>
+      <input type="time" id="recordTime" value="08:30">
       <div class="day-type-seg" role="group" aria-label="上班日或休假日">
         <button type="button" id="dayTypeWork" aria-pressed="true">上班日</button>
         <button type="button" id="dayTypeHoliday" aria-pressed="false">休假日</button>
       </div>
-    </div>
-    <div class="time-row" id="timeRow">
-      <label for="recordTime">完成確認時間</label>
-      <input type="time" id="recordTime" value="08:30">
     </div>
     <div id="machineList"></div>
   </section>
@@ -786,7 +789,7 @@
     el.dayTypeHoliday.setAttribute("aria-pressed", String(!!f.holiday));
     el.dayTypeWork.disabled = locked;
     el.dayTypeHoliday.disabled = locked;
-    el.timeRow.hidden = !!f.holiday;
+    el.timeRow.classList.toggle("holiday", !!f.holiday);
     if (f.holiday){ el.machineList.innerHTML = ""; return; }
     el.machineList.innerHTML = f.machines.map(function(m,i){
       var meta = MACHINES[i];
