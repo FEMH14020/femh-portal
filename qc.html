@@ -120,11 +120,11 @@
   .machine-body[hidden]{display:none}
   .machine-controls{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-top:10px}
   .field label{display:block;font-size:13px;font-weight:900;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
-  .field select,.field input[type="text"],.field textarea{
+  .field select,.field input[type="text"],.field input[type="time"],.field textarea{
     width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
     padding:9px 12px;font-size:16px;color:var(--ink);
   }
-  .field select:disabled,.field textarea:disabled{background:#f6f1e7;color:var(--muted)}
+  .field select:disabled,.field input:disabled,.field textarea:disabled{background:#f6f1e7;color:var(--muted)}
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
   .seg button{
     min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:900;font-size:15px;color:var(--muted);
@@ -136,6 +136,14 @@
   .note-field{margin-top:10px}
   .note-field textarea{min-height:48px;resize:vertical}
   .note-field .req{color:var(--red)}
+  .time-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .time-row label{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+  .time-row input[type="time"]{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:6px 12px;font-size:16px;color:var(--ink)}
+  .time-row input[type="time"]:disabled{background:#f6f1e7;color:var(--muted)}
+  .abnormal-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .abnormal-fields .field textarea{min-height:48px;resize:vertical}
+  .abnormal-fields .req{color:var(--red)}
+  @media (max-width:860px){.abnormal-fields{grid-template-columns:1fr}}
 
   /* ---------- 3. 確認送出（機器下方；手機改固定底列） ---------- */
   .issues{display:none;background:var(--red-soft);border:1px solid #f0b8b2;color:var(--red);
@@ -223,6 +231,25 @@
     color:var(--orange-dark);font-weight:900;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:7px}
   .export-btn:hover{background:var(--orange-soft)}
   .export-btn:disabled{opacity:.55;cursor:wait}
+
+  /* ---------- 5. 最下方：品保程序（收折） ---------- */
+  .qa-card{padding:0;overflow:hidden}
+  .qa-card>summary{
+    list-style:none;cursor:pointer;min-height:52px;padding:14px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font-weight:900;font-size:15px;color:var(--ink);
+  }
+  .qa-card>summary::-webkit-details-marker{display:none}
+  .qa-card>summary .qa-chevron{flex:none;color:var(--orange-dark);transition:transform .2s}
+  .qa-card[open]>summary .qa-chevron{transform:rotate(180deg)}
+  .qa-body{border-top:1px solid var(--line);padding:6px 16px 14px}
+  .qa-machine{padding:12px 0 4px;border-top:1px solid var(--line)}
+  .qa-machine:first-child{border-top:0}
+  .qa-machine h3{margin:0 0 8px;font-size:15.5px;font-weight:900;color:var(--ink)}
+  .qa-machine h4{margin:10px 0 6px;font-size:13.5px;font-weight:900;color:var(--orange-dark)}
+  .qa-machine ul{margin:0;padding-left:20px}
+  .qa-machine li{font-size:14px;line-height:1.7;color:var(--ink)}
+  .qa-std{color:var(--muted)}
 
   /* ---------- modal / toast ---------- */
   .modal-back{position:fixed;inset:0;background:rgba(43,33,24,.52);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:14px}
@@ -366,6 +393,10 @@
       </div>
       <div class="month-grid" id="monthGrid"></div>
     </div>
+    <div class="time-row">
+      <label for="recordTime">完成確認時間</label>
+      <input type="time" id="recordTime" value="08:30">
+    </div>
     <div id="machineList"></div>
   </section>
 
@@ -417,6 +448,78 @@
       </div>
     </aside>
   </div>
+
+  <!-- 5. 最下方：品保程序（收折，預設收起） -->
+  <details class="card qa-card" aria-label="品保程序">
+    <summary>
+      <span>品保程序</span>
+      <svg class="qa-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="qa-body">
+      <section class="qa-machine">
+        <h3>GE Discovery NM 530c</h3>
+        <h4>每日品保-SPECT</h4>
+        <ul>
+          <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：各項功能正常（依原廠規定）</span></li>
+          <li>Touch pad 與緊急停止測試<span class="qa-std">；合格標準：功能正常（依原廠規定）</span></li>
+          <li>能峰偵測：Tc-99m 140 keV、Co-57 120 keV<span class="qa-std">；合格標準：偏差 ±5 keV（依原廠規定）</span></li>
+          <li>影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度<span class="qa-std">；合格標準：Integral Uniformity 依原廠標準、每日變化不超過 ±2%（依原廠規定）</span></li>
+        </ul>
+      </section>
+      <section class="qa-machine">
+        <h3>GE MyoSPECT</h3>
+        <h4>每日品保-SPECT</h4>
+        <ul>
+          <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：各項功能正常（依原廠規定）</span></li>
+          <li>Touch pad 與緊急停止測試<span class="qa-std">；合格標準：功能正常（依原廠規定）</span></li>
+          <li>能峰偵測：Tc-99m 140 keV、Co-57 120 keV<span class="qa-std">；合格標準：偏差 ±5 keV（依原廠規定）</span></li>
+          <li>影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度<span class="qa-std">；合格標準：Integral Uniformity 依原廠標準、每日變化不超過 ±2%（依原廠規定）</span></li>
+        </ul>
+      </section>
+      <section class="qa-machine">
+        <h3>GE Infinia Hawkeye</h3>
+        <h4>每日品保-核醫用CT</h4>
+        <ul>
+          <li>目視檢查：機架雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
+          <li>水假體影像 CT 值準確度及假影評估<span class="qa-std">；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間</span></li>
+        </ul>
+        <h4>每日品保-SPECT</h4>
+        <ul>
+          <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：各項功能正常（依原廠規定）</span></li>
+          <li>Touch pad 與緊急停止測試<span class="qa-std">；合格標準：功能正常（依原廠規定）</span></li>
+          <li>能峰偵測：Tc-99m 140 keV、Co-57 120 keV<span class="qa-std">；合格標準：偏差 ±5 keV（依原廠規定）</span></li>
+          <li>影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度<span class="qa-std">；合格標準：Integral Uniformity 依原廠標準、每日變化不超過 ±2%（依原廠規定）</span></li>
+        </ul>
+      </section>
+      <section class="qa-machine">
+        <h3>Siemens Symbia Intevo</h3>
+        <h4>每日品保-核醫用CT</h4>
+        <ul>
+          <li>目視檢查：機架雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
+          <li>水假體影像 CT 值準確度及假影評估<span class="qa-std">；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間</span></li>
+        </ul>
+        <h4>每日品保-SPECT</h4>
+        <ul>
+          <li>目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖<span class="qa-std">；合格標準：各項功能正常（依原廠規定）</span></li>
+          <li>Touch pad 與緊急停止測試<span class="qa-std">；合格標準：功能正常（依原廠規定）</span></li>
+          <li>能峰偵測：Tc-99m 140 keV、Co-57 120 keV<span class="qa-std">；合格標準：偏差 ±5 keV（依原廠規定）</span></li>
+          <li>影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度<span class="qa-std">；合格標準：Integral Uniformity 依原廠標準、每日變化不超過 ±2%（依原廠規定）</span></li>
+        </ul>
+      </section>
+      <section class="qa-machine">
+        <h3>GE Omni Legend</h3>
+        <h4>每日品保-核醫用CT</h4>
+        <ul>
+          <li>目視檢查：機架雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖<span class="qa-std">；合格標準：各項功能正常</span></li>
+          <li>水假體影像 CT 值準確度及假影評估<span class="qa-std">；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間</span></li>
+        </ul>
+        <h4>每日品保-PET</h4>
+        <ul>
+          <li>Daily QA Check（Ge-68 環狀假體射源）<span class="qa-std">；合格標準：系統判定合格（依原廠規定）</span></li>
+        </ul>
+      </section>
+    </div>
+  </details>
 </div>
 
 <!-- 手機下方確認列 -->
@@ -477,11 +580,24 @@
   var forms = {};                   /* iso -> form state（草稿） */
   var records = [];                 /* 已儲存紀錄（新到舊） */
 
+  var DEFAULT_TIME = "08:30"; /* 每日完成確認時間預設，可修改 */
+  function normMachine(m,i){
+    m = m || {};
+    return {id:MACHINES[i].id, result:m.result||"pass", executor:m.executor||"",
+      note:m.note||"",
+      analysis:m.analysis || (m.result==="abnormal" ? (m.note||"") : ""),
+      improvement:m.improvement||"", recovery:m.recovery||""};
+  }
+  function recordToForm(rec){
+    return {editing:false, time:rec.time||DEFAULT_TIME,
+      machines: MACHINES.map(function(_,i){ return normMachine(rec.machines[i],i); })};
+  }
   function freshForm(){
     return {
-      editing:false,
+      editing:false, time:DEFAULT_TIME,
       machines: MACHINES.map(function(m){
-        return {id:m.id, result:"pass", executor:DEFAULT_EXECUTOR, note:""};
+        return {id:m.id, result:"pass", executor:DEFAULT_EXECUTOR, note:"",
+                analysis:"", improvement:"", recovery:""};
       })
     };
   }
@@ -489,12 +605,7 @@
     var key = iso(selected);
     if (!forms[key]){
       var rec = latestRecord(key);
-      forms[key] = rec ? {
-        editing:false,
-        machines: rec.machines.map(function(m,i){
-          return {id:MACHINES[i].id, result:m.result, executor:m.executor, note:m.note};
-        })
-      } : freshForm();
+      forms[key] = rec ? recordToForm(rec) : freshForm();
     }
     return forms[key];
   }
@@ -538,7 +649,7 @@
    "statPending","statNormal","statAbnormal",
    "monthGrid","monthTitle","calendarBody","calendarToggle",
    "machinesCard","machinesDate","selectedStatus","selectedDetail",
-   "machineList","todayBar","todayDate","todayDetail","sumStatus","issues","confirmBtn","confirmBtnMobile",
+   "machineList","recordTime","todayBar","todayDate","todayDetail","sumStatus","issues","confirmBtn","confirmBtnMobile",
    "cancelBtn","cancelBtnMobile","bottomBar",
    "exportMonth","exportPrev","exportNext","exportSummary","exportExcel","exportPdf",
    "bottomEditing","modalBack","modalSub","modalBody","toast"]
@@ -623,11 +734,19 @@
         return '<button type="button" data-result="'+r+'" aria-pressed="'+(m.result===r)+'"'
           + (locked?" disabled":"")+'>'+RESULT_LABEL[r]+'</button>';
       }).join("");
-      var noteField = (m.result==="abnormal" || m.note.trim())
-        ? '<div class="field note-field"><label>補充說明'
-          + (m.result==="abnormal" ? '<span class="req">（異常必填）</span>' : '')
-          + '</label><textarea class="note-input" '+(locked?"disabled":"")+'>'+esc(m.note)+'</textarea></div>'
-        : "";
+      var noteField = m.result==="abnormal"
+        ? '<div class="abnormal-fields">'
+          + '<div class="field"><label>分析及評估<span class="req">（必填）</span></label>'
+          +   '<textarea class="analysis-input" '+(locked?"disabled":"")+'>'+esc(m.analysis)+'</textarea></div>'
+          + '<div class="field"><label>改進或修正措施<span class="req">（必填）</span></label>'
+          +   '<textarea class="improvement-input" '+(locked?"disabled":"")+'>'+esc(m.improvement)+'</textarea></div>'
+          + '<div class="field"><label>復歸時間</label>'
+          +   '<input type="time" class="recovery-input" value="'+esc(m.recovery)+'" '+(locked?"disabled":"")+'></div>'
+          + '</div>'
+        : (m.note.trim()
+          ? '<div class="field note-field"><label>補充說明</label>'
+            + '<textarea class="note-input" '+(locked?"disabled":"")+'>'+esc(m.note)+'</textarea></div>'
+          : "");
       return '<article class="machine '+(m.result!=="pass"?m.result:"")+(open?" open":"")+'" data-idx="'+i+'">'
         + '<button type="button" class="machine-head" aria-expanded="'+open+'" aria-controls="machine-body-'+meta.id+'"'
         +   ' aria-label="'+esc(meta.name)+'，執行人 '+esc(m.executor||"未填")+'，'+RESULT_LABEL[m.result]+'，'+(open?"收起":"展開修改")+'">'
@@ -661,7 +780,7 @@
           form().machines[idx].result = btn.getAttribute("data-result");
           renderAll();
           if (form().machines[idx].result==="abnormal"){
-            var ta = el.machineList.querySelectorAll(".machine")[idx].querySelector(".note-input");
+            var ta = el.machineList.querySelectorAll(".machine")[idx].querySelector(".analysis-input");
             if (ta) ta.focus();
           }
         });
@@ -674,6 +793,13 @@
       var noteInput = card.querySelector(".note-input");
       if (noteInput) noteInput.addEventListener("input",function(e){
         form().machines[idx].note = e.target.value;
+      });
+      [[".analysis-input","analysis"],[".improvement-input","improvement"],[".recovery-input","recovery"]]
+      .forEach(function(pair){
+        var inp = card.querySelector(pair[0]);
+        if (inp) inp.addEventListener("input",function(e){
+          form().machines[idx][pair[1]] = e.target.value;
+        });
       });
     });
   }
@@ -701,6 +827,8 @@
 
   function renderSummary(){
     var locked = isLocked();
+    if (document.activeElement !== el.recordTime) el.recordTime.value = form().time || DEFAULT_TIME;
+    el.recordTime.disabled = locked;
 
     /* 機器卡標題顯示所選日期（預設今天），選其他天就換成那天，
        下方五台機器 QC 內容同步換成該日紀錄；日期旁狀態小標籤與日曆同色，
@@ -801,8 +929,10 @@
     f.machines.forEach(function(m,i){
       if (m.result!=="notdone" && !m.executor)
         issues.push(MACHINES[i].name+" 尚未選擇執行人。");
-      if (m.result==="abnormal" && !m.note.trim())
-        issues.push(MACHINES[i].name+" 標示異常，請填寫補充說明。");
+      if (m.result==="abnormal" && !m.analysis.trim())
+        issues.push(MACHINES[i].name+" 標示異常，請填寫分析及評估。");
+      if (m.result==="abnormal" && !m.improvement.trim())
+        issues.push(MACHINES[i].name+" 標示異常，請填寫改進或修正措施。");
     });
     return issues;
   }
@@ -830,7 +960,7 @@
     if (issues.length){
       form().machines.forEach(function(m,i){
         if ((m.result!=="notdone" && !m.executor)
-            || (m.result==="abnormal" && !m.note.trim()))
+            || (m.result==="abnormal" && (!m.analysis.trim() || !m.improvement.trim())))
           openMachines[MACHINES[i].id] = true;
       });
       renderMachines();
@@ -839,11 +969,15 @@
       return;
     }
     var f = form();
-    el.modalSub.textContent = fmtDate(selected);
+    el.modalSub.textContent = fmtDate(selected)+" "+(f.time||DEFAULT_TIME);
     el.modalBody.innerHTML = '<table><thead><tr><th>機器</th><th>執行人</th><th>結果</th></tr></thead><tbody>'
       + f.machines.map(function(m,i){
-          return '<tr><td><b>'+esc(MACHINES[i].name)+'</b>'
-            + (m.note.trim()?'<br><span style="color:'+(m.result==="abnormal"?"var(--red)":"var(--muted)")+'">'+esc(m.note)+'</span>':"")
+          var detail = m.result==="abnormal"
+            ? '<br><span style="color:var(--red)">分析及評估：'+esc(m.analysis)
+              +'<br>改進或修正措施：'+esc(m.improvement)
+              +(m.recovery?'<br>復歸時間：'+esc(m.recovery):"")+'</span>'
+            : (m.note.trim()?'<br><span style="color:var(--muted)">'+esc(m.note)+'</span>':"");
+          return '<tr><td><b>'+esc(MACHINES[i].name)+'</b>'+detail
             + '</td><td>'+esc(m.executor||"—")+'</td><td>'+RESULT_LABEL[m.result]+'</td></tr>';
         }).join("")
       + '</tbody></table>';
@@ -854,12 +988,7 @@
   function cancelEdit(){
     var key = iso(selected), rec = latestRecord(key);
     if (!rec) return;
-    forms[key] = {
-      editing:false,
-      machines: rec.machines.map(function(m,i){
-        return {id:MACHINES[i].id, result:m.result, executor:m.executor, note:m.note};
-      })
-    };
+    forms[key] = recordToForm(rec);
     el.modalBack.className = "modal-back";
     showIssues([]);
     resetMachineOpen();
@@ -871,18 +1000,22 @@
     var f = form(), key = iso(selected), now = new Date();
     var prev = latestRecord(key);
     var rec = {
-      date:key, dateLabel:fmtDate(selected),
+      date:key, dateLabel:fmtDate(selected), time:f.time||DEFAULT_TIME,
       version: prev ? prev.version+1 : 1,
       savedLabel: now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes()),
       timeLabel: pad(now.getHours())+":"+pad(now.getMinutes()),
       machines: f.machines.map(function(m,i){
-        return {name:MACHINES[i].name, type:MACHINES[i].type, executor:m.executor, result:m.result, note:m.note.trim()};
+        return {name:MACHINES[i].name, type:MACHINES[i].type, executor:m.executor, result:m.result,
+          note:m.result==="abnormal" ? m.analysis.trim() : m.note.trim(),
+          analysis:m.result==="abnormal" ? m.analysis.trim() : "",
+          improvement:m.result==="abnormal" ? m.improvement.trim() : "",
+          recovery:m.result==="abnormal" ? (m.recovery||"") : ""};
       })
     };
     if (!db || !currentUser){ toast("尚未登入，紀錄未儲存"); return; }
     var okBtn=document.getElementById("modalOk"); okBtn.disabled=true;
     var r = await db.from("qc_daily_records").insert({
-      record_date:key, machines:rec.machines, version:rec.version,
+      record_date:key, machines:{time:rec.time, items:rec.machines}, version:rec.version,
       confirmed_by:(profile&&profile.display_name)||"", created_by:currentUser.id
     }).select().single();
     okBtn.disabled=false;
@@ -922,7 +1055,7 @@
       var key = year+"-"+pad2(month+1)+"-"+pad2(d);
       var rec = latestByDate[key];
       var weekend = date.getDay()===0 || date.getDay()===6;
-      var kind, cells = null, notes = [];
+      var kind, cells = null, notes = [], anomalies = [];
       if (rec){
         kind = rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass";
         summary.confirmed++; summary[kind]++;
@@ -930,24 +1063,30 @@
           return {result:m.result, status:label[m.result], executor:m.executor||""};
         });
         rec.machines.forEach(function(m,i){
-          if (m.note) notes.push((machines[i].short||machines[i].name)+"："+m.note);
+          var analysis = m.analysis || (m.result==="abnormal" ? (m.note||"") : "");
+          if (m.result==="abnormal") anomalies.push({
+            dateLabel:(month+1)+"/"+d, machine:machines[i].name,
+            analysis:analysis, improvement:m.improvement||"", recovery:m.recovery||""});
+          else if (m.note) notes.push((machines[i].short||machines[i].name)+"："+m.note);
         });
       } else if (weekend){ kind = "holiday"; summary.holiday++; }
       else if (date > today){ kind = "future"; }
       else { kind = "pending"; summary.pending++; }
       rows.push({day:d, dateLabel:(month+1)+"/"+d, fullDate:key,
-                 weekday:WDl[date.getDay()], kind:kind, cells:cells, notes:notes});
+                 weekday:WDl[date.getDay()], time:rec?(rec.time||"08:30"):"",
+                 kind:kind, cells:cells, notes:notes, anomalies:anomalies});
     }
     return {
       year:year, month:month,
-      title:"亞東紀念醫院 核子醫學科 每日 QC 紀錄",
+      title:"亞東紀念醫院 核子醫學科",
       monthLabel:year+" 年 "+(month+1)+" 月",
       summary:summary,
       summaryText:"已確認 "+summary.confirmed+" 天（全部合格 "+summary.pass+" 天 · 有異常 "
         +summary.abnormal+" 天）· 未確認 "+summary.pending+" 天 · 假日 "+summary.holiday+" 天",
       exportedAt: now.getFullYear()+"/"+pad2(now.getMonth()+1)+"/"+pad2(now.getDate())
         +" "+pad2(now.getHours())+":"+pad2(now.getMinutes()),
-      headers:["日期","星期"].concat(machines.map(function(m){ return m.name; }),["補充說明"]),
+      headers:["日期","星期","時間"].concat(machines.map(function(m){ return m.name; }),
+              ["分析及評估","改進或修正措施","復歸時間"]),
       rows:rows
     };
   }
@@ -1021,15 +1160,16 @@
       return "<c r=\""+ref+"\" s=\""+s+"\" t=\"inlineStr\"><is>"
         + cell.runs.map(runXml).join("") + "</is></c>";
     }
-    var COLS = ["A","B","C","D","E","F","G","H"];
+    var COLS = ["A","B","C","D","E","F","G","H","I","J","K"];
     var sheetRows = [];
     function pushRow(height, cells){
       var r = sheetRows.length+1;
       sheetRows.push("<row r=\""+r+"\" ht=\""+height+"\" customHeight=\"1\">"
         + cells.map(function(c,i){ return cellXml(COLS[i]+r, c); }).join("") + "</row>");
     }
-    pushRow(28, [{runs:[{t:exp.title, sz:16, b:true, color:"7C2D12"}], align:"left", border:false}]);
-    pushRow(19, [{runs:[{t:exp.monthLabel+" · "+exp.summaryText+" · 匯出時間 "+exp.exportedAt,
+    pushRow(28, [{runs:[{t:exp.title, sz:16, b:true}], align:"left", border:false}]);
+    pushRow(22, [{runs:[{t:"每日影像品質紀錄 · "+exp.monthLabel, sz:13, b:true, color:"C2410C"}], align:"left", border:false}]);
+    pushRow(19, [{runs:[{t:exp.summaryText+" · 匯出時間 "+exp.exportedAt,
                           sz:10.5, color:"7A6A5C"}], align:"left", border:false}]);
     pushRow(36, exp.headers.map(function(h){
       return {runs:[{t:h, sz:11, b:true, color:"FFFFFF"}], fill:"9A3412"};
@@ -1039,7 +1179,8 @@
       var rowFill = grey ? "F4F1EC" : (ri%2 ? "FBF7EF" : null);
       var cells = [
         {runs:[{t:row.fullDate, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill},
-        {runs:[{t:row.weekday, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill}
+        {runs:[{t:row.weekday, sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill},
+        {runs:[{t:row.time||"—", sz:11, color:grey?"9A948C":"2B2118"}], fill:rowFill}
       ];
       for (var mi=0; mi<5; mi++){
         if (row.cells){
@@ -1053,33 +1194,47 @@
           cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
         }
       }
-      if (row.kind==="pending")
-        cells.push({runs:[{t:"未確認", sz:11, b:true, color:"B45309"}], align:"left", fill:rowFill});
-      else if (row.kind==="holiday")
-        cells.push({runs:[{t:"假日", sz:11, color:"9A948C"}], align:"left", fill:rowFill});
-      else if (row.kind==="future")
-        cells.push({runs:[{t:"尚未到", sz:11, color:"9A948C"}], align:"left", fill:rowFill});
-      else if (row.notes.length)
-        cells.push({runs:[{t:row.notes.join("\n"), sz:10.5}], align:"left", fill:rowFill});
-      else
-        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], align:"left", fill:rowFill});
-      var estLines = row.notes.reduce(function(s,n){
-        return s + Math.max(1, Math.ceil(n.length/21));
+      function anomalyText(field){
+        return (row.anomalies||[]).map(function(a){
+          return a.machine+"："+(a[field]||"—");
+        }).join("\n");
+      }
+      if (row.kind==="pending" || row.kind==="holiday" || row.kind==="future"){
+        var kindText = row.kind==="pending" ? "未確認" : row.kind==="holiday" ? "假日" : "尚未到";
+        cells.push({runs:[{t:kindText, sz:11, b:row.kind==="pending",
+          color:row.kind==="pending"?"B45309":"9A948C"}], align:"left", fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+      } else if (row.anomalies && row.anomalies.length){
+        cells.push({runs:[{t:anomalyText("analysis"), sz:10.5}], align:"left", fill:"FDECEA"});
+        cells.push({runs:[{t:anomalyText("improvement"), sz:10.5}], align:"left", fill:"FDECEA"});
+        cells.push({runs:[{t:anomalyText("recovery"), sz:10.5}], align:"left", fill:"FDECEA"});
+      } else {
+        cells.push({runs:[{t:row.notes.length?row.notes.join("\n"):"—", sz:10.5,
+          color:row.notes.length?"2B2118":"B8AB97"}], align:"left", fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+        cells.push({runs:[{t:"—", sz:11, color:"B8AB97"}], fill:rowFill});
+      }
+      var estLines = (row.anomalies||[]).reduce(function(s,a){
+        return s + Math.max(1, Math.ceil((a.analysis||"").length/18),
+                            Math.ceil((a.improvement||"").length/18));
+      },0) + row.notes.reduce(function(s,n){
+        return s + Math.max(1, Math.ceil(n.length/18));
       },0);
       pushRow(Math.max(30, estLines*15+9), cells);
     });
-    var widths = [13,7,17,17,17,17,17,44];
+    var widths = [13,7,9,17,17,17,17,17,36,36,20];
     var sheetXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
       + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
       + "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"
-      + "<dimension ref=\"A1:H"+sheetRows.length+"\"/>"
-      + "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"3\" topLeftCell=\"A4\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A4\" sqref=\"A4\"/></sheetView></sheetViews>"
+      + "<dimension ref=\"A1:K"+sheetRows.length+"\"/>"
+      + "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"4\" topLeftCell=\"A5\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A5\" sqref=\"A5\"/></sheetView></sheetViews>"
       + "<sheetFormatPr defaultRowHeight=\"15\"/>"
       + "<cols>"+widths.map(function(w,i){
           return "<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+w+"\" customWidth=\"1\"/>";
         }).join("")+"</cols>"
       + "<sheetData>"+sheetRows.join("")+"</sheetData>"
-      + "<mergeCells count=\"2\"><mergeCell ref=\"A1:H1\"/><mergeCell ref=\"A2:H2\"/></mergeCells>"
+      + "<mergeCells count=\"3\"><mergeCell ref=\"A1:K1\"/><mergeCell ref=\"A2:K2\"/><mergeCell ref=\"A3:K3\"/></mergeCells>"
       + "<pageMargins left=\"0.3\" right=\"0.3\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/>"
       + "<pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>"
       + "</worksheet>";
@@ -1110,7 +1265,7 @@
       + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
       + "<bookViews><workbookView xWindow=\"0\" yWindow=\"0\" windowWidth=\"16000\" windowHeight=\"9000\"/></bookViews>"
       + "<sheets><sheet name=\""+xmlEsc(sheetName)+"\" sheetId=\"1\" r:id=\"rId1\"/></sheets>"
-      + "<definedNames><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">'"+xmlEsc(sheetName)+"'!$1:$3</definedName></definedNames>"
+      + "<definedNames><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">'"+xmlEsc(sheetName)+"'!$1:$4</definedName></definedNames>"
       + "</workbook>";
     var contentTypes = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
       + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
@@ -1216,127 +1371,187 @@
 
   function drawExportPages(exp){
     var SCALE = 3, PW = 842, PH = 595, M = 36, CW = PW - M*2;
-    var colW = [64,36,92,92,92,92,92,210];
-    var colX = [], cx0 = M;
-    colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
     var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     var mc = document.createElement("canvas").getContext("2d");
-    function notesLines(row){
-      if (row.kind==="pending") return ["未確認"];
-      if (row.kind==="holiday") return ["假日"];
-      if (row.kind==="future") return ["尚未到"];
-      if (!row.notes.length) return ["—"];
-      mc.font = "10px "+FONT;
-      var out = [];
-      row.notes.forEach(function(n){ out = out.concat(wrapByWidth(mc,n,colW[7]-14)); });
-      return out;
+    function wrap(text,maxW,size){
+      mc.font = size+"px "+FONT;
+      return wrapByWidth(mc,String(text||""),maxW);
     }
-    var rows = exp.rows.map(function(r){
-      var nl = notesLines(r);
-      return {row:r, notes:nl, h:Math.max(27, nl.length*13+10)};
+    /* 版面區塊流：月表 → 異常說明 → 品保程序引用 → 表尾註記，跨頁自動分頁 */
+    var anomalies = [];
+    exp.rows.forEach(function(r){ (r.anomalies||[]).forEach(function(a){ anomalies.push(a); }); });
+    var QA_REF = [
+      ["每日品保-核醫用CT（Infinia、Symbia、Omni Legend）",
+       "目視檢查：機架雷射定位燈、指示燈及操作電腦、病人揚聲器、監控病人的攝影機與監視器、安全連鎖；合格標準：各項功能正常。水假體影像 CT 值準確度及假影評估；合格標準：無明顯假影、水的 CT 值介於 -7 至 7 HU 之間。"],
+      ["每日品保-SPECT（NM 530c、MyoSPECT、Infinia、Symbia）",
+       "目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖；Touch pad 與緊急停止測試；能峰偵測：Tc-99m 140 keV、Co-57 120 keV，偏差 ±5 keV；影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度，Integral Uniformity 依原廠標準、每日變化不超過 ±2%。合格標準（依原廠規定）。"],
+      ["每日品保-PET（Omni Legend）",
+       "Daily QA Check（Ge-68 環狀假體射源）；合格標準：系統判定合格（依原廠規定）。"]
+    ];
+    var colW = [86,54,126,126,126,126,126]; /* 日期 時間 五台 */
+    var colX = [], cx0 = M;
+    colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
+    var machineNames = exp.headers.slice(3,8);
+    var aColW = [64,150,210,210,76]; /* 日期 機器 分析 改進 復歸 */
+    var aColX = [], ax0 = M;
+    aColW.forEach(function(w){ aColX.push(ax0); ax0 += w; });
+
+    /* 預先算每個區塊高度做分頁 */
+    var blocks = [];
+    blocks.push({type:"monthHeader", h:30});
+    exp.rows.forEach(function(row,ri){
+      blocks.push({type:"day", row:row, ri:ri, h:27});
     });
-    var titleH = 74, runH = 30, headerH = 32, footerH = 30;
+    blocks.push({type:"section", title:"異常說明", h:34});
+    if (anomalies.length){
+      blocks.push({type:"anomalyHeader", h:26});
+      anomalies.forEach(function(a){
+        var lines = Math.max(wrap(a.analysis,aColW[2]-14,10).length,
+                             wrap(a.improvement,aColW[3]-14,10).length,
+                             wrap(a.machine,aColW[1]-14,10).length);
+        blocks.push({type:"anomaly", a:a, h:Math.max(27,lines*13+10)});
+      });
+    } else {
+      blocks.push({type:"text", text:"本月無異常。", h:22});
+    }
+    blocks.push({type:"section", title:"品保程序（校驗項目與校驗儀器）", h:34});
+    QA_REF.forEach(function(q){
+      var lines = wrap(q[1],CW-16,10.5);
+      blocks.push({type:"qa", title:q[0], lines:lines, h:18+lines.length*14+8});
+    });
+    blocks.push({type:"note",
+      text:"合格＝分析及評估符合容許值／依原廠規定，改進或修正措施無。時間為每日完成確認時間。紀錄保存三年。匯出時間 "+exp.exportedAt,
+      h:30});
+
+    var titleH = 78, runH = 34, footerH = 26;
     var pages = [], cur = [], used = 0, first = true;
-    function avail(){ return PH - M - (first?titleH:runH) - headerH - footerH; }
-    rows.forEach(function(r){
-      if (cur.length && used + r.h > avail()){
+    function avail(){ return PH - M - (first?titleH:runH) - footerH; }
+    blocks.forEach(function(b){
+      if (cur.length && used + b.h > avail()){
         pages.push(cur); cur = []; used = 0; first = false;
       }
-      cur.push(r); used += r.h;
+      cur.push(b); used += b.h;
     });
     if (cur.length) pages.push(cur);
 
-    return Promise.all(pages.map(function(pageRows, pi){
+    return Promise.all(pages.map(function(pageBlocks, pi){
       var canvas = document.createElement("canvas");
       canvas.width = PW*SCALE; canvas.height = PH*SCALE;
       var ctx = canvas.getContext("2d");
       ctx.scale(SCALE, SCALE);
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,PW,PH);
+      ctx.fillStyle = "#f5f0e6"; ctx.fillRect(0,0,PW,PH);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(M-12,M-14,CW+24,PH-M*2+18,14); else ctx.rect(M-12,M-14,CW+24,PH-M*2+18);
+      ctx.fill();
       var y = M;
+      ctx.textAlign = "left";
       if (pi===0){
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#9a3412"; ctx.font = "700 11px "+FONT;
-        ctx.fillText("亞東紀念醫院 · 核子醫學科", M, y+11);
-        ctx.fillStyle = "#2b2118"; ctx.font = "900 23px "+FONT;
-        ctx.fillText("每日 QC 紀錄", M, y+40);
-        ctx.textAlign = "right";
-        ctx.font = "900 17px "+FONT;
-        ctx.fillText(exp.monthLabel, PW-M, y+40);
-        ctx.font = "400 10px "+FONT; ctx.fillStyle = "#7a6a5c";
-        ctx.fillText("匯出時間 "+exp.exportedAt, PW-M, y+56);
-        ctx.textAlign = "left"; ctx.font = "400 11px "+FONT; ctx.fillStyle = "#5c4f42";
-        ctx.fillText(exp.summaryText, M, y+58);
-        y += titleH - 8;
-        ctx.fillStyle = "#c2410c"; ctx.fillRect(M, y, CW, 2.5);
-        y += 8;
+        ctx.fillStyle = "#2b2118"; ctx.font = "900 15px "+FONT;
+        ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
+        ctx.fillStyle = "#c2410c"; ctx.font = "900 23px "+FONT;
+        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel, M, y+44);
+        ctx.font = "400 10.5px "+FONT; ctx.fillStyle = "#5c4f42";
+        ctx.fillText(exp.summaryText, M, y+62);
+        y += titleH;
       } else {
-        ctx.textAlign = "left";
         ctx.fillStyle = "#2b2118"; ctx.font = "900 13px "+FONT;
-        ctx.fillText("每日 QC 紀錄 · "+exp.monthLabel+"（續）", M, y+14);
-        y += runH - 6;
-        ctx.fillStyle = "#c2410c"; ctx.fillRect(M, y, CW, 2);
-        y += 6;
+        ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
+        ctx.fillStyle = "#c2410c"; ctx.font = "900 13px "+FONT;
+        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel+"（續）", M+190, y+14);
+        y += runH;
       }
-      ctx.fillStyle = "#9a3412"; ctx.fillRect(M, y, CW, headerH);
-      ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
-      exp.headers.forEach(function(h, ci){
-        var lines = (ci>=2 && ci<=6) ? wrapWords(ctx,h,colW[ci]-10) : [h];
-        var ly = y + headerH/2 - (lines.length-1)*6.5 + 3.5;
-        lines.forEach(function(ln, li){
-          ctx.fillText(ln, colX[ci]+colW[ci]/2, ly + li*13);
-        });
-      });
-      y += headerH;
-      pageRows.forEach(function(r, ri){
-        var row = r.row, h = r.h;
-        var grey = row.kind==="holiday" || row.kind==="future";
-        ctx.fillStyle = grey ? "#f4f1ec" : (ri%2 ? "#fbf7ef" : "#ffffff");
-        ctx.fillRect(M, y, CW, h);
-        if (row.cells) row.cells.forEach(function(c, mi){
-          if (c.result==="abnormal"){
-            ctx.fillStyle = "#fdecea";
-            ctx.fillRect(colX[2+mi], y, colW[2+mi], h);
+      pageBlocks.forEach(function(b){
+        if (b.type==="monthHeader"){
+          ctx.fillStyle = "#9a3412"; ctx.fillRect(M,y,CW,b.h);
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          var heads = ["日期","時間"].concat(machineNames);
+          heads.forEach(function(hd,ci){
+            var lines = ci>=2 ? wrapWords(ctx,hd,colW[ci]-10) : [hd];
+            var ly = y + b.h/2 - (lines.length-1)*6.5 + 3.5;
+            lines.forEach(function(ln,li){ ctx.fillText(ln,colX[ci]+colW[ci]/2,ly+li*13); });
+          });
+          y += b.h;
+        } else if (b.type==="day"){
+          var row = b.row, h = b.h;
+          var grey = row.kind==="holiday" || row.kind==="future";
+          ctx.fillStyle = grey ? "#f4f1ec" : (b.ri%2 ? "#fbf7ef" : "#ffffff");
+          ctx.fillRect(M,y,CW,h);
+          if (row.cells) row.cells.forEach(function(c,mi){
+            if (c.result==="abnormal"){ ctx.fillStyle="#fdecea"; ctx.fillRect(colX[2+mi],y,colW[2+mi],h); }
+          });
+          ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6; ctx.strokeRect(M,y,CW,h);
+          for (var ci=1;ci<7;ci++){ ctx.beginPath(); ctx.moveTo(colX[ci],y); ctx.lineTo(colX[ci],y+h); ctx.stroke(); }
+          ctx.textAlign = "center";
+          ctx.fillStyle = grey ? "#9a948c" : "#2b2118"; ctx.font = "700 11px "+FONT;
+          ctx.fillText(row.dateLabel+"（"+row.weekday+"）", colX[0]+colW[0]/2, y+h/2+4);
+          ctx.font = "400 11px "+FONT;
+          ctx.fillText(row.time||"—", colX[1]+colW[1]/2, y+h/2+4);
+          for (var mi=0;mi<5;mi++){
+            var ccx = colX[2+mi]+colW[2+mi]/2;
+            if (row.cells){
+              var c = row.cells[mi];
+              ctx.fillStyle = c.result==="pass" ? "#15803d" : c.result==="abnormal" ? "#b42318" : "#b45309";
+              ctx.font = "900 11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-1);
+              ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
+              ctx.fillText(c.executor||"—",ccx,y+h/2+11.5);
+            } else if (mi===0 && (row.kind==="holiday"||row.kind==="pending"||row.kind==="future")){
+              ctx.fillStyle = row.kind==="pending" ? "#b45309" : "#9a948c";
+              ctx.font = (row.kind==="pending"?"900 ":"400 ")+"11px "+FONT;
+              ctx.textAlign = "left";
+              ctx.fillText(row.kind==="holiday"?"假日":row.kind==="pending"?"未確認":"尚未到", colX[2]+10, y+h/2+4);
+              ctx.textAlign = "center";
+            }
           }
-        });
-        ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6;
-        ctx.strokeRect(M, y, CW, h);
-        for (var ci=1; ci<8; ci++){
-          ctx.beginPath(); ctx.moveTo(colX[ci], y); ctx.lineTo(colX[ci], y+h); ctx.stroke();
+          y += h;
+        } else if (b.type==="section"){
+          y += 12;
+          ctx.textAlign = "left"; ctx.fillStyle = "#c2410c"; ctx.font = "900 14px "+FONT;
+          ctx.fillText(b.title, M, y+14);
+          ctx.fillStyle = "#e7dcc9"; ctx.fillRect(M,y+20,CW,1.5);
+          y += b.h - 12;
+        } else if (b.type==="anomalyHeader"){
+          ctx.fillStyle = "#9a3412"; ctx.fillRect(M,y,CW,b.h);
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
+          ["日期","機器","分析及評估","改進或修正措施","復歸時間"].forEach(function(hd,ci){
+            ctx.fillText(hd,aColX[ci]+aColW[ci]/2,y+b.h/2+3.5);
+          });
+          y += b.h;
+        } else if (b.type==="anomaly"){
+          var a = b.a, ah = b.h;
+          ctx.fillStyle = "#fff9f8"; ctx.fillRect(M,y,CW,ah);
+          ctx.strokeStyle = "#e0d2b8"; ctx.lineWidth = 0.6; ctx.strokeRect(M,y,CW,ah);
+          for (var ai=1;ai<5;ai++){ ctx.beginPath(); ctx.moveTo(aColX[ai],y); ctx.lineTo(aColX[ai],y+ah); ctx.stroke(); }
+          ctx.fillStyle = "#2b2118"; ctx.font = "400 10px "+FONT;
+          var vals = [a.dateLabel,a.machine,a.analysis,a.improvement,a.recovery||"—"];
+          vals.forEach(function(v,ci){
+            ctx.textAlign = ci<2||ci===4 ? "center" : "left";
+            var lines = wrap(v,aColW[ci]-14,10);
+            var ly = y + ah/2 - (lines.length-1)*6.5 + 3.5;
+            lines.forEach(function(ln,li){
+              ctx.fillText(ln, ci<2||ci===4 ? aColX[ci]+aColW[ci]/2 : aColX[ci]+7, ly+li*13);
+            });
+          });
+          y += ah;
+        } else if (b.type==="text"){
+          ctx.textAlign = "left"; ctx.fillStyle = "#5c4f42"; ctx.font = "400 11px "+FONT;
+          ctx.fillText(b.text,M,y+14); y += b.h;
+        } else if (b.type==="qa"){
+          ctx.textAlign = "left"; ctx.fillStyle = "#9a3412"; ctx.font = "900 11.5px "+FONT;
+          ctx.fillText(b.title,M,y+13);
+          ctx.fillStyle = "#2b2118"; ctx.font = "400 10.5px "+FONT;
+          b.lines.forEach(function(ln,li){ ctx.fillText(ln,M+8,y+30+li*14); });
+          y += b.h;
+        } else if (b.type==="note"){
+          y += 8;
+          ctx.textAlign = "left"; ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
+          wrap(b.text,CW,9.5).forEach(function(ln,li){ ctx.fillText(ln,M,y+12+li*13); });
+          y += b.h;
         }
-        ctx.textAlign = "center";
-        ctx.fillStyle = grey ? "#9a948c" : "#2b2118";
-        ctx.font = "700 11px "+FONT;
-        ctx.fillText(row.dateLabel, colX[0]+colW[0]/2, y+h/2+4);
-        ctx.font = "400 11px "+FONT;
-        ctx.fillText(row.weekday, colX[1]+colW[1]/2, y+h/2+4);
-        for (var mi=0; mi<5; mi++){
-          var ccx = colX[2+mi] + colW[2+mi]/2;
-          if (row.cells){
-            var c = row.cells[mi];
-            ctx.fillStyle = c.result==="pass" ? "#15803d"
-                          : c.result==="abnormal" ? "#b42318" : "#b45309";
-            ctx.font = "900 11px "+FONT;
-            ctx.fillText(c.status, ccx, y+h/2-1);
-            ctx.fillStyle = "#7a6a5c"; ctx.font = "400 9.5px "+FONT;
-            ctx.fillText(c.executor||"—", ccx, y+h/2+11.5);
-          } else {
-            ctx.fillStyle = "#b8ab97"; ctx.font = "400 11px "+FONT;
-            ctx.fillText("—", ccx, y+h/2+4);
-          }
-        }
-        ctx.textAlign = "left";
-        if (row.kind==="pending"){ ctx.fillStyle = "#b45309"; ctx.font = "900 10.5px "+FONT; }
-        else if (grey){ ctx.fillStyle = "#9a948c"; ctx.font = "400 10.5px "+FONT; }
-        else { ctx.fillStyle = "#2b2118"; ctx.font = "400 10px "+FONT; }
-        var ny = y + h/2 - (r.notes.length-1)*6.5 + 3.5;
-        r.notes.forEach(function(ln, li){
-          ctx.fillText(ln, colX[7]+7, ny + li*13);
-        });
-        y += h;
       });
       ctx.fillStyle = "#9a8b78"; ctx.font = "400 9px "+FONT;
       ctx.textAlign = "left";
-      ctx.fillText("亞東紀念醫院 核子醫學科 · 每日 QC 紀錄", M, PH-M+14);
+      ctx.fillText("亞東紀念醫院 核子醫學科 · 每日影像品質紀錄", M, PH-M+14);
       ctx.textAlign = "right";
       ctx.fillText("第 "+(pi+1)+" 頁 / 共 "+pages.length+" 頁", PW-M, PH-M+14);
       return new Promise(function(resolve){
@@ -1372,8 +1587,10 @@
           abnormal.push(row.dateLabel+" "+MACHINES[i].short+" 異常（執行人 "
             +(c.executor||"—")+"）");
       });
-      if (row.kind==="abnormal" && row.notes.length)
-        abnormal.push("　"+row.notes.join("；"));
+      (row.anomalies||[]).forEach(function(a){
+        abnormal.push("　分析及評估："+a.analysis+"；改進或修正措施："+a.improvement
+          +(a.recovery?"；復歸時間："+a.recovery:""));
+      });
     });
     if (abnormal.length) lines.push("異常紀錄：", abnormal.join("\n"));
     return lines.join("\n");
@@ -1438,6 +1655,7 @@
   el.exportPdf.addEventListener("click", function(){ startExport("pdf"); });
 
   /* ---------- events ---------- */
+  el.recordTime.addEventListener("input",function(e){ form().time = e.target.value || DEFAULT_TIME; });
   el.confirmBtn.addEventListener("click",openConfirm);
   el.confirmBtnMobile.addEventListener("click",openConfirm);
   el.cancelBtn.addEventListener("click",cancelEdit);
@@ -1501,9 +1719,13 @@
     tableReady=true;
     records=(r.data||[]).map(function(row){
       var d=new Date(row.created_at);
-      return {date:row.record_date,dateLabel:row.record_date,version:row.version||1,
+      var raw=row.machines||[];
+      var items=Array.isArray(raw)?raw:(raw.items||[]);
+      var rtime=Array.isArray(raw)?DEFAULT_TIME:(raw.time||DEFAULT_TIME);
+      return {date:row.record_date,dateLabel:row.record_date,version:row.version||1,time:rtime,
         savedLabel:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
-        timeLabel:pad(d.getHours())+":"+pad(d.getMinutes()),machines:row.machines||[]};
+        timeLabel:pad(d.getHours())+":"+pad(d.getMinutes()),
+        machines:MACHINES.map(function(_,i){return normMachine(items[i],i);})};
     });
     forms={}; resetMachineOpen(); renderAll();
   }
