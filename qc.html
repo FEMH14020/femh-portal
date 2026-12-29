@@ -1427,32 +1427,32 @@
 
     /* 預先算每個區塊高度做分頁 */
     var blocks = [];
-    blocks.push({type:"monthHeader", h:30});
+    blocks.push({type:"monthHeader", h:34});
     exp.rows.forEach(function(row,ri){
-      blocks.push({type:"day", row:row, ri:ri, h:27});
+      blocks.push({type:"day", row:row, ri:ri, h:29});
     });
-    blocks.push({type:"section", title:"異常說明", h:34});
-    blocks.push({type:"anomalyHeader", h:26});
+    blocks.push({type:"section", title:"異常說明", h:44});
+    blocks.push({type:"anomalyHeader", h:30});
     if (anomalies.length){
       anomalies.forEach(function(a){
         var lines = Math.max(wrap(a.analysis,aColW[2]-14,10).length,
                              wrap(a.improvement,aColW[3]-14,10).length,
                              wrap(a.machine,aColW[1]-14,10).length);
-        blocks.push({type:"anomaly", a:a, h:Math.max(27,lines*13+10)});
+        blocks.push({type:"anomaly", a:a, h:Math.max(32,lines*15+12)});
       });
     } else {
-      blocks.push({type:"text", text:"本月無異常。", h:22});
+      blocks.push({type:"text", text:"本月無異常。", h:28});
     }
-    blocks.push({type:"section", title:"品保程序（校驗項目與校驗儀器）", h:34});
+    blocks.push({type:"section", title:"品保程序（校驗項目與校驗儀器）", h:44});
     QA_REF.forEach(function(q){
       var lines = wrap(q[1],CW-16,10.5);
-      blocks.push({type:"qa", title:q[0], lines:lines, h:18+lines.length*14+8});
+      blocks.push({type:"qa", title:q[0], lines:lines, h:22+lines.length*16+10});
     });
     blocks.push({type:"note",
-      text:"合格＝分析及評估符合容許值／依原廠規定，改進或修正措施無。時間為每日完成確認時間。紀錄保存三年。匯出時間 "+exp.exportedAt,
-      h:30});
+      text:"合格＝分析及評估符合容許值／依原廠規定，改進或修正措施無。紀錄保存三年。",
+      h:28});
 
-    var titleH = 78, runH = 34, footerH = 26;
+    var titleH = 68, runH = 38, footerH = 26;
     var pages = [], cur = [], used = 0, first = true;
     function avail(){ return PH - M - (first?titleH:runH) - footerH; }
     blocks.forEach(function(b,bi){
@@ -1466,6 +1466,9 @@
       }
       if (cur.length && used + need > avail()){
         pages.push(cur); cur = []; used = 0; first = false;
+        /* 跨頁重複表頭，下一頁看得懂欄位 */
+        if (b.type==="day"){ cur.push({type:"monthHeader", h:34}); used = 34; }
+        else if (b.type==="anomaly"){ cur.push({type:"anomalyHeader", h:30}); used = 30; }
       }
       cur.push(b); used += b.h;
     });
@@ -1488,14 +1491,13 @@
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
         ctx.fillStyle = "#c2410c"; ctx.font = "900 23px "+FONT;
         ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel, M, y+44);
-        ctx.font = "400 10.5px "+FONT; ctx.fillStyle = "#8a7a68";
-        ctx.fillText(exp.summaryText, M, y+62);
         y += titleH;
       } else {
         ctx.fillStyle = "#2b2118"; ctx.font = "900 13px "+FONT;
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
         ctx.fillStyle = "#c2410c"; ctx.font = "900 13px "+FONT;
-        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel+"（續）", M+190, y+14);
+        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel,
+                     M + ctx.measureText("亞東紀念醫院 核子醫學科").width + 16, y+14);
         y += runH;
       }
       pageBlocks.forEach(function(b){
@@ -1525,9 +1527,9 @@
             if (row.cells){
               var c = row.cells[mi];
               ctx.fillStyle = c.result==="pass" ? "#15803d" : c.result==="abnormal" ? "#b42318" : "#8a7a68";
-              ctx.font = "900 11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-1);
+              ctx.font = "900 11px "+FONT; ctx.fillText(c.status,ccx,y+h/2-2);
               ctx.fillStyle = "#a08b74"; ctx.font = "400 9.5px "+FONT;
-              ctx.fillText(c.executor||"—",ccx,y+h/2+11.5);
+              ctx.fillText(c.executor||"—",ccx,y+h/2+13);
             } else if (mi===0 && (row.kind==="holiday"||row.kind==="pending"||row.kind==="future")){
               ctx.fillStyle = row.kind==="pending" ? "#8a7a68" : "#c2a98c";
               ctx.font = (row.kind==="pending"?"900 ":"400 ")+"11px "+FONT;
@@ -1538,11 +1540,11 @@
           }
           y += h;
         } else if (b.type==="section"){
-          y += 12;
+          y += 16;
           ctx.textAlign = "left"; ctx.fillStyle = "#2b2118"; ctx.font = "900 14px "+FONT;
-          ctx.fillText(b.title, M, y+14);
-          ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+20,CW,1.5);
-          y += b.h - 12;
+          ctx.fillText(b.title, M, y+16);
+          ctx.fillStyle = "#eadfce"; ctx.fillRect(M,y+24,CW,1.5);
+          y += b.h - 16;
         } else if (b.type==="anomalyHeader"){
           ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
           ["日期","機器","分析及評估","改進或修正措施","復歸時間"].forEach(function(hd,ci){
@@ -1558,31 +1560,39 @@
           vals.forEach(function(v,ci){
             ctx.textAlign = ci<2||ci===4 ? "center" : "left";
             var lines = wrap(v,aColW[ci]-14,10);
-            var ly = y + ah/2 - (lines.length-1)*6.5 + 3.5;
+            var ly = y + ah/2 - (lines.length-1)*7.5 + 3.5;
             lines.forEach(function(ln,li){
-              ctx.fillText(ln, ci<2||ci===4 ? aColX[ci]+aColW[ci]/2 : aColX[ci]+7, ly+li*13);
+              ctx.fillText(ln, ci<2||ci===4 ? aColX[ci]+aColW[ci]/2 : aColX[ci]+7, ly+li*15);
             });
           });
           y += ah;
         } else if (b.type==="text"){
           ctx.textAlign = "left"; ctx.fillStyle = "#4a3b2c"; ctx.font = "400 11px "+FONT;
-          ctx.fillText(b.text,M,y+14); y += b.h;
+          ctx.fillText(b.text,M,y+17); y += b.h;
         } else if (b.type==="qa"){
-          ctx.textAlign = "left"; ctx.fillStyle = "#c2410c"; ctx.font = "900 11.5px "+FONT;
-          ctx.fillText(b.title,M,y+13);
+          /* 只有標題燒橘，括號內儀器名稱與內文同深棕 */
+          ctx.textAlign = "left";
+          var qaSplit = b.title.indexOf("（");
+          var qaHead = qaSplit>=0 ? b.title.slice(0,qaSplit) : b.title;
+          var qaTail = qaSplit>=0 ? b.title.slice(qaSplit) : "";
+          ctx.fillStyle = "#c2410c"; ctx.font = "900 11.5px "+FONT;
+          ctx.fillText(qaHead,M,y+15);
+          var qaHeadW = ctx.measureText(qaHead).width;
+          if (qaTail){
+            ctx.fillStyle = "#4a3b2c"; ctx.font = "400 11.5px "+FONT;
+            ctx.fillText(qaTail, M + qaHeadW + 6, y+15);
+          }
           ctx.fillStyle = "#4a3b2c"; ctx.font = "400 10.5px "+FONT;
-          b.lines.forEach(function(ln,li){ ctx.fillText(ln,M+8,y+30+li*14); });
+          b.lines.forEach(function(ln,li){ ctx.fillText(ln,M+8,y+36+li*16); });
           y += b.h;
         } else if (b.type==="note"){
-          y += 8;
+          y += 10;
           ctx.textAlign = "left"; ctx.fillStyle = "#8a7a68"; ctx.font = "400 9.5px "+FONT;
-          wrap(b.text,CW,9.5).forEach(function(ln,li){ ctx.fillText(ln,M,y+12+li*13); });
+          wrap(b.text,CW,9.5).forEach(function(ln,li){ ctx.fillText(ln,M,y+13+li*15); });
           y += b.h;
         }
       });
       ctx.fillStyle = "#8a7a68"; ctx.font = "400 9px "+FONT;
-      ctx.textAlign = "left";
-      ctx.fillText("亞東紀念醫院 核子醫學科 · 每日影像品質紀錄", M, PH-M+14);
       ctx.textAlign = "right";
       ctx.fillText("第 "+(pi+1)+" 頁 / 共 "+pages.length+" 頁", PW-M, PH-M+14);
       return new Promise(function(resolve){
