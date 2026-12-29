@@ -140,6 +140,13 @@
   .time-row label{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
   .time-row input[type="time"]{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:6px 12px;font-size:16px;color:var(--ink)}
   .time-row input[type="time"]:disabled{background:#f6f1e7;color:var(--muted)}
+  .time-row[hidden]{display:none}
+  .day-type-row{margin-top:12px}
+  .day-type-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3ecdd;border-radius:12px;padding:5px}
+  .day-type-seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:900;font-size:15px;color:var(--muted)}
+  .day-type-seg button[aria-pressed="true"]{background:#fff;color:var(--orange-dark);box-shadow:0 2px 8px rgba(120,72,20,.14)}
+  .day-type-seg button:disabled{cursor:not-allowed;opacity:.6}
+  .status-pill.holiday{background:var(--orange-soft);color:var(--orange-dark);border-color:#eec39f}
   .abnormal-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
   .abnormal-fields .field textarea{min-height:48px;resize:vertical}
   .abnormal-fields .req{color:var(--red)}
@@ -263,7 +270,7 @@
   .modal-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:18px}
   .modal-actions .cancel{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
   .modal-actions .ok{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
-  /* PDF 預覽彈窗（比照廢棄物頁：分享／關閉） */
+  /* PDF 預覽彈窗（分享／下載／關閉） */
   .pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,33,24,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
   .pdf-modal.hidden{display:none!important}
   .pdf-sheet{background:#fff;width:min(920px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
@@ -274,8 +281,9 @@
   .pdf-pages img{width:100%;display:block;border-radius:8px;margin-bottom:8px;background:#fff}
   .pdf-pages img:last-child{margin-bottom:0}
   .pdf-fallback{padding:28px 20px;text-align:center;color:var(--muted);line-height:1.7;font-size:15px}
-  .pdf-actions{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:14px}
+  .pdf-actions{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:10px;margin-top:14px}
   .pdf-actions .share{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:16.5px}
+  .pdf-actions .download{min-height:54px;border-radius:14px;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-weight:900;font-size:16.5px}
   .pdf-actions .close{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:900}
   .toast{
     position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -407,7 +415,13 @@
       </div>
       <div class="month-grid" id="monthGrid"></div>
     </div>
-    <div class="time-row">
+    <div class="day-type-row">
+      <div class="day-type-seg" role="group" aria-label="上班日或休假日">
+        <button type="button" id="dayTypeWork" aria-pressed="true">上班日</button>
+        <button type="button" id="dayTypeHoliday" aria-pressed="false">休假日</button>
+      </div>
+    </div>
+    <div class="time-row" id="timeRow">
       <label for="recordTime">完成確認時間</label>
       <input type="time" id="recordTime" value="08:30">
     </div>
@@ -556,7 +570,7 @@
   </div>
 </div>
 
-<!-- PDF 預覽彈窗：先預覽，分享／關閉 -->
+<!-- PDF 預覽彈窗：先預覽，分享／下載／關閉 -->
 <div class="pdf-modal hidden" id="pdfModal" role="dialog" aria-modal="true" aria-label="PDF 預覽">
   <div class="pdf-sheet">
     <h2>PDF 預覽</h2>
@@ -566,6 +580,7 @@
     </div>
     <div class="pdf-actions">
       <button type="button" class="share" id="pdfShareBtn">分享</button>
+      <button type="button" class="download" id="pdfDownloadBtn">下載</button>
       <button type="button" class="close" id="pdfCloseBtn">關閉</button>
     </div>
   </div>
@@ -589,6 +604,14 @@
   var WD = ["日","一","二","三","四","五","六"];
   var DEFAULT_EXECUTOR = "黃兆駿"; /* 之後連動班表帶入執行人 */
   var RECORD_START = "2026-12-01"; /* 紀錄起始日，之前不計未確認 */
+  /* 平日休診日：2026-12-25 行憲紀念日；2027 依亞東紀念醫院國定假日行事曆
+     （2027-02-09、02-10 春節初四初五開診照常、擇日補休，是上班日，不列假日） */
+  var HOLIDAYS = {"2026-12-25":1,
+    "2027-01-01":1,"2027-02-04":1,"2027-02-05":1,"2027-02-08":1,
+    "2027-03-01":1,"2027-04-05":1,"2027-04-06":1,"2027-04-30":1,
+    "2027-06-09":1,"2027-09-15":1,"2027-09-28":1,"2027-10-11":1,
+    "2027-10-25":1,"2027-12-24":1,"2027-12-31":1};
+  function isHoliday(d){ return d.getDay()===0 || d.getDay()===6 || !!HOLIDAYS[iso(d)]; }
 
   function pad(n){ return (n<10?"0":"")+n; }
   function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -618,12 +641,12 @@
       improvement:m.improvement||"", recovery:m.recovery||""};
   }
   function recordToForm(rec){
-    return {editing:false, time:rec.time||DEFAULT_TIME,
+    return {editing:false, holiday:!!rec.holiday, time:rec.time||DEFAULT_TIME,
       machines: MACHINES.map(function(_,i){ return normMachine(rec.machines[i],i); })};
   }
-  function freshForm(){
+  function freshForm(d){
     return {
-      editing:false, time:DEFAULT_TIME,
+      editing:false, holiday:d?isHoliday(d):false, time:DEFAULT_TIME,
       machines: MACHINES.map(function(m){
         return {id:m.id, result:"pass", executor:DEFAULT_EXECUTOR, note:"",
                 analysis:"", improvement:"", recovery:""};
@@ -634,7 +657,7 @@
     var key = iso(selected);
     if (!forms[key]){
       var rec = latestRecord(key);
-      forms[key] = rec ? recordToForm(rec) : freshForm();
+      forms[key] = rec ? recordToForm(rec) : freshForm(selected);
     }
     return forms[key];
   }
@@ -661,10 +684,10 @@
     for (var day=1; day<=today.getDate(); day++){
       var d = new Date(today.getFullYear(), today.getMonth(), day, 12, 0, 0);
       var rec = latestRecord(iso(d));
-      if (rec){
+      if (rec && !rec.holiday){
         if (rec.machines.some(function(m){ return m.result==="abnormal"; })) s.abnormal++;
         else s.normal++;
-      } else if (iso(d) >= RECORD_START && d.getDay()!==0 && d.getDay()!==6){
+      } else if (!rec && iso(d) >= RECORD_START && !isHoliday(d)){
         s.pending++;
       }
     }
@@ -678,7 +701,7 @@
    "statPending","statNormal","statAbnormal",
    "monthGrid","monthTitle","calendarBody","calendarToggle",
    "machinesCard","machinesDate","selectedStatus","selectedDetail",
-   "machineList","recordTime","todayBar","todayDate","todayDetail","sumStatus","issues","confirmBtn","confirmBtnMobile",
+   "machineList","recordTime","timeRow","dayTypeWork","dayTypeHoliday","todayBar","todayDate","todayDetail","sumStatus","issues","confirmBtn","confirmBtnMobile",
    "cancelBtn","cancelBtnMobile","bottomBar",
    "exportMonth","exportPrev","exportNext","exportSummary","exportExcel","exportPdf",
    "bottomEditing","modalBack","modalSub","modalBody","toast"]
@@ -711,11 +734,12 @@
       var d = new Date(year,month,day,12,0,0), key = iso(d);
       var isToday = key===iso(today), rec = latestRecord(key);
       var isFuture = d > today;
-      var isWeekend = d.getDay()===0 || d.getDay()===6;
+      var isWeekend = isHoliday(d);
       /* 狀態色：合格綠、有異常紅、未確認（平日、今天以前）琥珀黃、
          六日不上班用假日橘、還沒到的平日灰色且不可點選（未來六日仍假日橘、不可點選） */
       var status = rec
-        ? (rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass")
+        ? (rec.holiday ? "holiday"
+          : rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass")
         : (isWeekend || key < RECORD_START ? "holiday" : (isFuture ? "future" : "pending"));
       var cls = "day status-"+status
         + (key===iso(selected)?" selected":"")
@@ -726,7 +750,7 @@
         : status==="abnormal"
           ? '!<span class="saved-text"> 異常</span>'+(isToday?' · 今天':"")
           : status==="holiday"
-            ? (isToday ? "今天" : "")
+            ? ((rec&&rec.holiday?"假日":"")+(isToday?(rec&&rec.holiday?" · 今天":"今天"):""))
             : (isToday ? "今天" : "");
       var statusLabel = status==="pass" ? "，已確認，合格"
         : status==="abnormal" ? "，已確認，有異常"
@@ -756,6 +780,12 @@
 
   function renderMachines(){
     var f = form(), locked = isLocked();
+    el.dayTypeWork.setAttribute("aria-pressed", String(!f.holiday));
+    el.dayTypeHoliday.setAttribute("aria-pressed", String(!!f.holiday));
+    el.dayTypeWork.disabled = locked;
+    el.dayTypeHoliday.disabled = locked;
+    el.timeRow.hidden = !!f.holiday;
+    if (f.holiday){ el.machineList.innerHTML = ""; return; }
     el.machineList.innerHTML = f.machines.map(function(m,i){
       var meta = MACHINES[i];
       var open = !!openMachines[meta.id];
@@ -843,10 +873,10 @@
     for (var day=1; day<=days; day++){
       var d = new Date(year, month, day, 12, 0, 0);
       var rec = latestRecord(iso(d));
-      if (rec){
+      if (rec && !rec.holiday){
         confirmed++;
         if (rec.machines.some(function(m){ return m.result==="abnormal"; })) abnormal++;
-      } else if (d.getDay()!==0 && d.getDay()!==6 && d <= today){
+      } else if (!rec && !isHoliday(d) && d <= today){
         if (iso(d) >= RECORD_START) pending++;
       }
     }
@@ -870,20 +900,27 @@
       if (m.result==="pass") selPass++;
       if (m.result==="abnormal") selAbnormal++;
     });
-    var selWeekend = selected.getDay()===0 || selected.getDay()===6;
+    var selWeekend = isHoliday(selected);
     var selStatus, selClass, selDetail;
     if (editing){
       selStatus = "修改中"; selClass = "editing";
-      selDetail = selAbnormal ? "異常 "+selAbnormal+" 台" : "合格 "+selPass+"/"+MACHINES.length;
+      selDetail = form().holiday ? "休假日"
+        : selAbnormal ? "異常 "+selAbnormal+" 台" : "合格 "+selPass+"/"+MACHINES.length;
+    } else if (selRec && selRec.holiday){
+      selStatus = "假日"; selClass = "holiday";
+      selDetail = "休假日";
     } else if (selRec && selAbnormal){
       selStatus = "有異常"; selClass = "abnormal";
       selDetail = "異常 "+selAbnormal+" 台";
     } else if (selRec){
       selStatus = "已確認"; selClass = "pass";
       selDetail = "合格 "+selPass+"/"+MACHINES.length;
-    } else if (selWeekend){
+    } else if (selWeekend && form().holiday){
       selStatus = "假日"; selClass = "holiday";
       selDetail = "無需確認";
+    } else if (form().holiday){
+      selStatus = "未確認"; selClass = "pending";
+      selDetail = "休假日待儲存";
     } else {
       selStatus = "未確認"; selClass = "pending";
       selDetail = "五台待確認";
@@ -920,12 +957,17 @@
     });
     el.todayDate.textContent = fmtShort(today);
     el.sumStatus.textContent = todayEditing ? "修改中"
+      : todayRec && todayRec.holiday ? "假日"
+      : !todayRec && isHoliday(today) ? "假日"
       : !todayRec ? "未確認"
       : todayAbnormal ? "已確認 · 有異常" : "已確認";
     el.sumStatus.className = "status-pill"
-      + (todayEditing || !todayRec ? "" : todayAbnormal ? " abnormal" : " done");
+      + (todayEditing ? "" : todayRec && todayRec.holiday ? " holiday"
+        : !todayRec ? (isHoliday(today)?" holiday":"")
+        : todayAbnormal ? " abnormal" : " done");
     /* 未確認時不顯示合格台數（還沒確認，預設值不算數） */
-    el.todayDetail.textContent = todayRec ? "合格 "+todayPass+"/"+MACHINES.length : "";
+    el.todayDetail.textContent = todayRec && !todayRec.holiday
+      ? "合格 "+todayPass+"/"+MACHINES.length : "";
     el.todayBar.setAttribute("aria-label",
       "今日狀態，"+fmtDate(today)+"，"+el.sumStatus.textContent
       + (el.todayDetail.textContent ? "，"+el.todayDetail.textContent : ""));
@@ -955,6 +997,7 @@
   /* ---------- validation & save ---------- */
   function validate(){
     var f = form(), issues = [];
+    if (f.holiday) return issues;
     f.machines.forEach(function(m,i){
       if (m.result!=="notdone" && !m.executor)
         issues.push(MACHINES[i].name+" 尚未選擇執行人。");
@@ -998,8 +1041,10 @@
       return;
     }
     var f = form();
-    el.modalSub.textContent = fmtDate(selected)+" "+(f.time||DEFAULT_TIME);
-    el.modalBody.innerHTML = '<table><thead><tr><th>機器</th><th>執行人</th><th>結果</th></tr></thead><tbody>'
+    el.modalSub.textContent = fmtDate(selected)+(f.holiday?"":" "+(f.time||DEFAULT_TIME));
+    el.modalBody.innerHTML = f.holiday
+      ? '<table><tbody><tr><td><b>休假日</b></td></tr></tbody></table>'
+      : '<table><thead><tr><th>機器</th><th>執行人</th><th>結果</th></tr></thead><tbody>'
       + f.machines.map(function(m,i){
           var detail = m.result==="abnormal"
             ? '<br><span style="color:var(--red)">分析及評估：'+esc(m.analysis)
@@ -1009,7 +1054,7 @@
           return '<tr><td><b>'+esc(MACHINES[i].name)+'</b>'+detail
             + '</td><td>'+esc(m.executor||"—")+'</td><td>'+RESULT_LABEL[m.result]+'</td></tr>';
         }).join("")
-      + '</tbody></table>';
+      + (f.holiday ? "" : '</tbody></table>');
     el.modalBack.className = "modal-back show";
   }
 
@@ -1029,7 +1074,7 @@
     var f = form(), key = iso(selected), now = new Date();
     var prev = latestRecord(key);
     var rec = {
-      date:key, dateLabel:fmtDate(selected), time:f.time||DEFAULT_TIME,
+      date:key, dateLabel:fmtDate(selected), holiday:!!f.holiday, time:f.time||DEFAULT_TIME,
       version: prev ? prev.version+1 : 1,
       savedLabel: now.getFullYear()+"/"+pad(now.getMonth()+1)+"/"+pad(now.getDate())+" "+pad(now.getHours())+":"+pad(now.getMinutes()),
       timeLabel: pad(now.getHours())+":"+pad(now.getMinutes()),
@@ -1044,7 +1089,7 @@
     if (!db || !currentUser){ toast("尚未登入，紀錄未儲存"); return; }
     var okBtn=document.getElementById("modalOk"); okBtn.disabled=true;
     var r = await db.from("qc_daily_records").insert({
-      record_date:key, machines:{time:rec.time, items:rec.machines}, version:rec.version,
+      record_date:key, machines:{time:rec.time, holiday:!!rec.holiday, items:rec.machines}, version:rec.version,
       confirmed_by:(profile&&profile.display_name)||"", created_by:currentUser.id
     }).select().single();
     okBtn.disabled=false;
@@ -1057,7 +1102,9 @@
     }
     records.unshift(rec); f.editing=false;
     el.modalBack.className="modal-back"; showIssues([]); resetMachineOpen(); renderAll();
-    toast("✅ 已儲存 "+fmtShort(selected)+" QC 紀錄（第 "+rec.version+" 版）");
+    toast(rec.holiday
+      ? "✅ 已儲存 "+fmtShort(selected)+" 休假日（第 "+rec.version+" 版）"
+      : "✅ 已儲存 "+fmtShort(selected)+" QC 紀錄（第 "+rec.version+" 版）");
   }
 
   var toastTimer = null;
@@ -1083,9 +1130,11 @@
       var date = new Date(year, month, d, 12, 0, 0);
       var key = year+"-"+pad2(month+1)+"-"+pad2(d);
       var rec = latestByDate[key];
-      var weekend = date.getDay()===0 || date.getDay()===6;
+      var weekend = date.getDay()===0 || date.getDay()===6 || !!HOLIDAYS[key];
       var kind, cells = null, notes = [], anomalies = [];
-      if (rec){
+      if (rec && rec.holiday){
+        kind = "holiday"; summary.holiday++;
+      } else if (rec){
         kind = rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass";
         summary.confirmed++; summary[kind]++;
         cells = rec.machines.map(function(m){
@@ -1102,7 +1151,7 @@
       else if (date > today){ kind = "future"; }
       else { kind = "pending"; summary.pending++; }
       rows.push({day:d, dateLabel:(month+1)+"/"+d, fullDate:key,
-                 weekday:WDl[date.getDay()], time:rec?(rec.time||"08:30"):"",
+                 weekday:WDl[date.getDay()], time:rec&&!rec.holiday?(rec.time||"08:30"):"",
                  kind:kind, cells:cells, notes:notes, anomalies:anomalies});
     }
     return {
@@ -1219,6 +1268,8 @@
                   {t:"\n"+(c.executor||"—"), sz:10, color:"A08B74"}],
             fill: c.result==="abnormal" ? "FDECEA" : rowFill
           });
+        } else if (row.kind==="holiday"){
+          cells.push({runs:[{t:"假日", sz:11, color:"C2A98C"}], fill:rowFill});
         } else {
           cells.push({runs:[{t:"—", sz:11, color:"C2A98C"}], fill:rowFill});
         }
@@ -1421,6 +1472,11 @@
     var colX = [], cx0 = M;
     colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
     var machineNames = exp.headers.slice(3,8);
+    /* PDF 儀器名稱分兩行：廠牌在上、型號在下 */
+    function brandModel(name){
+      var i = String(name||"").indexOf(" ");
+      return i>0 ? [name.slice(0,i), name.slice(i+1)] : [String(name||"")];
+    }
     var aColW = [64,150,210,210,76]; /* 日期 機器 分析 改進 復歸 */
     var aColX = [], ax0 = M;
     aColW.forEach(function(w){ aColX.push(ax0); ax0 += w; });
@@ -1437,7 +1493,7 @@
       anomalies.forEach(function(a){
         var lines = Math.max(wrap(a.analysis,aColW[2]-14,10).length,
                              wrap(a.improvement,aColW[3]-14,10).length,
-                             wrap(a.machine,aColW[1]-14,10).length);
+                             brandModel(a.machine).length);
         blocks.push({type:"anomaly", a:a, h:Math.max(32,lines*15+12)});
       });
     } else {
@@ -1505,7 +1561,7 @@
           ctx.fillStyle = "#8a7a68"; ctx.font = "700 10.5px "+FONT; ctx.textAlign = "center";
           var heads = ["日期","時間"].concat(machineNames);
           heads.forEach(function(hd,ci){
-            var lines = ci>=2 ? wrapWords(ctx,hd,colW[ci]-10) : [hd];
+            var lines = ci>=2 ? brandModel(hd) : [hd];
             var ly = y + b.h/2 - (lines.length-1)*6.5 + 3.5;
             lines.forEach(function(ln,li){ ctx.fillText(ln,colX[ci]+colW[ci]/2,ly+li*13); });
           });
@@ -1559,7 +1615,7 @@
           var vals = [a.dateLabel,a.machine,a.analysis,a.improvement,a.recovery||"—"];
           vals.forEach(function(v,ci){
             ctx.textAlign = ci<2||ci===4 ? "center" : "left";
-            var lines = wrap(v,aColW[ci]-14,10);
+            var lines = ci===1 ? brandModel(v) : wrap(v,aColW[ci]-14,10);
             var ly = y + ah/2 - (lines.length-1)*7.5 + 3.5;
             lines.forEach(function(ln,li){
               ctx.fillText(ln, ci<2||ci===4 ? aColX[ci]+aColW[ci]/2 : aColX[ci]+7, ly+li*15);
@@ -1678,7 +1734,26 @@
     toast("已下載 "+item.filename);
     return Promise.resolve();
   }
-  /* PDF 先預覽再分享：彈窗只有分享／關閉，關閉釋放 blob URL */
+  /* PDF 彈窗分享：只走系統分享，不支援時提示改用下載，不自動下載 */
+  function shareOnlyExportItem(item){
+    var file = new File([item.blob], item.filename, {type:item.mime});
+    if (!canShareFile(file)){
+      toast("此裝置不支援分享，請改用下載");
+      return Promise.resolve();
+    }
+    return navigator.share({
+      files:[file],
+      title:item.exp.title+"（"+item.exp.monthLabel+"）",
+      text:shareText(item.exp)
+    }).then(function(){
+      toast("已分享 "+item.exp.monthLabel+" "+item.kind+" 紀錄");
+    }).catch(function(err){
+      if (err && err.name==="AbortError") return; /* 使用者取消分享 */
+      toast("分享失敗，請改用下載");
+    });
+  }
+  /* PDF 先預覽：彈窗分享／下載／關閉，關閉釋放 blob URL */
+
   var pdfPreview = null; /* {item, urls} */
   function closePdfPreview(){
     document.getElementById("pdfModal").classList.add("hidden");
@@ -1705,7 +1780,12 @@
     document.getElementById("pdfModal").scrollTop = 0;
   }
   document.getElementById("pdfShareBtn").addEventListener("click", function(){
-    if (pdfPreview) shareExportItem(pdfPreview.item);
+    if (pdfPreview) shareOnlyExportItem(pdfPreview.item);
+  });
+  document.getElementById("pdfDownloadBtn").addEventListener("click", function(){
+    if (!pdfPreview) return;
+    downloadBlob(pdfPreview.item.blob, pdfPreview.item.filename);
+    toast("已下載 "+pdfPreview.item.filename);
   });
   document.getElementById("pdfCloseBtn").addEventListener("click", closePdfPreview);
   document.getElementById("pdfModal").addEventListener("click", function(e){
@@ -1736,6 +1816,17 @@
 
   /* ---------- events ---------- */
   el.recordTime.addEventListener("input",function(e){ form().time = e.target.value || DEFAULT_TIME; });
+  el.dayTypeWork.addEventListener("click",function(){
+    if (isLocked()) return;
+    form().holiday = false;
+    form().machines.forEach(function(m){ if (!m.executor) m.executor = DEFAULT_EXECUTOR; });
+    showIssues([]); renderAll();
+  });
+  el.dayTypeHoliday.addEventListener("click",function(){
+    if (isLocked()) return;
+    form().holiday = true;
+    showIssues([]); renderAll();
+  });
   el.confirmBtn.addEventListener("click",openConfirm);
   el.confirmBtnMobile.addEventListener("click",openConfirm);
   el.cancelBtn.addEventListener("click",cancelEdit);
@@ -1804,6 +1895,7 @@
       var items=Array.isArray(raw)?raw:(raw.items||[]);
       var rtime=Array.isArray(raw)?DEFAULT_TIME:(raw.time||DEFAULT_TIME);
       return {date:row.record_date,dateLabel:row.record_date,version:row.version||1,time:rtime,
+        holiday:!Array.isArray(raw)&&!!raw.holiday,
         savedLabel:d.getFullYear()+"/"+pad(d.getMonth()+1)+"/"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
         timeLabel:pad(d.getHours())+":"+pad(d.getMinutes()),
         machines:MACHINES.map(function(_,i){return normMachine(items[i],i);})};
