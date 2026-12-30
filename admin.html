@@ -489,6 +489,10 @@
   .acct-row .st{font-size:13px;color:var(--sub)}
   .acct-panel{border:1px solid var(--line);border-radius:16px;padding:6px 16px 16px;margin-top:12px}
   .acct-panel img.qr{display:block;width:180px;height:180px;margin:12px auto}
+  .mfa-secret{margin-top:10px}
+  .mfa-secret-row{display:flex;gap:8px;align-items:stretch}
+  .mfa-secret-row input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;letter-spacing:.04em}
+  .login-card .mfa-copy{width:auto;min-height:44px;margin-top:0;padding:0 16px;flex:none;background:#fff;color:var(--orange);border:1px solid var(--line);font-size:14px}
   .my-sheet .my-acct{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:999px;background:var(--orange);color:#fff;font-size:15px;cursor:pointer}
   @media (max-width:640px){ .topbar #authAccountBtn{width:40px;height:40px;min-width:40px;min-height:40px} }
 .site-foot{margin-top:40px;padding:22px 4px 8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:space-between;font-size:12.5px;letter-spacing:.06em;line-height:1.8;color:var(--muted,#8a7f72)}
@@ -547,8 +551,9 @@
 <button type="button" class="acct-row" id="acctMfaToggle" aria-expanded="false"><span>兩階段驗證設定</span><span class="st" id="acctMfaState">›</span></button>
 <div class="acct-panel" id="acctMfaPanel" hidden>
 <div id="mfaEnrollBox" hidden>
-<p class="auth-note">用驗證器 App（Google Authenticator 等）掃描 QR code，再輸入 App 顯示的 6 位數驗證碼完成綁定。</p>
+<p class="auth-note">用驗證器 App（Google Authenticator 等）掃描 QR code，再輸入 App 顯示的 6 位數驗證碼完成綁定。手機無法掃自己的畫面時，可複製下方手動輸入碼貼到驗證器 App 新增，或長按 QR code 加入。</p>
 <img class="qr" id="mfaQr" alt="兩階段驗證 QR code">
+<div class="mfa-secret" id="mfaSecretBox" hidden><label for="mfaSecret">手動輸入碼</label><div class="mfa-secret-row"><input id="mfaSecret" type="text" readonly autocomplete="off" spellcheck="false"><button type="button" class="mfa-copy" id="mfaSecretCopy">複製</button></div></div>
 <label for="mfaEnrollCode">驗證碼</label><input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
 <button type="button" id="mfaEnrollBtn">完成綁定</button>
 </div>
@@ -2440,6 +2445,9 @@ async function startEnroll(){
     var qr=en.data.totp&&en.data.totp.qr_code;
     if(qr)$("mfaQr").src=qr.indexOf("data:")===0?qr:
       "data:image/svg+xml;utf-8,"+encodeURIComponent(qr);
+    var secret=en.data.totp&&en.data.totp.secret;
+    if(secret){$("mfaSecret").value=secret;$("mfaSecretBox").hidden=false;}
+    else{$("mfaSecret").value="";$("mfaSecretBox").hidden=true;}
     $("mfaEnrollBox").hidden=false;
   }catch(e){setMsg("acctMfaMsg","無法開始綁定，請稍後再試。");}
 }
@@ -2454,13 +2462,20 @@ async function doEnrollVerify(){
     var v=await db.auth.mfa.verify({factorId:enrollFactorId,
       challengeId:c.data.id,code:code});
     if(v.error){setMsg("acctMfaMsg","驗證碼不正確。");return;}
-    enrollFactorId=null;$("mfaEnrollCode").value="";
+    enrollFactorId=null;$("mfaEnrollCode").value="";$("mfaSecret").value="";$("mfaSecretBox").hidden=true;
     setMsg("acctMfaMsg","綁定完成，之後登入需輸入驗證碼。",true);
     refreshMfaState(true);
   }catch(e){setMsg("acctMfaMsg","驗證失敗，請稍後再試。");}
   finally{btn.disabled=false;}
 }
 $("mfaEnrollBtn").addEventListener("click",doEnrollVerify);
+$("mfaSecretCopy").addEventListener("click",async function(){
+  var v=$("mfaSecret").value;if(!v)return;
+  var btn=this;
+  try{await navigator.clipboard.writeText(v);}
+  catch(e){$("mfaSecret").select();document.execCommand("copy");}
+  btn.textContent="已複製";setTimeout(function(){btn.textContent="複製";},1600);
+});
 $("mfaEnrollCode").addEventListener("keydown",function(e){
   if(e.key==="Enter")doEnrollVerify();});
 $("mfaUnenrollBtn").addEventListener("click",async function(){
