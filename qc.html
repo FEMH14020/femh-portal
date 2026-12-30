@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://hsunaclcuhwccgoslsdr.supabase.co; connect-src 'self' https://hsunaclcuhwccgoslsdr.supabase.co wss://hsunaclcuhwccgoslsdr.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
-<title>每日影像品質紀錄｜核醫科數位管理</title>
+<title>影像品質管理｜核醫科數位管理</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -385,7 +385,7 @@
 
   <header class="page-head">
     <p class="org">亞東紀念醫院 核子醫學科</p>
-    <h1>每日影像品質紀錄</h1>
+    <h1>影像品質管理</h1>
     <div class="rule" aria-hidden="true"></div>
   </header>
 
@@ -1260,7 +1260,7 @@
         + cells.map(function(c,i){ return cellXml(COLS[i]+r, c); }).join("") + "</row>");
     }
     pushRow(28, [{runs:[{t:exp.title, sz:16, b:true}], align:"left", border:false}]);
-    pushRow(22, [{runs:[{t:"每日影像品質紀錄 · "+exp.monthLabel, sz:13, b:true, color:"C2410C"}], align:"left", border:false}]);
+    pushRow(22, [{runs:[{t:"影像品質管理 · "+exp.monthLabel, sz:13, b:true, color:"C2410C"}], align:"left", border:false}]);
     pushRow(19, [{runs:[{t:exp.summaryText+" · 匯出時間 "+exp.exportedAt,
                           sz:10.5, color:"8A7A68"}], align:"left", border:false}]);
     pushRow(36, exp.headers.map(function(h){
@@ -1555,13 +1555,13 @@
         ctx.fillStyle = "#2b2118"; ctx.font = "700 15px "+FONT;
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
         ctx.fillStyle = "#c2410c"; ctx.font = "700 23px "+FONT;
-        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel, M, y+44);
+        ctx.fillText("影像品質管理 · "+exp.monthLabel, M, y+44);
         y += titleH;
       } else {
         ctx.fillStyle = "#2b2118"; ctx.font = "700 13px "+FONT;
         ctx.fillText("亞東紀念醫院 核子醫學科", M, y+14);
         ctx.fillStyle = "#c2410c"; ctx.font = "700 13px "+FONT;
-        ctx.fillText("每日影像品質紀錄 · "+exp.monthLabel,
+        ctx.fillText("影像品質管理 · "+exp.monthLabel,
                      M + ctx.measureText("亞東紀念醫院 核子醫學科").width + 16, y+14);
         y += runH;
       }
@@ -1703,7 +1703,7 @@
   }
   function makeExportFile(format){
     var exp = currentExport();
-    var base = "每日QC紀錄-"+exp.year+"-"+pad(exp.month+1);
+    var base = "影像品質管理-"+exp.year+"-"+pad(exp.month+1);
     if (format==="excel"){
       var mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       var blob = new Blob([buildXlsx(exp)], {type:mime});

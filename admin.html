@@ -478,6 +478,20 @@
   .login-links{display:flex;gap:10px;margin-top:14px}
   .login-links a{flex:1;text-align:center;padding:11px 4px;font-size:14.5px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;color:var(--orange);font-weight:700;text-decoration:none;background:#fff}
   button.pill{font:inherit;cursor:pointer}
+  [hidden]{display:none!important}
+  .topbar #authAccountBtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:999px;color:#8a7a63}
+  .auth-link{display:block;width:100%;min-height:44px;margin-top:6px!important;background:none!important;color:var(--orange)!important;font-size:14.5px!important}
+  .auth-msg{color:var(--red);font-size:13.5px;min-height:20px;margin-top:10px}
+  .auth-msg.ok{color:#15803d}
+  .auth-note{font-size:13.5px;color:var(--sub);line-height:1.6;margin:10px 0 0}
+  .login-card h2{font-size:20px;margin:4px 0 6px}
+  .acct-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:52px;margin-top:12px!important;padding:12px 16px;background:#fff!important;color:var(--ink,#333)!important;border:1px solid var(--line)!important;font-size:15.5px!important;text-align:left}
+  .acct-row .st{font-size:13px;color:var(--sub)}
+  .acct-panel{border:1px solid var(--line);border-radius:16px;padding:6px 16px 16px;margin-top:12px}
+  .acct-panel img.qr{display:block;width:180px;height:180px;margin:12px auto}
+  .my-sheet .my-acct{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:999px;background:var(--orange);color:#fff;font-size:15px;cursor:pointer}
+  @media (max-width:640px){ .topbar #authAccountBtn{width:40px;height:40px;min-width:40px;min-height:40px} }
+.site-foot{margin-top:40px;padding:22px 4px 8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:space-between;font-size:12.5px;letter-spacing:.06em;line-height:1.8;color:var(--muted,#8a7f72)}
 </style>
 </head>
 <body class="guest">
@@ -485,10 +499,65 @@
 <button type="button" class="login-close" id="loginClose">關閉</button>
 <div style="color:var(--orange);font-weight:700;letter-spacing:.14em;font-size:12px">亞東紀念醫院 核子醫學科</div>
 <h1>核醫科數位管理</h1>
+<div id="authViewLogin">
 <label for="loginEmail">帳號</label><input id="loginEmail" type="email" autocomplete="username">
 <label for="loginPw">密碼</label><input id="loginPw" type="password" autocomplete="current-password">
 <button type="button" id="loginBtn">登入</button><div id="loginMsg" role="alert"></div>
-<div class="login-links"><a href="./#radiographer" target="_top">放射師網站</a><a href="./#student" target="_top">實習學生</a></div>
+<button type="button" class="auth-link" id="forgotLink">忘記密碼</button>
+</div>
+<div id="authViewForgot" hidden>
+<h2>忘記密碼</h2>
+<p class="auth-note">輸入帳號信箱，我們會寄出重設密碼連結。</p>
+<label for="forgotEmail">帳號</label><input id="forgotEmail" type="email" autocomplete="username">
+<button type="button" id="forgotBtn">寄送重設信</button>
+<div class="auth-msg" id="forgotMsg" role="alert"></div>
+<button type="button" class="auth-link" id="forgotBack">返回登入</button>
+</div>
+<div id="authViewReset" hidden>
+<h2>設定新密碼</h2>
+<p class="auth-note">至少 12 字元，含英文字母與數字。</p>
+<label for="resetPw">新密碼</label><input id="resetPw" type="password" autocomplete="new-password">
+<label for="resetPw2">再次輸入新密碼</label><input id="resetPw2" type="password" autocomplete="new-password">
+<button type="button" id="resetBtn">設定新密碼</button>
+<div class="auth-msg" id="resetMsg" role="alert"></div>
+<button type="button" class="auth-link" id="resetCancel">取消</button>
+</div>
+<div id="authViewMfa" hidden>
+<h2>兩階段驗證</h2>
+<p class="auth-note">請輸入驗證器 App 顯示的 6 位數驗證碼。</p>
+<label for="mfaCode">驗證碼</label><input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+<button type="button" id="mfaBtn">驗證</button>
+<div class="auth-msg" id="mfaMsg" role="alert"></div>
+<button type="button" class="auth-link" id="mfaCancel">取消登入</button>
+</div>
+</div></div>
+<div class="login-wrap" id="accountWrap" role="dialog" aria-modal="true" aria-label="帳號設定"><div class="login-card">
+<button type="button" class="login-close" id="accountClose">關閉</button>
+<div style="color:var(--orange);font-weight:700;letter-spacing:.14em;font-size:12px">帳號設定</div>
+<h1 id="accountName" style="font-size:22px;margin-bottom:6px">—</h1>
+<button type="button" class="acct-row" id="acctChangeToggle" aria-expanded="false"><span>更改密碼</span><span class="st">›</span></button>
+<div class="acct-panel" id="acctChangePanel" hidden>
+<label for="chgOld">目前密碼</label><input id="chgOld" type="password" autocomplete="current-password">
+<label for="chgNew">新密碼（至少 12 字元，含英文字母與數字）</label><input id="chgNew" type="password" autocomplete="new-password">
+<label for="chgNew2">再次輸入新密碼</label><input id="chgNew2" type="password" autocomplete="new-password">
+<div id="chgNonceRow" hidden><label for="chgNonce">信箱驗證碼</label><input id="chgNonce" type="text" inputmode="numeric" autocomplete="one-time-code"></div>
+<button type="button" id="chgBtn">更改密碼</button>
+<div class="auth-msg" id="chgMsg" role="alert"></div>
+</div>
+<button type="button" class="acct-row" id="acctMfaToggle" aria-expanded="false"><span>兩階段驗證設定</span><span class="st" id="acctMfaState">›</span></button>
+<div class="acct-panel" id="acctMfaPanel" hidden>
+<div id="mfaEnrollBox" hidden>
+<p class="auth-note">用驗證器 App（Google Authenticator 等）掃描 QR code，再輸入 App 顯示的 6 位數驗證碼完成綁定。</p>
+<img class="qr" id="mfaQr" alt="兩階段驗證 QR code">
+<label for="mfaEnrollCode">驗證碼</label><input id="mfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+<button type="button" id="mfaEnrollBtn">完成綁定</button>
+</div>
+<div id="mfaBoundBox" hidden>
+<p class="auth-note">兩階段驗證已綁定，登入時需輸入驗證碼。</p>
+<button type="button" id="mfaUnenrollBtn">解除綁定</button>
+</div>
+<div class="auth-msg" id="acctMfaMsg" role="alert"></div>
+</div>
 </div></div>
 <div class="wrap" id="top">
 
@@ -496,7 +565,7 @@
     <a class="pill entry" href="./#radiographer" target="_top" aria-label="放射師網站" title="放射師網站"><span class="entry-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="12" cy="12" r="1.55" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.1"/><ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(120 12 12)"/><circle cx="20.6" cy="8.2" r="1.15" fill="currentColor" stroke="none"/></svg></span></a><a class="pill entry" href="./#student" target="_top" aria-label="實習學生" title="實習學生"><span class="entry-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.2C10.6 4.8 8.3 4.1 5.5 4.1v13.6c2.8 0 5.1.7 6.5 2.1 1.4-1.4 3.7-2.1 6.5-2.1V4.1c-2.8 0-5.1.7-6.5 2.1Z"/><path d="M12 6.2v13.6"/></svg></span></a>
     <span class="spacer"></span>
     <button type="button" class="pill" id="authLoginBtn">登入</button>
-    <span class="pill" id="authHi" hidden>Hi</span><button type="button" class="pill" id="authLogout" hidden>登出</button>
+    <span class="pill" id="authHi" hidden>Hi</span><button type="button" class="pill" id="authAccountBtn" hidden aria-label="帳號設定" title="帳號設定"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg></button><button type="button" class="pill" id="authLogout" hidden>登出</button>
   </div>
 
   <div class="head">
@@ -561,7 +630,7 @@
           <button type="button" class="fn-head" aria-expanded="false" data-target="fn-qc">
             <span class="ic green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
             <span class="tx">
-              <span class="t">每日影像品質紀錄</span>
+              <span class="t">影像品質管理</span>
               <span class="m" style="display:block" id="fn-qc-m">載入中</span>
             </span>
             <span class="num"><span class="n" id="fn-qc-n">0</span><span class="u"> 筆</span></span>
@@ -660,6 +729,11 @@
     <div class="month-events yw-events" id="yw-events" aria-live="polite"></div>
   </section>
 
+  <footer class="site-foot">
+    <span>© 2026 亞東紀念醫院 核子醫學科</span>
+    <span>本網站僅供科內使用</span>
+    <span>內容由 AI 協助彙整，可能有誤，請以正式資料為主</span>
+  </footer>
 </div>
 
 <div class="my-sheet" id="my-sheet">Hi</div>
@@ -778,7 +852,7 @@
       if (days[d].s === "bad")
         evs.push({d:d, kind:"bad", label:"異常", text:(days[d].note || "").replace("，其餘合格", ""), who:days[d].who});
       else if (days[d].s === "warn")
-        evs.push({d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
+        evs.push({d:d, kind:"warn", label:"未確認", text:"影像品質管理未確認，待補確認"});
     }
     wasteRecords().filter(function(r){ return r.st === "wait"; }).forEach(function(r){
       evs.push({d:r.d, kind:"waste", label:"廢棄物",
@@ -838,7 +912,7 @@
       document.getElementById("fn-sel-text").textContent =
         md(calSelDay);
 
-    // 每日影像品質紀錄：整月上班日逐日列（完整紀錄）
+    // 影像品質管理：整月上班日逐日列（完整紀錄）
     var qcRows = [], latest = null;
     for (var d = calDim; d >= 1; d--) {
       var info = days[d];
@@ -851,7 +925,7 @@
              : '<span class="tag amber"><i></i>未確認</span>';
       qcRows.push('<div class="row' + rowCls(d) + '" data-day="' + d + '"><span class="d">' + md(d) +
         '</span><span class="v">' + esc(v) + '</span><span class="who">' + esc(info.who || "") + "</span>" + tg +
-        (info.row ? delBtn("qc_daily_records", info.row.id, info.row.created_by, md(d) + " 影像品質紀錄") : "") + "</div>");
+        (info.row ? delBtn("qc_daily_records", info.row.id, info.row.created_by, md(d) + " 影像品質管理") : "") + "</div>");
     }
     document.getElementById("fn-qc-n").textContent = calCounts.pass + calCounts.bad;
     document.getElementById("fn-qc-m").textContent = latest
@@ -1029,12 +1103,12 @@
         if (id === null || machineIds.indexOf(id) >= 0)
           items.push({icon:excIconClock, cls:"amber",
             title:TODAY_M + "/" + d + " " + (id ? clusterNames[id] + " " : "") +
-              '每日影像品質紀錄 <span class="warn">未確認</span>',
+              '影像品質管理 <span class="warn">未確認</span>',
             meta:"上班日未見確認紀錄" + (TODAY - d > 0 ? " · 已過 " + (TODAY - d) + " 天" : " · 今日待確認"),
             rows:[["日期", TODAY_Y + "/" + TODAY_M + "/" + d + "（" +
                     dowName[new Date(TODAY_Y, TODAY_M-1, d).getDay()] + "）上班日"],
                   ["狀態", id ? "當日無確認紀錄（五台皆未確認）" : "五台皆無確認紀錄"],
-                  ["處理","回每日影像品質紀錄頁補確認"]]});
+                  ["處理","回影像品質管理頁補確認"]]});
       }
     }
     // 異常未復歸跨月保留，直到復歸時間填上
@@ -1049,7 +1123,7 @@
             meta:esc(it.analysis || it.note || "異常尚無復歸時間"),
             rows:[["日期", k],["儀器", esc(it.name)],
                   ["分析及評估", esc(it.analysis || it.note || "—")],
-                  ["改進措施", esc(it.improvement || "—")],["處理","回每日影像品質紀錄頁更新"]]});
+                  ["改進措施", esc(it.improvement || "—")],["處理","回影像品質管理頁更新"]]});
       });
     });
     REAL.waste.filter(function(r){ return r.status === "wait"; }).forEach(function(r){
@@ -1178,7 +1252,7 @@
         if (info.s === "bad")
           evs.push({m:m, d:d, kind:"bad", label:"異常", text:(info.note || "").replace("，其餘合格", ""), who:info.who});
         else if (info.s === "warn")
-          evs.push({m:m, d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
+          evs.push({m:m, d:d, kind:"warn", label:"未確認", text:"影像品質管理未確認，待補確認"});
       }
       REAL.waste.forEach(function(r){
         if (r.status === "wait" && +String(r.cleanup_date).slice(0,4) === yearView &&
@@ -1925,7 +1999,7 @@
       var bad = items.filter(function(it){ return it.result === "abnormal"; });
       records.push({type:"qc" + (bad.length ? " bad" : ""), sort:k,
         when:k.slice(5).replace("-", "/") + " " + ((row.machines && row.machines.time) || "08:30"),
-        what:"每日影像品質紀錄" + (qcHoliday(row) ? " · 休假日"
+        what:"影像品質管理" + (qcHoliday(row) ? " · 休假日"
           : bad.length ? ' · <span class="bad-t">' + bad.map(function(it){ return esc(it.name); }).join("、") + " 異常</span>"
           : " · 合格"),
         tag:(bad.length && bad.every(function(it){ return !!it.recovery; }))
@@ -1992,20 +2066,66 @@ var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
 var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
 var db=null,currentUser=null,profile=null;
 var authSeq=0, guardingUid=null; /* B03/B04 序號防 race：舊請求回來不覆蓋新狀態 */
-function msg(t){document.getElementById("loginMsg").textContent=t||"";}
+var pendingMfa=false, recoveryMode=false, mfaLoginFactorId=null, enrollFactorId=null;
+var forgotCooldownUntil=0, forgotTimer=null;
+function $(id){return document.getElementById(id);}
+function msg(t){$("loginMsg").textContent=t||"";}
+function setMsg(id,t,ok){var e=$(id);e.textContent=t||"";e.classList.toggle("ok",!!ok);}
+function escHtml(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var COMMON_PW=["password","123456","qwerty","abc123","111111","letmein","admin",
+  "password123","password1234","qwerty123456","123456789012"];
+function pwPolicyError(pw,oldPw){
+  if(pw.length<12)return "密碼至少需要 12 字元。";
+  if(!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw))return "密碼需含英文字母與數字。";
+  if(COMMON_PW.indexOf(pw.toLowerCase())>=0)return "這組密碼太常見，請換一組。";
+  if(oldPw&&pw===oldPw)return "新密碼不得與目前密碼相同。";
+  return "";
+}
+function showAuthView(name){
+  ["Login","Forgot","Reset","Mfa"].forEach(function(v){
+    $("authView"+v).hidden = v!==name;});
+  var focusId={Login:"loginEmail",Forgot:"forgotEmail",Reset:"resetPw",Mfa:"mfaCode"}[name];
+  if(focusId&&$(focusId))$(focusId).focus();
+}
+function openLoginWrap(view){
+  showAuthView(view||"Login");
+  $("loginWrap").classList.add("open");
+}
 window.__isAuthorized=false;
-window.__openLogin=function(){msg("");document.getElementById("loginWrap").classList.add("open");
-  document.getElementById("loginEmail").focus();};
-function closeLogin(){document.getElementById("loginWrap").classList.remove("open");}
+window.__openLogin=function(){
+  if(profile)return;
+  msg("");
+  openLoginWrap(pendingMfa?"Mfa":(recoveryMode?"Reset":"Login"));
+};
+function closeLoginForce(){$("loginWrap").classList.remove("open");}
+/* 關閉登入彈窗：MFA 未完成或 recovery 中途取消，必須清 session，
+   否則 AAL1/recovery session 留在瀏覽器可被 API 使用。 */
+async function closeLogin(){
+  if(pendingMfa||recoveryMode){
+    pendingMfa=false;recoveryMode=false;mfaLoginFactorId=null;
+    authSeq++;currentUser=null;guardingUid=null;
+    clearToGuest();closeLoginForce();
+    if(db)try{await db.auth.signOut({scope:"local"});}catch(e){}
+    loadGuest();return;
+  }
+  closeLoginForce();
+}
+function stripUrlSecrets(){
+  try{history.replaceState(null,"",location.pathname);}catch(e){}
+}
 function setAuthUI(){
   var on=!!profile;
   window.__isAuthorized=on;
-  document.getElementById("authLoginBtn").hidden=on;
-  document.getElementById("authHi").hidden=!on;
-  document.getElementById("authLogout").hidden=!on;
-  if(on){document.getElementById("authHi").textContent="Hi, "+profile.display_name;
-    document.getElementById("my-sheet").textContent="Hi, "+profile.display_name;}
-  else document.getElementById("my-sheet").textContent="";
+  $("authLoginBtn").hidden=on;
+  $("authHi").hidden=!on;
+  $("authAccountBtn").hidden=!on;
+  $("authLogout").hidden=!on;
+  if(on){$("authHi").textContent="Hi, "+profile.display_name;
+    $("accountName").textContent=profile.display_name;
+    $("my-sheet").innerHTML="Hi, "+escHtml(profile.display_name)+
+      '<button type="button" class="my-acct" id="myAccountBtn">帳號設定</button>';}
+  else{$("my-sheet").textContent="";$("accountWrap").classList.remove("open");}
 }
 function clearToGuest(){ /* B01/B09 立即清明細回訪客，不等網路回應 */
   profile=null; setAuthUI(); window.__setGuest(null);
@@ -2042,10 +2162,33 @@ async function loadAll(){
 async function fetchProfile(){
   return db.from("authorized_users").select("display_name,role,is_admin").eq("active",true).maybeSingle();
 }
+async function mfaGate(){
+  /* 回 true 表示需要 MFA 驗證（已顯示驗證畫面、明細不載入） */
+  try{
+    var r=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(r.error||!r.data)return false;
+    if(r.data.currentLevel==="aal1"&&r.data.nextLevel==="aal2"){
+      var lf=await db.auth.mfa.listFactors();
+      var totp=(lf.data&&lf.data.totp)||[];
+      var verified=totp.filter(function(f){return f.status==="verified";});
+      mfaLoginFactorId=verified.length?verified[0].id:null;
+      pendingMfa=true;profile=null;setAuthUI();
+      setMsg("mfaMsg","");$("mfaCode").value="";
+      openLoginWrap("Mfa");
+      return true;
+    }
+  }catch(e){}
+  pendingMfa=false;mfaLoginFactorId=null;
+  return false;
+}
 async function guard(){
-  if(!currentUser)return;
+  if(!currentUser||recoveryMode)return;
   var uid=currentUser.id;
-  if(guardingUid===uid)return; /* getSession 與 INITIAL_SESSION 重複觸發只跑一次 */
+  if(guardingUid===uid)return; /* 登入按鈕與 onAuthStateChange 重複觸發只跑一次 */
+  guardingUid=uid;
+  try{ if(await mfaGate())return; }
+  finally{ if(guardingUid===uid)guardingUid=null; }
+  if(!currentUser||currentUser.id!==uid)return;
   guardingUid=uid;
   var my=++authSeq;
   var r;
@@ -2061,11 +2204,11 @@ async function guard(){
   if(!r.data){ /* 不在名單：清明細並登出 */
     clearToGuest(); currentUser=null;
     msg("此帳號不在放射師名單內。");
-    try{await db.auth.signOut();}catch(e){}
+    try{await db.auth.signOut({scope:"local"});}catch(e){}
     if(!currentUser&&!profile)loadGuest();
     return;
   }
-  profile=r.data;closeLogin();loadAll();
+  profile=r.data;closeLoginForce();loadAll();
 }
 /* B06 TOKEN_REFRESHED：重查 profile（名單異動即時生效），但不重載明細、不重繪清草稿 */
 async function refreshProfile(){
@@ -2077,11 +2220,11 @@ async function refreshProfile(){
   if(!r.data){ /* 已被移出名單：清明細並登出 */
     authSeq++; clearToGuest(); currentUser=null;
     msg("此帳號不在放射師名單內。");
-    try{await db.auth.signOut();}catch(e){}
+    try{await db.auth.signOut({scope:"local"});}catch(e){}
     loadGuest(); return;
   }
   profile=r.data; setAuthUI();
-  if(!hadProfile){closeLogin();loadAll();} /* 先前確認失敗、現在成功才載入 */
+  if(!hadProfile){closeLoginForce();loadAll();} /* 先前確認失敗、現在成功才載入 */
 }
 window.__deleteRecord=async function(table,id,label){
   if(!profile||!currentUser)return;
@@ -2092,45 +2235,298 @@ window.__deleteRecord=async function(table,id,label){
   if(!r.data||!r.data.length){alert("刪除未生效：此紀錄不是你新增的，或已被刪除。");loadAll();return;}
   loadAll();
 };
-document.getElementById("loginBtn").addEventListener("click",async function(){
+async function doLogin(){
   if(!db){msg("登入元件載入中，請稍候。");return;}
-  var r=await db.auth.signInWithPassword({
-    email:document.getElementById("loginEmail").value.trim(),
-    password:document.getElementById("loginPw").value});
-  if(r.error)msg("登入失敗："+r.error.message);
+  var btn=$("loginBtn");btn.disabled=true;msg("");
+  try{
+    var r=await db.auth.signInWithPassword({
+      email:$("loginEmail").value.trim(),password:$("loginPw").value});
+    if(r.error){msg("帳號或密碼不正確。");return;}
+    $("loginPw").value="";
+    if(r.data&&r.data.user){currentUser=r.data.user;profile=null;guard();}
+  }catch(e){msg("帳號或密碼不正確。");}
+  finally{btn.disabled=false;}
+}
+$("loginBtn").addEventListener("click",doLogin);
+$("loginPw").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});
+
+/* 忘記密碼：不論帳號是否存在一律通用回應，前端 60 秒冷卻 */
+$("forgotLink").addEventListener("click",function(){
+  $("forgotEmail").value=$("loginEmail").value.trim();
+  setMsg("forgotMsg","");showAuthView("Forgot");
+});
+$("forgotBack").addEventListener("click",function(){showAuthView("Login");});
+async function doForgot(){
+  if(!db){setMsg("forgotMsg","登入元件載入中，請稍候。");return;}
+  var now=Date.now();
+  if(now<forgotCooldownUntil)return;
+  var email=$("forgotEmail").value.trim();
+  if(!email){setMsg("forgotMsg","請輸入帳號。");return;}
+  forgotCooldownUntil=now+60000;
+  var btn=$("forgotBtn");btn.disabled=true;
+  var tick=function(){
+    var left=Math.ceil((forgotCooldownUntil-Date.now())/1000);
+    if(left<=0){btn.disabled=false;btn.textContent="寄送重設信";
+      if(forgotTimer)clearInterval(forgotTimer);forgotTimer=null;return;}
+    btn.textContent="寄送重設信（"+left+" 秒後可再寄）";
+  };
+  tick();forgotTimer=setInterval(tick,1000);
+  try{
+    /* 回跳 admin.html 本身接 recovery session（Redirect URLs 需含此網址） */
+    await db.auth.resetPasswordForEmail(email,{
+      redirectTo:location.origin+location.pathname});
+  }catch(e){}
+  setMsg("forgotMsg","若帳號存在，重設信已寄出，請查收信箱。",true);
+}
+$("forgotBtn").addEventListener("click",doForgot);
+$("forgotEmail").addEventListener("keydown",function(e){if(e.key==="Enter")doForgot();});
+
+/* 設定新密碼（recovery session）：成功後全裝置登出 */
+async function doReset(){
+  if(!db)return;
+  var pw=$("resetPw").value,pw2=$("resetPw2").value;
+  var err=pwPolicyError(pw);
+  if(err){setMsg("resetMsg",err);return;}
+  if(pw!==pw2){setMsg("resetMsg","兩次輸入的新密碼不一致。");return;}
+  var btn=$("resetBtn");btn.disabled=true;setMsg("resetMsg","");
+  try{
+    var r=await db.auth.updateUser({password:pw});
+    if(r.error){
+      var code=r.error.code||"";
+      if(code==="weak_password")setMsg("resetMsg","密碼強度不足，請換一組更強的密碼。");
+      else if(code==="same_password")setMsg("resetMsg","新密碼不得與目前密碼相同。");
+      else if(/session/i.test(r.error.message||""))
+        setMsg("resetMsg","連結已失效或已被使用，請重新申請重設信。");
+      else setMsg("resetMsg","操作失敗，請稍後再試。");
+      return;
+    }
+    recoveryMode=false;pendingMfa=false;
+    authSeq++;currentUser=null;guardingUid=null;
+    $("resetPw").value="";$("resetPw2").value="";
+    clearToGuest();
+    try{await db.auth.signOut({scope:"global"});}catch(e){}
+    loadGuest();openLoginWrap("Login");
+    msg("密碼已更新，全裝置已登出，請用新密碼重新登入。");
+  }catch(e){setMsg("resetMsg","操作失敗，請稍後再試。");}
+  finally{btn.disabled=false;}
+}
+$("resetBtn").addEventListener("click",doReset);
+$("resetPw2").addEventListener("keydown",function(e){if(e.key==="Enter")doReset();});
+$("resetCancel").addEventListener("click",closeLogin);
+
+/* MFA 登入驗證 */
+async function doMfaLogin(){
+  if(!db||!mfaLoginFactorId){setMsg("mfaMsg","驗證失敗，請重新登入。");return;}
+  var code=$("mfaCode").value.trim();
+  if(!/^\d{6}$/.test(code)){setMsg("mfaMsg","請輸入 6 位數驗證碼。");return;}
+  var btn=$("mfaBtn");btn.disabled=true;setMsg("mfaMsg","");
+  try{
+    var c=await db.auth.mfa.challenge({factorId:mfaLoginFactorId});
+    if(c.error){setMsg("mfaMsg","驗證失敗，請稍後再試。");return;}
+    var v=await db.auth.mfa.verify({factorId:mfaLoginFactorId,
+      challengeId:c.data.id,code:code});
+    if(v.error){setMsg("mfaMsg","驗證碼不正確。");return;}
+    pendingMfa=false;mfaLoginFactorId=null;$("mfaCode").value="";
+    closeLoginForce();guard();
+  }catch(e){setMsg("mfaMsg","驗證失敗，請稍後再試。");}
+  finally{btn.disabled=false;}
+}
+$("mfaBtn").addEventListener("click",doMfaLogin);
+$("mfaCode").addEventListener("keydown",function(e){if(e.key==="Enter")doMfaLogin();});
+$("mfaCancel").addEventListener("click",closeLogin);
+
+/* 帳號設定：更改密碼＋MFA 綁定 */
+function openAccount(){
+  if(!profile||!currentUser){window.__openLogin();return;}
+  $("accountWrap").classList.add("open");
+  refreshMfaState(false);
+}
+function closeAccount(){
+  $("accountWrap").classList.remove("open");
+  if(db&&enrollFactorId){var fid=enrollFactorId;enrollFactorId=null;
+    db.auth.mfa.unenroll({factorId:fid}).catch(function(){});}
+}
+$("authAccountBtn").addEventListener("click",openAccount);
+$("accountClose").addEventListener("click",closeAccount);
+$("accountWrap").addEventListener("click",function(e){
+  if(e.target===this)closeAccount();});
+document.addEventListener("click",function(e){
+  if(e.target&&e.target.id==="myAccountBtn"){
+    $("my-sheet").classList.remove("open");openAccount();}
+});
+function togglePanel(btnId,panelId){
+  var open=$(panelId).hidden;
+  $(panelId).hidden=!open;
+  $(btnId).setAttribute("aria-expanded",open?"true":"false");
+  return open;
+}
+$("acctChangeToggle").addEventListener("click",function(){
+  togglePanel("acctChangeToggle","acctChangePanel");});
+$("acctMfaToggle").addEventListener("click",function(){
+  if(togglePanel("acctMfaToggle","acctMfaPanel"))refreshMfaState(true);});
+
+async function doChangePw(){
+  if(!db||!profile)return;
+  var oldPw=$("chgOld").value,pw=$("chgNew").value,pw2=$("chgNew2").value;
+  if(!oldPw){setMsg("chgMsg","請輸入目前密碼。");return;}
+  var err=pwPolicyError(pw,oldPw);
+  if(err){setMsg("chgMsg",err);return;}
+  if(pw!==pw2){setMsg("chgMsg","兩次輸入的新密碼不一致。");return;}
+  var btn=$("chgBtn");btn.disabled=true;setMsg("chgMsg","");
+  try{
+    var attrs={password:pw,current_password:oldPw};
+    var nonce=$("chgNonce").value.trim();
+    if(nonce)attrs.nonce=nonce;
+    var r=await db.auth.updateUser(attrs);
+    if(r.error){
+      var code=r.error.code||"";
+      if(code==="current_password_mismatch"||code==="current_password_required")
+        setMsg("chgMsg","目前密碼不正確。");
+      else if(code==="weak_password")setMsg("chgMsg","密碼強度不足，請換一組更強的密碼。");
+      else if(code==="same_password")setMsg("chgMsg","新密碼不得與目前密碼相同。");
+      else if(code==="reauthentication_needed"||/nonce|reauth/i.test(r.error.message||"")){
+        try{await db.auth.reauthenticate();}catch(e2){}
+        $("chgNonceRow").hidden=false;
+        setMsg("chgMsg","登入已超過 24 小時，已寄出驗證碼，請輸入信箱中的驗證碼後再按一次更改密碼。");
+      }
+      else setMsg("chgMsg","操作失敗，請稍後再試。");
+      return;
+    }
+    authSeq++;currentUser=null;guardingUid=null;
+    $("chgOld").value="";$("chgNew").value="";$("chgNew2").value="";$("chgNonce").value="";
+    $("chgNonceRow").hidden=true;
+    clearToGuest();closeAccount();
+    try{await db.auth.signOut({scope:"global"});}catch(e){}
+    loadGuest();openLoginWrap("Login");
+    msg("密碼已更新，全裝置已登出，請用新密碼重新登入。");
+  }catch(e){setMsg("chgMsg","操作失敗，請稍後再試。");}
+  finally{btn.disabled=false;}
+}
+$("chgBtn").addEventListener("click",doChangePw);
+
+async function refreshMfaState(startEnrollIfNeeded){
+  if(!db||!profile)return;
+  try{
+    var r=await db.auth.mfa.listFactors();
+    var totp=(r.data&&r.data.totp)||[];
+    var verified=totp.filter(function(f){return f.status==="verified";});
+    if(verified.length){
+      enrollFactorId=null;
+      $("acctMfaState").textContent="已綁定";
+      $("mfaBoundBox").hidden=false;$("mfaEnrollBox").hidden=true;
+      $("mfaUnenrollBtn").dataset.factorId=verified[0].id;
+    }else{
+      $("acctMfaState").textContent="未綁定";
+      $("mfaBoundBox").hidden=true;
+      if(!startEnrollIfNeeded){$("mfaEnrollBox").hidden=true;return;}
+      if(!$("mfaEnrollBox").hidden&&enrollFactorId)return; /* 綁定進行中不重開 */
+      await startEnroll();
+    }
+  }catch(e){setMsg("acctMfaMsg","無法讀取兩階段驗證狀態，請稍後再試。");}
+}
+async function startEnroll(){
+  /* 先清未完成綁定的 unverified factor，避免累積 */
+  try{
+    var r=await db.auth.mfa.listFactors();
+    var all=(r.data&&(r.data.all||r.data.totp))||[];
+    for(var i=0;i<all.length;i++){
+      if(all[i].status!=="verified"){
+        try{await db.auth.mfa.unenroll({factorId:all[i].id});}catch(e){}
+      }
+    }
+    var en=await db.auth.mfa.enroll({factorType:"totp",friendlyName:"驗證器 App"});
+    if(en.error){setMsg("acctMfaMsg","無法開始綁定，請稍後再試。");return;}
+    enrollFactorId=en.data.id;
+    var qr=en.data.totp&&en.data.totp.qr_code;
+    if(qr)$("mfaQr").src=qr.indexOf("data:")===0?qr:
+      "data:image/svg+xml;utf-8,"+encodeURIComponent(qr);
+    $("mfaEnrollBox").hidden=false;
+  }catch(e){setMsg("acctMfaMsg","無法開始綁定，請稍後再試。");}
+}
+async function doEnrollVerify(){
+  if(!db||!enrollFactorId)return;
+  var code=$("mfaEnrollCode").value.trim();
+  if(!/^\d{6}$/.test(code)){setMsg("acctMfaMsg","請輸入 6 位數驗證碼。");return;}
+  var btn=$("mfaEnrollBtn");btn.disabled=true;setMsg("acctMfaMsg","");
+  try{
+    var c=await db.auth.mfa.challenge({factorId:enrollFactorId});
+    if(c.error){setMsg("acctMfaMsg","驗證失敗，請稍後再試。");return;}
+    var v=await db.auth.mfa.verify({factorId:enrollFactorId,
+      challengeId:c.data.id,code:code});
+    if(v.error){setMsg("acctMfaMsg","驗證碼不正確。");return;}
+    enrollFactorId=null;$("mfaEnrollCode").value="";
+    setMsg("acctMfaMsg","綁定完成，之後登入需輸入驗證碼。",true);
+    refreshMfaState(true);
+  }catch(e){setMsg("acctMfaMsg","驗證失敗，請稍後再試。");}
+  finally{btn.disabled=false;}
+}
+$("mfaEnrollBtn").addEventListener("click",doEnrollVerify);
+$("mfaEnrollCode").addEventListener("keydown",function(e){
+  if(e.key==="Enter")doEnrollVerify();});
+$("mfaUnenrollBtn").addEventListener("click",async function(){
+  if(!db)return;
+  var fid=this.dataset.factorId;if(!fid)return;
+  if(!confirm("確定解除兩階段驗證綁定？"))return;
+  var btn=this;btn.disabled=true;setMsg("acctMfaMsg","");
+  try{
+    var r=await db.auth.mfa.unenroll({factorId:fid});
+    if(r.error){setMsg("acctMfaMsg","解除失敗，請稍後再試。");return;}
+    setMsg("acctMfaMsg","已解除綁定。",true);
+    $("mfaEnrollBox").hidden=true;
+    refreshMfaState(true);
+  }catch(e){setMsg("acctMfaMsg","解除失敗，請稍後再試。");}
+  finally{btn.disabled=false;}
 });
 document.getElementById("authLogout").addEventListener("click",async function(){
   authSeq++; currentUser=null; guardingUid=null;
   document.getElementById("loginPw").value="";
   clearToGuest(); loadGuest(); /* 先清明細再登出，畫面不殘留 */
-  if(db)try{await db.auth.signOut();}catch(e){}
+  if(db)try{await db.auth.signOut({scope:"local"});}catch(e){}
 });
 document.getElementById("authLoginBtn").addEventListener("click",window.__openLogin);
 document.getElementById("loginClose").addEventListener("click",closeLogin);
 document.getElementById("loginWrap").addEventListener("click",function(e){
   if(e.target===this)closeLogin();});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeLogin();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeLogin();closeAccount();}});
 var sc=document.createElement("script");
 sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
 sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous";
 sc.onload=async function(){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  /* recovery 回站偵測：hash 帶 type=recovery 或 error（連結失效） */
+  var hp=new URLSearchParams((location.hash||"").replace(/^#/,""));
+  var qp=new URLSearchParams(location.search||"");
+  var urlError=hp.get("error")||qp.get("error");
+  var urlRecovery=hp.get("type")==="recovery"||qp.get("type")==="recovery";
+  if(urlError||urlRecovery)stripUrlSecrets();
   var r=await db.auth.getSession();
   currentUser=r.data.session&&r.data.session.user;
-  if(currentUser)guard();else loadGuest();
+  if(urlError){
+    currentUser=null;loadGuest();openLoginWrap("Forgot");
+    setMsg("forgotMsg","重設連結已失效或已被使用，請重新申請重設信。");
+  }else if(urlRecovery&&currentUser){
+    recoveryMode=true;profile=null;clearToGuest();loadGuest();
+    openLoginWrap("Reset");
+  }else if(currentUser)guard();else loadGuest();
   db.auth.onAuthStateChange(function(ev,session){
     var u=session&&session.user;
+    if(ev==="PASSWORD_RECOVERY"&&u){
+      recoveryMode=true;pendingMfa=false;currentUser=u;profile=null;
+      stripUrlSecrets();clearToGuest();openLoginWrap("Reset");return;
+    }
     if(ev==="SIGNED_OUT"||!u){ /* B01 其他分頁登出/session 失效也要清明細回 guest */
       if(currentUser||profile){authSeq++;currentUser=null;guardingUid=null;
+        pendingMfa=false;recoveryMode=false;
         document.getElementById("loginPw").value="";
         clearToGuest();loadGuest();}
       return;
     }
+    if(recoveryMode)return; /* recovery session 不是一般登入，不載明細 */
     if(ev==="TOKEN_REFRESHED"||ev==="USER_UPDATED"){
       if(currentUser&&u.id===currentUser.id){currentUser=u;refreshProfile();return;}
     }
     if(!currentUser||u.id!==currentUser.id){currentUser=u;profile=null;guard();}
-    else if(!profile&&guardingUid!==u.id)guard();
+    else if(!profile&&guardingUid!==u.id&&!pendingMfa)guard();
   });
 };
 sc.onerror=function(){msg("登入元件載入失敗，請檢查網路後重新整理。");};
