@@ -659,27 +659,27 @@ document.addEventListener("error", function(ev){
       </div>
 
       <div class="cards" id="cards">
-        <a class="card" href="https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA" target="_blank" rel="noopener" data-cat="schedule" data-title="每日病人排程" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/sites/msteams_aa91c0/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2Fmsteams%5Faa91c0%2FShared%20Documents%2FGeneral%2F%E6%AF%8F%E6%97%A5%E7%97%85%E4%BA%BA" target="_blank" rel="noopener" data-cat="schedule" data-title="每日排程" data-sys="SharePoint">
           <div class="pic">
             <img src="assets/card-schedule.jpg" loading="lazy" decoding="async" alt="柴犬仔仔坐在候診區，看著牆上的時鐘與排程表準時等候">
             <span class="chip">排程班表</span>
           </div>
           <div class="body">
             <div class="meta"><span class="animal">柴犬仔仔 · 準時等候</span><span class="sys">SharePoint</span></div>
-            <h3>每日病人排程</h3>
+            <h3>每日排程</h3>
             <p>今日檢查名單與時段，一眼掌握。</p>
             <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
           </div>
         </a>
 
-        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&amp;file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;wdwpf=doclib-t" target="_blank" rel="noopener" data-cat="schedule" data-title="放射師班表" data-sys="SharePoint">
+        <a class="card" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B6E7404CC-25F7-431B-B6A9-CBE2AF6D045C%7D&amp;file=%E6%94%BE%E5%B0%84%E5%B8%AB%E7%8F%AD%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;wdwpf=doclib-t" target="_blank" rel="noopener" data-cat="schedule" data-title="人員班表" data-sys="SharePoint">
           <div class="pic">
             <img src="assets/card-roster.jpg" loading="lazy" decoding="async" alt="戴眼鏡的貓頭鷹在檯燈下看班表，窗外是月亮與夜空">
             <span class="chip">排程班表</span>
           </div>
           <div class="body">
             <div class="meta"><span class="animal">貓頭鷹 · 夜班守護</span><span class="sys">SharePoint</span></div>
-            <h3>放射師班表</h3>
+            <h3>人員班表</h3>
             <p>班別、夜班與休假安排查詢。</p>
             <span class="go">開啟系統 <span class="arrow" aria-hidden="true">→</span></span>
           </div>
@@ -1325,7 +1325,7 @@ document.addEventListener("error", function(ev){
 
   /* ---------- 手機下方快速功能列（只在手機顯示，CSS 控制） ---------- */
   (function(){
-    var sched = inner.querySelector('.card[data-title="每日病人排程"]');
+    var sched = inner.querySelector('.card[data-title="每日排程"]');
     var bar = document.createElement("nav");
     bar.className = "quickbar"; bar.setAttribute("aria-label","快速功能列");
     bar.innerHTML =
