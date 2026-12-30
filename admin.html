@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://hsunaclcuhwccgoslsdr.supabase.co; connect-src 'self' https://hsunaclcuhwccgoslsdr.supabase.co wss://hsunaclcuhwccgoslsdr.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>核醫科數位管理｜亞東紀念醫院 核子醫學科</title>
@@ -528,40 +529,12 @@
 
       <!-- 例外優先 -->
       <section class="card sec-exc" aria-label="需要處理">
-        <h2>需要處理<span class="count" id="exc-count">2 件</span></h2>
+        <h2>需要處理<span class="count" id="exc-count">0 件</span></h2>
         <div class="fn-sel" id="exc-sel" hidden>
           <span id="exc-sel-text"></span>
           <button type="button" class="yw-clear" id="exc-sel-clear">取消</button>
         </div>
-        <div id="exc-list">
-          <button type="button" class="exc" aria-expanded="false" data-target="exc-1">
-            <span class="ic amber" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-            <span class="tx">
-              <span class="t">12/23 每日影像品質紀錄 <span class="warn">未確認</span></span>
-              <span class="m" style="display:block">上班日未見確認紀錄 · 已過 6 天</span>
-            </span>
-            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="exc-detail" id="exc-1">
-            <div class="row"><span>日期</span><span>2026/12/23（三）上班日</span></div>
-            <div class="row"><span>狀態</span><span>五台皆無確認紀錄</span></div>
-            <div class="row"><span>處理</span><span>回每日影像品質紀錄頁補確認</span></div>
-          </div>
-
-          <button type="button" class="exc" aria-expanded="false" data-target="exc-2">
-            <span class="ic orange" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></span>
-            <span class="tx">
-              <span class="t">放射性廢棄物 1 包 <span class="warn">待測量</span></span>
-              <span class="m" style="display:block">12/24 登記 · 尚未填劑量率</span>
-            </span>
-            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="exc-detail" id="exc-2">
-            <div class="row"><span>登記日期</span><span>2026/12/24（四）</span></div>
-            <div class="row"><span>登記人</span><span>李柏葦</span></div>
-            <div class="row"><span>處理</span><span>回放射性廢棄物頁補測量</span></div>
-          </div>
-        </div>
+        <div id="exc-list"></div>
 
         <div id="exc-ok" hidden>
           <div class="allok">
@@ -587,25 +560,12 @@
             <span class="ic green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
             <span class="tx">
               <span class="t">每日影像品質紀錄</span>
-              <span class="m" style="display:block" id="fn-qc-m">最近 12/29（二）合格 5/5 · 黃兆駿</span>
+              <span class="m" style="display:block" id="fn-qc-m">載入中</span>
             </span>
-            <span class="num"><span class="n" id="fn-qc-n">19</span><span class="u"> 筆</span></span>
+            <span class="num"><span class="n" id="fn-qc-n">0</span><span class="u"> 筆</span></span>
             <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="fn-body" id="fn-qc">
-            <div class="machines" aria-label="12 月 29 日五台結果">
-              <span>NM 530c <b>合格</b></span>
-              <span>MyoSPECT <b>合格</b></span>
-              <span>Infinia Hawkeye <b>合格</b></span>
-              <span>Symbia Intevo <b>合格</b></span>
-              <span>Omni Legend <b>合格</b></span>
-            </div>
-            <div class="row"><span class="d">12/29（二）</span><span class="v">合格 5/5</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已確認</span></div>
-            <div class="row"><span class="d">12/28（一）</span><span class="v">合格 5/5</span><span class="who">陳雅凰</span><span class="tag green"><i></i>已確認</span></div>
-            <div class="row"><span class="d">12/24（四）</span><span class="v">合格 5/5</span><span class="who">張哲瑋</span><span class="tag green"><i></i>已確認</span></div>
-            <div class="row"><span class="d">12/23（三）</span><span class="v">—</span><span class="who"></span><span class="tag amber"><i></i>未確認</span></div>
-            <div class="row"><span class="d">12/16（三）</span><span class="v">NM 530c 異常，其餘合格</span><span class="who">黃兆駿</span><span class="tag red"><i></i>異常</span></div>
-          </div>
+          <div class="fn-body" id="fn-qc"></div>
         </div>
 
         <div class="fn">
@@ -613,17 +573,12 @@
             <span class="ic orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></span>
             <span class="tx">
               <span class="t">放射性廢棄物</span>
-              <span class="m" style="display:block" id="fn-waste-m">最近 12/24 登記 1 包 · 李柏葦</span>
+              <span class="m" style="display:block" id="fn-waste-m">載入中</span>
             </span>
-            <span class="num"><span class="n" id="fn-waste-n">6</span><span class="u"> 包</span></span>
+            <span class="num"><span class="n" id="fn-waste-n">0</span><span class="u"> 包</span></span>
             <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="fn-body" id="fn-waste">
-            <div class="row"><span class="d">12/24（四）</span><span class="v">1 包</span><span class="who">李柏葦</span><span class="tag amber"><i></i>待測量</span></div>
-            <div class="row"><span class="d">12/18（五）</span><span class="v">2 包 · 劑量率已測</span><span class="who">陳雅凰</span><span class="tag green"><i></i>已處置</span></div>
-            <div class="row"><span class="d">12/11（五）</span><span class="v">1 包 · 劑量率已測</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已處置</span></div>
-            <div class="row"><span class="d">12/04（五）</span><span class="v">2 包 · 劑量率已測</span><span class="who">賴佳玟</span><span class="tag green"><i></i>已處置</span></div>
-          </div>
+          <div class="fn-body" id="fn-waste"></div>
         </div>
 
         <div class="fn">
@@ -631,15 +586,12 @@
             <span class="ic grey" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
             <span class="tx">
               <span class="t">地震回報</span>
-              <span class="m" style="display:block" id="fn-quake-m">最近 11/18 巡檢完成 · 本月無回報</span>
+              <span class="m" style="display:block" id="fn-quake-m">載入中</span>
             </span>
             <span class="num"><span class="n" id="fn-quake-n">0</span><span class="u"> 筆</span></span>
             <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="fn-body" id="fn-quake">
-            <div class="row"><span class="d">11/18（三）</span><span class="v">巡檢六項正常</span><span class="who">張哲瑋</span><span class="tag green"><i></i>已完成</span></div>
-            <div class="row"><span class="d">10/07（二）</span><span class="v">巡檢六項正常</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已完成</span></div>
-          </div>
+          <div class="fn-body" id="fn-quake"></div>
         </div>
       </section>
 
@@ -648,14 +600,14 @@
         <h2>每月總覽
           <span class="month-nav">
             <button type="button" id="cal-prev" aria-label="上一個月"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-            <span class="month-label" id="cal-month-label">2026 年 12 月</span>
+            <span class="month-label" id="cal-month-label">—</span>
             <button type="button" id="cal-next" aria-label="下一個月" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>
           </span>
         </h2>
-        <div class="cal" id="cal" role="group" aria-label="2026 年 12 月每日狀態，點格高亮當日重要事件"></div>
+        <div class="cal" id="cal" role="group" aria-label="每月每日狀態，點格高亮當日重要事件"></div>
         <div class="heat-sum">
-          <span class="heat-when" id="cal-sum-when">2026 年 12 月</span>
-          <span id="cal-sum-text">工作天 20 天・異常 1 天・未確認 1 天</span>
+          <span class="heat-when" id="cal-sum-when">—</span>
+          <span id="cal-sum-text">載入中</span>
         </div>
         <div class="legend">
           <span><i style="background:var(--pass)"></i>正常</span>
@@ -687,13 +639,13 @@
     <h2>年度總覽
       <span class="month-nav">
         <button type="button" id="yw-prev" aria-label="上一年"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-        <span class="month-label year-label" id="yw-year-label">2026</span>
+        <span class="month-label year-label" id="yw-year-label">—</span>
         <button type="button" id="yw-next" aria-label="下一年" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>
       </span>
     </h2>
-    <div class="yw" id="yearwall" role="group" aria-label="2026 年每日狀態，上下半年週列熱力牆，點格看當日明細"></div>
+    <div class="yw" id="yearwall" role="group" aria-label="年度每日狀態，上下半年週列熱力牆，點格看當日明細"></div>
     <div class="heat-sum">
-      <span class="heat-when" id="yw-sum-when">2026 整年</span>
+      <span class="heat-when" id="yw-sum-when">—</span>
       <span id="yw-sum"></span>
     </div>
     <div class="legend">
@@ -745,13 +697,15 @@
   tickNow();
   setInterval(tickNow, 1000);
 
-  /* ---------- 示範資料 ---------- */
+  /* ---------- 真實資料狀態（未登入用 RPC 彙總、登入後用明細） ---------- */
   var _now = new Date();
   var TODAY_Y = _now.getFullYear(), TODAY_M = _now.getMonth() + 1, TODAY = _now.getDate();
   var HOLIDAYS = {"2026-12-25":1,"2027-01-01":1,"2027-02-04":1,"2027-02-05":1,"2027-02-08":1,
     "2027-03-01":1,"2027-04-05":1,"2027-04-06":1,"2027-04-30":1,"2027-06-09":1,"2027-09-15":1,
     "2027-09-28":1,"2027-10-11":1,"2027-10-25":1,"2027-12-24":1,"2027-12-31":1};
   var REAL = {qc:[], waste:[], quake:[], usage:[]};
+  var _cut = new Date(TODAY_Y, TODAY_M - 13, 1); // 近 13 個月（含本月）起點
+  var GUEST_CUTOFF = _cut.getFullYear() + "-" + pad2(_cut.getMonth() + 1) + "-01";
   var GUEST = true, GUEST_OV = null, GUEST_DAYS = {};
   var ME = {id:null, name:"", admin:false};
   var QC_LATEST = {}; // "YYYY-MM-DD" -> row（最高 version）
@@ -769,6 +723,7 @@
     var dow = new Date(y, m - 1, d).getDay(), key = isoOf(y, m, d);
     if (GUEST) {
       if (new Date(y, m - 1, d) > new Date(TODAY_Y, TODAY_M - 1, TODAY)) return {s:"future"};
+      if (key < GUEST_CUTOFF) return {s:"off"}; // RPC 只回近 13 個月，更早不誤報未確認
       var gs = GUEST_DAYS[key];
       if (gs) return {s:["pass","bad","warn","off","future"].indexOf(gs)>=0?gs:"warn", who:"", note:""};
       if (dow === 0 || dow === 6 || HOLIDAYS[key] || key < "2026-12-01") return {s:"off"};
@@ -800,7 +755,7 @@
   function dowOf(d){ return dowName[new Date(viewY, viewM - 1, d).getDay()]; }
   function md(d){ return viewM + "/" + d + "（" + dowOf(d) + "）"; }
 
-  /* 事件紀錄完整明細（示範資料）：廢棄物 / 地震依年月，QC 由熱力牆同一份 days 產生 */
+  /* 事件紀錄完整明細（真實資料）：廢棄物 / 地震依年月，QC 由熱力牆同一份 days 產生 */
   function inMonth(dateStr){ return dateStr && +dateStr.slice(0,4) === viewY && +dateStr.slice(5,7) === viewM; }
   function wasteRecords() {
     return REAL.waste.filter(function(r){ return inMonth(r.cleanup_date); })
@@ -1061,7 +1016,7 @@
   var excIconTrash = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
   var excChev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
 
-  // 每個球需要處理的事件（示範資料）：儀器看該台未確認（異常已復歸不列待處理），
+  // 每個球需要處理的事件（真實資料）：儀器看該台未確認（異常已復歸不列待處理），
   // 廢棄物看待測量，其餘功能目前無待處理；全部＝未確認＋待測量共 2 件
   function excItemsFor(id) {
     var items = [];
@@ -1202,7 +1157,7 @@
     });
   });
 
-  /* ---------- 整年熱力牆（示範資料，可左右換年） ---------- */
+  /* ---------- 整年熱力牆（可左右換年） ---------- */
   var ywEl = document.getElementById("yearwall");
   var ywEventsEl = document.getElementById("yw-events");
   var ywYearLabel = document.getElementById("yw-year-label");
@@ -1287,7 +1242,7 @@
     for (var m = 1; m <= 12; m++) {
       var dim = new Date(yearView, m, 0).getDate();
       for (var dd = 1; dd <= dim; dd++) {
-        var info0 = dayInfo(yearView, m, dd); // 與每月總覽同一份示範資料
+        var info0 = dayInfo(yearView, m, dd); // 與每月總覽同一份資料
         if (counts[info0.s] !== undefined) counts[info0.s]++;
         ywData[m + "-" + dd] = {m:m, d:dd, dow:new Date(yearView, m - 1, dd).getDay(),
           s:info0.s, note:info0.note || "", who:info0.who || ""};
@@ -1344,7 +1299,7 @@
   });
   renderYear();
 
-  /* ---------- 核醫科紀錄星圖（示範資料） ---------- */
+  /* ---------- 核醫科紀錄星圖（真實資料） ---------- */
   var starEl = document.getElementById("starmap");
   var starDetail = document.getElementById("star-detail");
   var dotColor = {pass:"#2563eb", bad:"#d92d20", warn:"#f2a900", waste:"#2563eb", quake:"#2563eb"};
@@ -2066,10 +2021,10 @@ async function loadAll(){
   }
   setAuthUI();
   window.__setReal(out,{id:currentUser.id,name:profile.display_name,
-    admin:profile.display_name==="黃兆駿"});
+    admin:profile.is_admin===true});
 }
 async function guard(){
-  var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+  var r=await db.from("authorized_users").select("display_name,role,is_admin").eq("active",true).maybeSingle();
   if(r.error||!r.data){await db.auth.signOut();currentUser=null;profile=null;
     msg("此帳號不在放射師名單內。");loadGuest();return;}
   profile=r.data;closeLogin();loadAll();
@@ -2077,11 +2032,9 @@ async function guard(){
 window.__deleteRecord=async function(table,id,label){
   if(!profile||!currentUser)return;
   if(!confirm("確定刪除「"+label+"」？刪除後統計即時同步，此動作無法復原。"))return;
-  var lg=await db.from("deleted_log").insert({table_name:table,record_id:String(id),
-    label:label,deleted_by:currentUser.id,deleted_by_name:profile.display_name});
-  if(lg.error){alert("刪除中止：刪除紀錄寫入失敗（"+lg.error.message+"）\n請確認已執行 admin-setup.sql");return;}
+  /* 刪除紀錄由後端 trigger 自動寫入 deleted_log（security-followup.sql），前端不先寫、避免重複/偽造 */
   var r=await db.from(table).delete().eq("id",id).select("id");
-  if(r.error){alert("刪除失敗："+r.error.message+"\n（若顯示權限不足，請確認已執行 admin-setup.sql）");return;}
+  if(r.error){alert("刪除失敗："+r.error.message);return;}
   if(!r.data||!r.data.length){alert("刪除未生效：此紀錄不是你新增的，或已被刪除。");loadAll();return;}
   loadAll();
 };

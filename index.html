@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://hsunaclcuhwccgoslsdr.supabase.co; connect-src 'self' https://hsunaclcuhwccgoslsdr.supabase.co wss://hsunaclcuhwccgoslsdr.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:,">
 <title>核醫科數位管理｜亞東紀念醫院 核子醫學科</title>
@@ -1474,18 +1475,25 @@ document.addEventListener("error", function(ev){
 "use strict";
 var URL_="https://hsunaclcuhwccgoslsdr.supabase.co";
 var KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+var lastCount={};
 function count(feature,sub){
   try{
-    fetch(URL_+"/rest/v1/usage_events",{method:"POST",keepalive:true,
-      headers:{apikey:KEY,Authorization:"Bearer "+KEY,
-        "Content-Type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify({feature:feature,sub_item:sub,created_by:uid()})}).catch(function(){});
+    var key=feature+"|"+sub,now=Date.now();
+    if(lastCount[key]&&now-lastCount[key]<3000)return; /* 連點/重複觸發只計一次 */
+    lastCount[key]=now;
+    /* 改走後端 RPC record_usage：白名單＋頻率限制在後端，created_by 由後端依登入身分決定。
+       已登入帶本人 token（未過期才帶），未登入用 publishable key 匿名計數；失敗靜默、不影響功能。 */
+    fetch(URL_+"/rest/v1/rpc/record_usage",{method:"POST",keepalive:true,
+      headers:{apikey:KEY,Authorization:"Bearer "+(token()||KEY),
+        "Content-Type":"application/json"},
+      body:JSON.stringify({p_feature:feature,p_sub_item:sub})}).catch(function(){});
   }catch(e){}
 }
-function uid(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+function token(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
   if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
   var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
-  if(tok){var pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return pl.sub||null;}}}}catch(e){}return null;}
+  if(tok){var pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+  if(pl.exp&&pl.exp*1000>Date.now()+30000)return tok;}}}}catch(e){}return null;}
 window.__usageCount=count;window.__doseZone="成人劑量查詢";window.__pdfTab="merge";
 var page=location.pathname.split("/").pop();
 if(page==="dose.html"){

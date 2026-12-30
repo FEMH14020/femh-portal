@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://hsunaclcuhwccgoslsdr.supabase.co; connect-src 'self' https://hsunaclcuhwccgoslsdr.supabase.co wss://hsunaclcuhwccgoslsdr.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>每日影像品質紀錄｜核醫科數位管理</title>
@@ -805,15 +806,15 @@
       var noteField = m.result==="abnormal"
         ? '<div class="abnormal-fields">'
           + '<div class="field"><label>分析及評估<span class="req">（必填）</span></label>'
-          +   '<textarea class="analysis-input" '+(locked?"disabled":"")+'>'+esc(m.analysis)+'</textarea></div>'
+          +   '<textarea class="analysis-input" placeholder="請勿填病人姓名、病歷號等病人資料" '+(locked?"disabled":"")+'>'+esc(m.analysis)+'</textarea></div>'
           + '<div class="field"><label>改進或修正措施<span class="req">（必填）</span></label>'
-          +   '<textarea class="improvement-input" '+(locked?"disabled":"")+'>'+esc(m.improvement)+'</textarea></div>'
+          +   '<textarea class="improvement-input" placeholder="請勿填病人姓名、病歷號等病人資料" '+(locked?"disabled":"")+'>'+esc(m.improvement)+'</textarea></div>'
           + '<div class="field"><label>復歸時間</label>'
           +   '<input type="time" class="recovery-input" value="'+esc(m.recovery)+'" '+(locked?"disabled":"")+'></div>'
           + '</div>'
         : (m.note.trim()
           ? '<div class="field note-field"><label>補充說明</label>'
-            + '<textarea class="note-input" '+(locked?"disabled":"")+'>'+esc(m.note)+'</textarea></div>'
+            + '<textarea class="note-input" placeholder="請勿填病人姓名、病歷號等病人資料" '+(locked?"disabled":"")+'>'+esc(m.note)+'</textarea></div>'
           : "");
       return '<article class="machine '+(m.result!=="pass"?m.result:"")+(open?" open":"")+'" data-idx="'+i+'">'
         + '<button type="button" class="machine-head" aria-expanded="'+open+'" aria-controls="machine-body-'+meta.id+'"'

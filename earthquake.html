@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://hsunaclcuhwccgoslsdr.supabase.co; connect-src 'self' https://hsunaclcuhwccgoslsdr.supabase.co wss://hsunaclcuhwccgoslsdr.supabase.co https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>地震安全通報</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
@@ -281,7 +282,7 @@ textarea{min-height:76px;resize:vertical}
       <div class="card">
         <div class="step"><span class="no">3</span><h2>補充與附件</h2></div>
         <label for="supplement">補充說明</label>
-        <textarea id="supplement" placeholder="異常處置、已通知人員等（選填）"></textarea>
+        <textarea id="supplement" placeholder="異常處置、已通知人員等（選填）。請勿填病人姓名、病歷號等病人資料。"></textarea>
         <label>附件</label>
         <label class="filebox" for="attachments">
           <span id="attachNote">＋ 加入照片或檔案</span>
@@ -345,10 +346,8 @@ const ITEMS = [
 const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
 const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
 const FILTERS = [["all","全部"],["tracking","待結案"],["normal","正常"],["resolved","已結案"]];
-const store = {
-  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-};
+/* 舊版曾把回報人姓名存 localStorage（eqReporter），已不用；載入時清掉殘留 */
+try{ localStorage.removeItem("eqReporter"); }catch(e){}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = iso => new Date(iso).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
 const fmtDay = iso => new Date(iso).toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"});
@@ -757,8 +756,10 @@ $("pdfPrintBtn").onclick = async () => {
     }else if(/iPhone|iPad|iPod/.test(navigator.userAgent)){
       /* iPhone 無檔案分享時直接開啟 PDF，用系統分享鈕存到檔案 */
       const url = URL.createObjectURL(blob);
-      const win = window.open(url, "_blank");
-      if(!win) location.href = url;
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       status.textContent = "PDF 已開啟，請用分享鈕「儲存到檔案」。";
     }else{
       const url = URL.createObjectURL(blob);
@@ -792,7 +793,6 @@ $("viewNew").onsubmit = async e => {
   if(!selIntensity){ const m=$("formMsg"); m.className="msg"; m.textContent="請選新北市震度（必填）。"; show("new"); return; }
   const msg = $("formMsg");
   const f = currentForm();
-  store.set("eqReporter", f.reporter_name);
   if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再送出。"; return; }
   const status=msg; msg.className="msg"; status.textContent="送出中…";
   $("submitBtn").disabled = true;
