@@ -557,5 +557,53 @@ $("xpsGo").addEventListener("click",()=>busy("xpsGo","xpsMsg",async()=>{
   setMsg("xpsMsg","完成，共 "+xpsDoc.pages.length+" 頁。","ok");
 }));
 </script>
+
+<script>
+/* 功能使用計數（總管理頁星圖）：失敗不影響原功能 */
+(function(){
+"use strict";
+var URL_="https://hsunaclcuhwccgoslsdr.supabase.co";
+var KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+function count(feature,sub){
+  try{
+    fetch(URL_+"/rest/v1/usage_events",{method:"POST",keepalive:true,
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,
+        "Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({feature:feature,sub_item:sub,created_by:uid()})}).catch(function(){});
+  }catch(e){}
+}
+function uid(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+  if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
+  var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
+  if(tok){var pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return pl.sub||null;}}}}catch(e){}return null;}
+window.__usageCount=count;window.__doseZone="成人專區";window.__pdfTab="merge";
+var page=location.pathname.split("/").pop();
+if(page==="dose.html"){
+  count("dose","查詢頁開啟");
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("#btnAdult,#btnChild");
+    if(b){var z=b.id==="btnChild"?"兒童專區":"成人專區";if(z!==window.__doseZone){window.__doseZone=z;count("dose",z);}}
+  });
+}
+if(page==="pdf.html"){
+  var names={merge:"合併",split:"拆分",pages:"刪頁／擷取",rotate:"旋轉",
+    tojpg:"PDF 轉 JPG",stamp:"加頁碼",xps:"XPS 轉 PDF"};
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-tab]");
+    if(b&&names[b.getAttribute("data-tab")]&&window.__pdfTab!==b.getAttribute("data-tab")){window.__pdfTab=b.getAttribute("data-tab");count("pdf",names[window.__pdfTab]);}
+  });
+}
+if(page===""||page==="index.html"){
+  document.addEventListener("click",function(e){
+    var a=e.target.closest("a");if(!a)return;
+    var href=a.getAttribute("href")||"",t=a.textContent.trim();
+    if(a.classList.contains("drug-btn"))
+      count("drug",/GMS/.test(t)?"GMS":/Ra/.test(t)?"²²³Ra":"FDG");
+    else if(href.indexOf("nm-teach")>=0)count("teach","教學網站點入");
+    else if(href.indexOf("nm-feedback")>=0)count("feedback","意見回饋點入");
+  });
+}
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>核醫科數位管理｜亞東紀念醫院 核子醫學科</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#F5F0E6; --card:#fff; --ink:#2b2118; --sub:#7a6a57; --faint:#a08e76;
+    --orange:#C2410C; --orange-soft:#fbeadd; --line:#e7dbc6; --line-soft:#f1e7d3;
+    --green:#15803d; --green-soft:#e2f2e6;
+    --red:#b42318; --red-soft:#fbe7e4;
+    --amber:#96620a; --amber-soft:#fdf0d3;
+    --grey-soft:#f0e9da; --paper:#fbf7ee;
+    --pass:#74b184; --warn-fill:#df9a06;
+    --radius:20px; --radius-in:14px;
+    --shadow-card:0 1px 2px rgba(74,55,32,.05),0 10px 28px rgba(74,55,32,.05);
+    --shadow-float:0 8px 24px rgba(74,55,32,.14);
+  }
+  html{-webkit-text-size-adjust:100%;scrollbar-width:thin;scrollbar-color:#d9c8a8 transparent}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    font-weight:400; line-height:1.55;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  ::selection{background:var(--orange-soft)}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+  button,a{-webkit-tap-highlight-color:transparent}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+  .wrap{max-width:1060px;margin:0 auto;padding:16px 16px 48px}
+
+  /* top bar */
+  .topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:7px 16px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    font-size:15px;font-weight:500;box-shadow:0 1px 2px rgba(74,55,32,.05);
+  }
+  .topbar .spacer{flex:1}
+
+  /* title: magazine masthead — double rules, small dept line, oversized serif name */
+  .head{
+    position:relative;text-align:center;margin:24px 0 18px;padding:0 0 18px;
+    border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);
+  }
+  .head::before,.head::after{content:"";position:absolute;left:0;right:0;border-top:1px solid var(--ink)}
+  .head::before{top:4px}
+  .head::after{bottom:4px}
+  /* 刊頭列：院名小字左、日期＋現在時間右上，即時更新 */
+  .mast-meta{
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 16px;
+    padding:14px 2px 0;text-align:left;
+  }
+  .head .dept{color:var(--orange);font-weight:700;font-size:13px;letter-spacing:.28em}
+  .mast-meta .now{
+    margin-left:auto;color:var(--sub);font-size:12.5px;letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .head h1{
+    margin:6px 0 14px;white-space:nowrap;
+    font-family:"Noto Serif TC","Songti TC",serif;
+    font-size:clamp(38px,12.2vw,104px);font-weight:900;line-height:1.08;letter-spacing:.05em;
+  }
+  .mast-sub{
+    display:flex;align-items:center;gap:18px;
+    color:var(--orange);font-size:10.5px;font-weight:700;letter-spacing:.46em;text-indent:.46em;
+  }
+  .mast-sub::before,.mast-sub::after{content:"";flex:1;border-top:1px solid rgba(43,33,24,.5)}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:16px}
+  .sec-exc{order:1}.sec-cal{order:2}.sec-fn{order:3}.sec-tl{order:4}
+  @media(min-width:860px){
+    .grid{grid-template-columns:1.15fr .85fr;align-items:start}
+    .sec-exc{grid-area:1/1}.sec-cal{grid-area:1/2}
+    /* 事件紀錄緊接每月總覽下方同一欄：熱力牆 → 重要事件 → 完整紀錄 */
+    .sec-tl{grid-area:2/1}.sec-fn{grid-area:2/2}
+  }
+  /* 平板單欄時日曆不撐滿整寬：格子維持舒適大小、整組置中對齊 */
+  @media(min-width:641px) and (max-width:859px){
+    .cal{max-width:500px;margin-inline:auto}
+    .sec-cal .heat-sum,.sec-cal .legend,.sec-cal .month-events{max-width:500px;margin-inline:auto}
+  }
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow-card)}
+  .card > h2{
+    margin:0 0 6px;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.16em;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card > h2 .count{margin-left:auto;letter-spacing:.02em;color:var(--orange);
+    font-size:13.5px;font-variant-numeric:tabular-nums}
+  .card > h2 .count.ok{color:var(--green)}
+
+  /* exception zone */
+  #exc-list{margin:0 -10px}
+  .exc{display:flex;gap:12px;width:100%;text-align:left;padding:13px 10px;
+    border-top:1px solid var(--line-soft);align-items:flex-start;border-radius:12px;
+    transition:background .18s ease}
+  .exc:first-of-type{border-top:0}
+  @media(hover:hover){.exc:hover,.fn-head:hover{background:var(--paper)}}
+  .exc:active,.fn-head:active{background:var(--orange-soft)}
+  .exc .ic,.fn-head .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+  .ic.red{background:var(--red-soft);color:var(--red)}
+  .ic.amber{background:var(--amber-soft);color:var(--amber)}
+  .ic.green{background:var(--green-soft);color:var(--green)}
+  .ic.orange{background:var(--orange-soft);color:var(--orange)}
+  .ic.grey{background:var(--grey-soft);color:var(--sub)}
+  .exc .tx{flex:1;min-width:0}
+  .exc .t{font-size:16px;font-variant-numeric:tabular-nums}
+  .exc .t .bad{color:var(--red);font-weight:700}
+  .exc .t .warn{color:var(--amber);font-weight:700}
+  .exc .m{color:var(--sub);font-size:13px;margin-top:2px}
+  .exc .chev{flex:none;color:var(--faint);transition:transform .25s ease;margin-top:10px}
+  .exc[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .exc-detail{display:none;margin:0 10px 12px 60px;padding:11px 14px;background:var(--paper);
+    border:1px solid var(--line-soft);border-radius:var(--radius-in);font-size:14px;color:#5c4c3a}
+  .exc-detail.open{display:block}
+  .exc-detail .row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+  .exc-detail .row span:first-child{color:var(--sub);flex:none}
+  .exc-detail .row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .allok{display:flex;align-items:center;gap:12px;padding:10px 0 4px}
+  .allok .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+  .allok .t{font-size:17px;color:var(--green);font-weight:500}
+  .allok .m{color:var(--sub);font-size:13px;margin-top:1px}
+
+  /* calendar: heat-wall style cells, text below the wall */
+  .sec-cal > h2,.year-card > h2{margin-bottom:12px}
+  .sec-cal > h2{align-items:center}
+  .month-nav{margin-left:auto;display:flex;align-items:center;gap:6px;letter-spacing:0}
+  .month-nav button{
+    flex:none;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;
+    border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--orange);
+    transition:background .18s ease,border-color .18s ease;
+  }
+  @media(hover:hover){.month-nav button:hover:not(:disabled){background:var(--orange-soft);border-color:#eec9ab}}
+  .month-nav button:active:not(:disabled){background:var(--orange-soft)}
+  .month-nav button:disabled{color:var(--faint);background:var(--grey-soft);cursor:default;opacity:.55}
+  .month-label{min-width:96px;text-align:center;white-space:nowrap;font-size:15px;
+    font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+  .year-card > h2{align-items:center}
+  .year-label{min-width:56px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .cal .dow{text-align:center;color:var(--sub);font-size:11.5px;font-weight:500;
+    letter-spacing:.1em;padding:0 0 3px}
+  .day{
+    aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;
+    position:relative;padding:0;min-height:0;transition:filter .15s ease,box-shadow .15s ease;
+  }
+  /* 熱力牆格子受欄寬限制無法 44px：命中區向外填滿格距（不撐版、不重疊鄰格） */
+  .day::after{content:"";position:absolute;inset:-2.5px}
+  @media(hover:hover){.day:hover{filter:brightness(.96);box-shadow:inset 0 0 0 1.5px rgba(43,33,24,.22)}}
+  .day.pass{background:var(--pass);color:#173d27}
+  .day.bad{background:var(--red);color:#fff;font-weight:700}
+  .day.warn{background:var(--warn-fill);color:#3d2a00;font-weight:700}
+  .day.off{background:var(--grey-soft);color:var(--faint)}
+  .day.future{background:#fff;border:1px dashed var(--line);color:var(--faint)}
+  .heat-sum{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:14px;color:var(--sub);
+    font-size:13px;font-variant-numeric:tabular-nums}
+  .heat-sum .heat-when{color:var(--ink);font-weight:500}
+  .heat-sum b{font-weight:500;color:var(--green)}
+  .heat-sum + .legend{margin-top:9px}
+  /* 預設不選任何一天：今日不加高亮框，避免看起來像已選取；點了才出現選取框 */
+  .day.sel{box-shadow:inset 0 0 0 2px var(--ink),0 2px 8px rgba(74,55,32,.16)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:var(--sub);font-size:13px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .month-events{margin-top:14px;border-top:1px solid var(--line-soft);padding-top:14px}
+  .month-events h3{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--sub);letter-spacing:.16em}
+  .ev-list{list-style:none;margin:0;padding:0}
+  /* 重要事件列：日期／色點／標籤／內文固定四欄，標籤同寬、內文換行與第一行對齊；
+     色點對齊第一行中央（不用垂直置中，兩行時不會掉到標籤下方） */
+  .ev{display:grid;grid-template-columns:2.9em 8px 3em minmax(0,1fr);
+    column-gap:8px;align-items:start;padding:9px 8px;margin:0 -8px;
+    border-radius:10px;font-size:14px;line-height:1.6;transition:background .18s ease}
+  @media(hover:hover){.ev:hover{background:var(--paper)}}
+  .ev .ed{color:var(--sub);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ev .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--faint)}
+  .ev.bad .dot{background:var(--red)} .ev.warn .dot,.ev.waste .dot{background:var(--warn-fill)}
+  .ev.quake .dot{background:var(--green)} .ev.mile .dot{background:var(--orange)}
+  .ev .ek{font-weight:500;white-space:nowrap}
+  .ev.bad .ek{color:var(--red)} .ev.warn .ek,.ev.waste .ek{color:var(--amber)}
+  .ev.quake .ek{color:var(--green)} .ev.mile .ek{color:var(--orange)}
+  .ev .et{min-width:0;overflow-wrap:anywhere}
+  .ev .who{color:var(--sub);font-size:12.5px}
+  .ev.hl{background:var(--orange-soft);box-shadow:inset 0 0 0 1px #eec9ab}
+
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+    font-size:12.5px;font-weight:500;line-height:1.4;white-space:nowrap}
+  .tag i{width:5px;height:5px;border-radius:50%;background:currentColor}
+  .tag.green{background:var(--green-soft);color:var(--green)}
+  .tag.red{background:var(--red-soft);color:var(--red);font-weight:700}
+  .tag.amber{background:var(--amber-soft);color:var(--amber);font-weight:700}
+  .tag.grey{background:var(--grey-soft);color:var(--sub)}
+
+  /* function overview */
+  .fn{border-top:1px solid var(--line-soft);margin:0 -10px}
+  .fn:first-of-type{border-top:0}
+  .fn-head{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:13px 10px;border-radius:12px;transition:background .18s ease}
+  .fn-head .tx{flex:1;min-width:0}
+  .fn-head .t{font-size:16px}
+  .fn-head .m{color:var(--sub);font-size:13px;margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fn-head .num{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .fn-head .num .n{font-size:20px;font-weight:500;line-height:1.15}
+  .fn-head .num .u{color:var(--sub);font-size:12px}
+  .fn-head .chev{flex:none;color:var(--faint);transition:transform .25s ease}
+  .fn-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .fn-body{display:none;padding:2px 10px 14px 60px}
+  .fn-body.open{display:block}
+  .fn-body .row{display:flex;align-items:center;gap:10px;padding:7px 0;
+    border-top:1px dashed var(--line-soft);font-size:14px}
+  .fn-body .row:first-child{border-top:0}
+  .fn-body .row .d{flex:none;width:74px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .fn-body .row .v{flex:1;min-width:0}
+  .fn-body .row .who{color:var(--sub);font-size:12.5px;flex:none}
+  .fn-body .row.hl{background:var(--orange-soft);box-shadow:inset 0 0 0 1px #eec9ab;
+    border-radius:10px;padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+  .fn-body .row.dim{opacity:.45}
+  .fn-empty{color:var(--sub);font-size:14px;padding:7px 0}
+  .fn-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px;
+    padding:8px 12px;background:var(--orange-soft);border:1px solid #eec9ab;
+    border-radius:var(--radius-in);font-size:14px;font-variant-numeric:tabular-nums}
+  .fn-sel[hidden]{display:none}
+  .fn-sel .yw-clear{margin-left:auto}
+  .machines{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+  .machines span{background:var(--paper);border:1px solid var(--line-soft);
+    border-radius:999px;padding:4px 11px;font-size:12.5px;color:#5c4c3a}
+  .machines span b{font-weight:500;color:var(--green)}
+  .machines span b.bad{color:var(--red);font-weight:700}
+
+  /* timeline */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+  .filters button{padding:4px 15px;border:1px solid var(--line);border-radius:999px;
+    font-size:14px;color:var(--sub);background:#fff;min-height:44px;
+    transition:background .18s ease,color .18s ease,border-color .18s ease}
+  @media(hover:hover){.filters button:hover:not([aria-pressed="true"]){
+    border-color:#eec9ab;color:var(--orange);background:var(--paper)}}
+  .filters button[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);
+    color:#fff;font-weight:500}
+  /* 最近紀錄固定顯示約 5–6 筆高，超出在框內上下滑動，不讓頁面無限往下延伸；
+     底部漸淡提示還可往下滑，內容尾端留白讓最後一筆滑到底時不被漸淡吃掉 */
+  .tl-scroll{
+    max-height:420px;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#d9c8a8 transparent;
+    padding-right:8px;margin-right:-8px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent);
+    mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent);
+  }
+  .tl-scroll::-webkit-scrollbar{width:5px}
+  .tl-scroll::-webkit-scrollbar-thumb{background:#d9c8a8;border-radius:3px}
+  .tl-scroll::-webkit-scrollbar-thumb:hover{background:#c4ad83}
+  .tl-scroll::-webkit-scrollbar-track{background:transparent}
+  .tl{position:relative;margin-left:7px;padding-left:22px;padding-bottom:30px}
+  .tl::before{content:"";position:absolute;left:0;top:12px;bottom:38px;width:1px;background:var(--line)}
+  .tl-item{position:relative;padding:9px 0}
+  .tl-item::before{content:"";position:absolute;left:-26px;top:17px;width:9px;height:9px;
+    border-radius:50%;background:#fff;border:2px solid var(--faint)}
+  .tl-item.qc::before{border-color:var(--green)}
+  .tl-item.bad::before{border-color:var(--red);background:var(--red-soft)}
+  .tl-item.waste::before{border-color:var(--orange)}
+  .tl-item.quake::before{border-color:#2f5d8a}
+  .tl-item .when{color:var(--sub);font-size:12px;letter-spacing:.04em;
+    font-variant-numeric:tabular-nums}
+  .tl-item .what{font-size:15px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:1px}
+  .tl-item .what .kind{color:var(--sub);font-size:13px}
+  .tl-item .who{color:var(--sub);font-size:12.5px;margin-top:1px}
+  .tl-item .bad-t{color:var(--red);font-weight:700}
+  .tl-empty{color:var(--sub);font-size:14px;padding:12px 0}
+
+
+  /* year heat wall: week columns x 7 weekday rows, split into half-year segments */
+  .year-card{margin-top:16px}
+  .yw{display:flex;flex-direction:column;gap:18px;max-width:760px;margin:0 auto}
+  .yw-seg{display:grid;gap:3px}
+  /* 月份標籤跨 4 欄（JS 設定 span，段尾自動收斂），1–12 月完整顯示不截斷 */
+  .yw-mlabel{color:var(--sub);font-size:11px;font-weight:500;white-space:nowrap;
+    overflow:visible;margin-top:5px;font-variant-numeric:tabular-nums}
+  .yw button{position:relative;min-height:0;padding:0;aspect-ratio:1;border-radius:4px;
+    background:var(--grey-soft);transition:filter .15s ease,box-shadow .15s ease}
+  .yw button::after{content:"";position:absolute;inset:-1.5px}
+  @media(hover:hover){.yw button:hover{filter:brightness(.96);box-shadow:0 0 0 1.5px rgba(43,33,24,.3)}}
+  .yw button.pass{background:var(--pass)}
+  .yw button.bad{background:var(--red)}
+  .yw button.warn{background:var(--warn-fill)}
+  .yw button.off{background:var(--grey-soft)}
+  .yw button.future{background:#fff;border:1px dashed var(--line)}
+  /* 同每月牆：預設未選取，今日不加框，點了才出現選取框 */
+  .yw button.sel{box-shadow:0 0 0 2px var(--ink)}
+  .yw-day-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;
+    font-weight:500;margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .yw-clear{margin-left:auto;min-height:44px;padding:4px 14px;border:1px solid var(--line);
+    border-radius:999px;background:#fff;color:var(--sub);font-size:13px;
+    transition:background .18s ease,color .18s ease,border-color .18s ease}
+  @media(hover:hover){.yw-clear:hover{color:var(--orange);background:var(--orange-soft);border-color:#eec9ab}}
+  .yw-day-status{font-size:14px;color:#5c4c3a;padding:7px 0}
+  .yw-day-status .who{color:var(--sub);font-size:12.5px}
+  @media(min-width:860px){
+    .yw-events .ev-list{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+  }
+
+  /* record star map: 12 clusters always fit one screen — balls shrink, never stack taller */
+  .star-card{margin-bottom:16px;padding-bottom:16px}
+  .star-card > h2{font-size:20px;font-weight:700;color:var(--ink);letter-spacing:.03em;margin-bottom:6px}
+  .star-card > h2 .count{font-size:13px;font-weight:400}
+  .star-svg{width:100%;height:auto;display:block}
+  .star-svg .exec,.star-svg .cluster{cursor:pointer;outline:none}
+  .star-svg .exec text{fill:var(--ink);font-family:inherit;font-weight:500}
+  .star-svg .exec .cnt{fill:var(--sub)}
+  .star-svg .exec .bar{fill:#0b8a5f}
+  .star-svg .link{fill:none;stroke:#0b8a5f;stroke-width:.7;opacity:.3}
+  .star-svg .cluster .disc{fill:#e9eef8;stroke:#c3d2ea;stroke-width:1;transition:filter .25s ease}
+  /* 光暈：柔和外發光（跟球的藍色系），不加外框；hover 淡、選取更明顯，手機點選即選取光暈 */
+  .star-svg .cluster:hover .disc,.star-svg .cluster:focus-visible .disc{
+    filter:drop-shadow(0 0 9px rgba(37,99,235,.45)) drop-shadow(0 0 20px rgba(37,99,235,.22));
+  }
+  .star-svg .cluster.sel .disc{
+    filter:drop-shadow(0 0 14px rgba(37,99,235,.68)) drop-shadow(0 0 32px rgba(37,99,235,.42));
+  }
+  .star-svg .cluster .cname{
+    fill:var(--ink);font-family:inherit;font-weight:700;text-anchor:middle;letter-spacing:.02em;
+  }
+  .star-card .legend{margin-top:10px}
+  .star-svg .dot{stroke:#fff;stroke-width:.5;opacity:1;
+    transform-box:fill-box;transform-origin:center;
+    animation:dot-breathe 3.8s ease-in-out infinite alternate}
+  @keyframes dot-breathe{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .star-svg.dim-exec .link{opacity:.08}
+  .star-svg.dim-exec .link.mine{opacity:.85;stroke:#0a7a4b;stroke-width:1}
+  .star-svg .dot{transition:filter .2s ease}
+  .star-svg.dim-cluster .cluster.sel .dot,
+  .star-svg.dim-exec .dot.mine{filter:brightness(.74) saturate(1.3)}
+  .star-svg.dim-cluster .link{opacity:.1}
+  .star-detail{
+    margin-top:10px;padding:10px 14px;background:var(--paper);border:1px solid var(--line-soft);
+    border-radius:var(--radius-in);font-size:14px;color:#5c4c3a;min-height:44px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .star-detail b{color:var(--ink);font-weight:700}
+  .star-pending{
+    display:inline-flex;align-items:center;padding:3px 11px;border-radius:999px;
+    background:var(--amber-soft);color:var(--amber);font-size:12.5px;font-weight:700;
+    white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .star-pending.none{background:var(--green-soft);color:var(--green);font-weight:500}
+  .star-nums{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+  .star-nums .cell{flex:1 1 96px;padding:2px 16px;border-left:1px solid var(--line-soft)}
+  .star-nums .cell:first-child{border-left:0;padding-left:2px}
+  .star-nums .n{font-size:26px;font-weight:500;line-height:1.15;letter-spacing:-.01em;
+    color:#2563eb;font-variant-numeric:tabular-nums}
+  .star-nums .n.green{color:var(--green)}
+  .star-nums .n.red{color:var(--red)}
+  .star-nums .n.amber{color:#b97d00}
+  .star-nums .u{color:var(--sub);font-size:12.5px;margin-top:2px}
+  @media(prefers-reduced-motion:reduce){
+    .star-svg .dot{animation:none;transform:none}
+    .exc,.fn-head,.exc .chev,.fn-head .chev,.ev,.filters button,.month-nav button,
+    .yw-clear,.day,.yw button,.star-svg .cluster .disc{transition:none}
+  }
+
+  @media(max-width:480px){
+    .wrap{padding:12px 12px 36px}
+    .head{margin-top:20px}
+    .head .dept{font-size:11.5px;letter-spacing:.14em}
+    .mast-meta .now{font-size:11px}
+    .mast-sub{letter-spacing:.34em;text-indent:.34em;gap:12px}
+    .card{padding:16px}
+    .star-card > h2{font-size:19px}
+    .fn-body{padding-left:10px}
+    .exc-detail{margin-left:10px}
+    .fn-head .num .n{font-size:18px}
+    .cal{gap:4px}
+    .day{border-radius:6px}
+    .yw-seg{gap:2.5px}
+    .yw-mlabel{font-size:10px}
+    .yw button{border-radius:2.5px}
+    .star-nums .cell{flex:1 1 30%;padding:2px 10px}
+    .star-nums .cell:nth-child(4){border-left:0;padding-left:2px}
+    .star-nums .n{font-size:21px}
+    .star-nums .u{font-size:12px;line-height:1.35}
+    .star-card .legend{font-size:12px;gap:4px 12px}
+  }
+
+  /* 手機下方快速鍵：只在手機顯示，固定底部四鍵 */
+  .mobile-tabbar{display:none}
+  .my-sheet{display:none}
+  @media(max-width:640px){
+    .wrap{padding-bottom:calc(100px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .mobile-tabbar{
+      display:grid;grid-template-columns:repeat(4,1fr);
+      position:fixed;left:0;right:0;bottom:0;z-index:50;
+      background:rgba(255,255,255,.92);
+      -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+      border-top:1px solid var(--line);
+      box-shadow:0 -6px 20px rgba(74,55,32,.08);
+      padding:6px 8px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    .tab-item{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+      min-height:58px;padding:6px 2px;border-radius:14px;
+      color:var(--sub);text-decoration:none;font-size:11.5px;font-weight:500;
+      line-height:1.2;white-space:nowrap;transition:background .18s ease,color .18s ease;
+    }
+    button.tab-item{width:100%}
+    .tab-item svg{flex:none}
+    .tab-item:active{background:var(--orange-soft)}
+    .tab-item.active{background:var(--orange-soft);color:var(--orange);font-weight:700}
+    .tab-item:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+    .my-sheet{
+      position:fixed;right:12px;z-index:51;
+      bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      background:var(--card);border:1px solid var(--line);border-radius:999px;
+      padding:11px 18px;font-size:15px;font-weight:500;box-shadow:var(--shadow-float);
+    }
+    .my-sheet.open{display:block}
+  }
+
+  body.locked .wrap,body.locked .mobile-tabbar,body.locked .my-sheet{display:none}
+  body:not(.locked) .login-wrap{display:none}
+  .login-wrap{max-width:420px;margin:8vh auto;padding:16px}
+  .login-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 24px;box-shadow:var(--shadow)}
+  .login-card h1{font-size:24px;margin:4px 0 18px}
+  .login-card label{display:block;font-size:13px;color:var(--sub);margin:12px 0 5px}
+  .login-card input{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px}
+  .login-card button{width:100%;min-height:48px;margin-top:18px;border:0;border-radius:999px;background:var(--orange);color:#fff;font-size:16px}
+  #loginMsg{color:var(--red);font-size:13.5px;min-height:20px;margin-top:10px}
+  .del-btn{flex:none;border:1px solid #eec9ab;background:#fff;color:var(--red);border-radius:999px;
+    min-height:32px;padding:2px 10px;font-size:12.5px;cursor:pointer}
+  a.pill{text-decoration:none;color:inherit}
+  .login-links{display:flex;gap:10px;margin-top:14px}
+  .login-links a{flex:1;text-align:center;padding:11px 4px;font-size:14.5px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;color:var(--orange);font-weight:700;text-decoration:none;background:#fff}
+  button.pill{font:inherit;cursor:pointer}
+</style>
+</head>
+<body class="locked">
+<div class="login-wrap" id="loginWrap"><div class="login-card">
+<div style="color:var(--orange);font-weight:700;letter-spacing:.14em;font-size:12px">亞東紀念醫院 核子醫學科</div>
+<h1>核醫科數位管理</h1>
+<label for="loginEmail">帳號</label><input id="loginEmail" type="email" autocomplete="username">
+<label for="loginPw">密碼</label><input id="loginPw" type="password" autocomplete="current-password">
+<button type="button" id="loginBtn">登入</button><div id="loginMsg" role="alert"></div>
+<div class="login-links"><a href="./#radiographer" target="_top">放射師網站</a><a href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">教學網站</a><a href="./#student" target="_top">實習學生</a></div>
+</div></div>
+<div class="wrap" id="top">
+
+  <div class="topbar">
+    <a class="pill" href="./#radiographer" target="_top">放射師網站</a><a class="pill" href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">教學網站</a>
+    <span class="spacer"></span>
+    <span class="pill" id="authHi">Hi</span><button type="button" class="pill" id="authLogout">登出</button>
+  </div>
+
+  <div class="head">
+    <div class="mast-meta">
+      <span class="dept">亞東紀念醫院 核子醫學科</span>
+      <span class="now" id="now-datetime">—</span>
+    </div>
+    <h1>核醫科數位管理</h1>
+    <div class="mast-sub">NUCLEAR MEDICINE</div>
+  </div>
+
+  <!-- 核醫科紀錄星圖 -->
+  <section class="card star-card" aria-label="核醫科紀錄星圖">
+    <h2>核醫科紀錄星圖</h2>
+    <div id="starmap"></div>
+    <div class="star-detail" id="star-detail" aria-live="polite"></div>
+    <div class="star-nums" aria-label="本月紀錄總覽數字">
+      <div class="cell"><div class="n" id="num-records">0</div><div class="u">本月紀錄（筆）</div></div>
+      <div class="cell"><div class="n" id="num-work">0</div><div class="u">工作天（天）</div></div>
+      <div class="cell"><div class="n red" id="num-bad">0</div><div class="u">異常（天）</div></div>
+      <div class="cell"><div class="n amber" id="num-warn">0</div><div class="u">未確認（天）</div></div>
+      <div class="cell"><div class="n" id="num-usage">0</div><div class="u">本站功能使用（次）</div></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#2563eb;border-radius:50%"></i>正常紀錄 · 功能使用</span>
+      <span><i style="background:#d92d20;border-radius:50%"></i>異常</span>
+      <span><i style="background:#f2a900;border-radius:50%"></i>未確認 / 待測量</span>
+      <span><i style="background:#0b8a5f;border-radius:2px;height:4px;vertical-align:2px"></i>執行人連線</span>
+    </div>
+  </section>
+
+
+  <div class="grid">
+
+      <!-- 例外優先 -->
+      <section class="card sec-exc" aria-label="需要處理">
+        <h2>需要處理<span class="count" id="exc-count">2 件</span></h2>
+        <div class="fn-sel" id="exc-sel" hidden>
+          <span id="exc-sel-text"></span>
+          <button type="button" class="yw-clear" id="exc-sel-clear">取消</button>
+        </div>
+        <div id="exc-list">
+          <button type="button" class="exc" aria-expanded="false" data-target="exc-1">
+            <span class="ic amber" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="tx">
+              <span class="t">12/23 每日影像品質紀錄 <span class="warn">未確認</span></span>
+              <span class="m" style="display:block">上班日未見確認紀錄 · 已過 6 天</span>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="exc-detail" id="exc-1">
+            <div class="row"><span>日期</span><span>2026/12/23（三）上班日</span></div>
+            <div class="row"><span>狀態</span><span>五台皆無確認紀錄</span></div>
+            <div class="row"><span>處理</span><span>回每日影像品質紀錄頁補確認</span></div>
+          </div>
+
+          <button type="button" class="exc" aria-expanded="false" data-target="exc-2">
+            <span class="ic orange" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></span>
+            <span class="tx">
+              <span class="t">放射性廢棄物 1 包 <span class="warn">待測量</span></span>
+              <span class="m" style="display:block">12/24 登記 · 尚未填劑量率</span>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="exc-detail" id="exc-2">
+            <div class="row"><span>登記日期</span><span>2026/12/24（四）</span></div>
+            <div class="row"><span>登記人</span><span>李柏葦</span></div>
+            <div class="row"><span>處理</span><span>回放射性廢棄物頁補測量</span></div>
+          </div>
+        </div>
+
+        <div id="exc-ok" hidden>
+          <div class="allok">
+            <span class="ic green" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
+            <span>
+              <span class="t" id="exc-ok-t">全部正常</span>
+              <span class="m" style="display:block" id="exc-ok-m">今日 QC 已確認 · 無異常未復歸 · 廢棄物與地震無待追蹤</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 事件紀錄：與上方每月總覽連動，完整紀錄收折 -->
+      <section class="card sec-fn" aria-label="事件紀錄">
+        <h2>事件紀錄<span class="count" style="color:var(--sub)" id="fn-month-label">2026 年 12 月</span></h2>
+        <div class="fn-sel" id="fn-sel" hidden>
+          <span id="fn-sel-text"></span>
+          <button type="button" class="yw-clear" id="fn-sel-clear">取消</button>
+        </div>
+
+        <div class="fn">
+          <button type="button" class="fn-head" aria-expanded="false" data-target="fn-qc">
+            <span class="ic green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+            <span class="tx">
+              <span class="t">每日影像品質紀錄</span>
+              <span class="m" style="display:block" id="fn-qc-m">最近 12/29（二）合格 5/5 · 黃兆駿</span>
+            </span>
+            <span class="num"><span class="n" id="fn-qc-n">19</span><span class="u"> 筆</span></span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="fn-body" id="fn-qc">
+            <div class="machines" aria-label="12 月 29 日五台結果">
+              <span>NM 530c <b>合格</b></span>
+              <span>MyoSPECT <b>合格</b></span>
+              <span>Infinia Hawkeye <b>合格</b></span>
+              <span>Symbia Intevo <b>合格</b></span>
+              <span>Omni Legend <b>合格</b></span>
+            </div>
+            <div class="row"><span class="d">12/29（二）</span><span class="v">合格 5/5</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已確認</span></div>
+            <div class="row"><span class="d">12/28（一）</span><span class="v">合格 5/5</span><span class="who">陳雅凰</span><span class="tag green"><i></i>已確認</span></div>
+            <div class="row"><span class="d">12/24（四）</span><span class="v">合格 5/5</span><span class="who">張哲瑋</span><span class="tag green"><i></i>已確認</span></div>
+            <div class="row"><span class="d">12/23（三）</span><span class="v">—</span><span class="who"></span><span class="tag amber"><i></i>未確認</span></div>
+            <div class="row"><span class="d">12/16（三）</span><span class="v">NM 530c 異常，其餘合格</span><span class="who">黃兆駿</span><span class="tag red"><i></i>異常</span></div>
+          </div>
+        </div>
+
+        <div class="fn">
+          <button type="button" class="fn-head" aria-expanded="false" data-target="fn-waste">
+            <span class="ic orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></span>
+            <span class="tx">
+              <span class="t">放射性廢棄物</span>
+              <span class="m" style="display:block" id="fn-waste-m">最近 12/24 登記 1 包 · 李柏葦</span>
+            </span>
+            <span class="num"><span class="n" id="fn-waste-n">6</span><span class="u"> 包</span></span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="fn-body" id="fn-waste">
+            <div class="row"><span class="d">12/24（四）</span><span class="v">1 包</span><span class="who">李柏葦</span><span class="tag amber"><i></i>待測量</span></div>
+            <div class="row"><span class="d">12/18（五）</span><span class="v">2 包 · 劑量率已測</span><span class="who">陳雅凰</span><span class="tag green"><i></i>已處置</span></div>
+            <div class="row"><span class="d">12/11（五）</span><span class="v">1 包 · 劑量率已測</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已處置</span></div>
+            <div class="row"><span class="d">12/04（五）</span><span class="v">2 包 · 劑量率已測</span><span class="who">賴佳玟</span><span class="tag green"><i></i>已處置</span></div>
+          </div>
+        </div>
+
+        <div class="fn">
+          <button type="button" class="fn-head" aria-expanded="false" data-target="fn-quake">
+            <span class="ic grey" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span>
+            <span class="tx">
+              <span class="t">地震回報</span>
+              <span class="m" style="display:block" id="fn-quake-m">最近 11/18 巡檢完成 · 本月無回報</span>
+            </span>
+            <span class="num"><span class="n" id="fn-quake-n">0</span><span class="u"> 筆</span></span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="fn-body" id="fn-quake">
+            <div class="row"><span class="d">11/18（三）</span><span class="v">巡檢六項正常</span><span class="who">張哲瑋</span><span class="tag green"><i></i>已完成</span></div>
+            <div class="row"><span class="d">10/07（二）</span><span class="v">巡檢六項正常</span><span class="who">黃兆駿</span><span class="tag green"><i></i>已完成</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 每月熱力牆 -->
+      <section class="card sec-cal" aria-label="每月總覽">
+        <h2>每月總覽
+          <span class="month-nav">
+            <button type="button" id="cal-prev" aria-label="上一個月"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+            <span class="month-label" id="cal-month-label">2026 年 12 月</span>
+            <button type="button" id="cal-next" aria-label="下一個月" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>
+          </span>
+        </h2>
+        <div class="cal" id="cal" role="group" aria-label="2026 年 12 月每日狀態，點格高亮當日重要事件"></div>
+        <div class="heat-sum">
+          <span class="heat-when" id="cal-sum-when">2026 年 12 月</span>
+          <span id="cal-sum-text">工作天 20 天・異常 1 天・未確認 1 天</span>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--pass)"></i>正常</span>
+          <span><i style="background:var(--red)"></i>異常</span>
+          <span><i style="background:var(--warn-fill)"></i>未確認</span>
+          <span><i style="background:var(--grey-soft)"></i>假日</span>
+          <span><i style="background:#fff;border:1px dashed var(--line)"></i>未到</span>
+        </div>
+        <div class="month-events" id="month-events" aria-live="polite"></div>
+      </section>
+
+      <!-- 時間軸 -->
+      <section class="card sec-tl" aria-label="最近紀錄">
+        <h2>最近紀錄</h2>
+        <div class="filters" role="group" aria-label="紀錄篩選">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="qc" aria-pressed="false">影像品質</button>
+          <button type="button" data-filter="waste" aria-pressed="false">廢棄物</button>
+          <button type="button" data-filter="quake" aria-pressed="false">地震</button>
+        </div>
+        <div class="tl-scroll" id="timeline-scroll" tabindex="0" role="region" aria-label="最近紀錄清單，可上下滑動">
+          <div class="tl" id="timeline"></div>
+        </div>
+      </section>
+  </div>
+
+  <!-- 整年熱力牆：週列版，上下半年分段 -->
+  <section class="card year-card" aria-label="年度總覽">
+    <h2>年度總覽
+      <span class="month-nav">
+        <button type="button" id="yw-prev" aria-label="上一年"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+        <span class="month-label year-label" id="yw-year-label">2026</span>
+        <button type="button" id="yw-next" aria-label="下一年" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>
+      </span>
+    </h2>
+    <div class="yw" id="yearwall" role="group" aria-label="2026 年每日狀態，上下半年週列熱力牆，點格看當日明細"></div>
+    <div class="heat-sum">
+      <span class="heat-when" id="yw-sum-when">2026 整年</span>
+      <span id="yw-sum"></span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--pass)"></i>正常</span>
+      <span><i style="background:var(--red)"></i>異常</span>
+      <span><i style="background:var(--warn-fill)"></i>未確認</span>
+      <span><i style="background:var(--grey-soft)"></i>假日</span>
+      <span><i style="background:#fff;border:1px dashed var(--line)"></i>未到</span>
+    </div>
+    <div class="month-events yw-events" id="yw-events" aria-live="polite"></div>
+  </section>
+
+</div>
+
+<div class="my-sheet" id="my-sheet">Hi</div>
+<nav class="mobile-tabbar" aria-label="快速導覽">
+  <a class="tab-item active" href="./" target="_top" aria-current="page">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>
+    <span>首頁</span>
+  </a>
+  <a class="tab-item" href="./#radiographer" target="_top">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.2"/></svg>
+    <span>放射師網站</span>
+  </a>
+  <a class="tab-item" href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.5-4.2-2-8-2v14c3.8 0 6.2.5 8 2 1.8-1.5 4.2-2 8-2V4c-3.8 0-6.2.5-8 2Z"/><path d="M12 6v14"/></svg>
+    <span>教學網站</span>
+  </a>
+  <button type="button" class="tab-item" id="my-tab" aria-expanded="false" aria-controls="my-sheet">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg>
+    <span>我的</span>
+  </button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 日期＋現在時間（白框外右上角，每秒更新） ---------- */
+  var nowEl = document.getElementById("now-datetime");
+  var nowDow = ["日","一","二","三","四","五","六"];
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function tickNow() {
+    var t = new Date();
+    nowEl.textContent = t.getFullYear() + " 年 " + (t.getMonth() + 1) + " 月 " + t.getDate() +
+      " 日（" + nowDow[t.getDay()] + "）" +
+      pad2(t.getHours()) + ":" + pad2(t.getMinutes()) + ":" + pad2(t.getSeconds());
+  }
+  tickNow();
+  setInterval(tickNow, 1000);
+
+  /* ---------- 示範資料 ---------- */
+  var _now = new Date();
+  var TODAY_Y = _now.getFullYear(), TODAY_M = _now.getMonth() + 1, TODAY = _now.getDate();
+  var HOLIDAYS = {"2026-12-25":1,"2027-01-01":1,"2027-02-04":1,"2027-02-05":1,"2027-02-08":1,
+    "2027-03-01":1,"2027-04-05":1,"2027-04-06":1,"2027-04-30":1,"2027-06-09":1,"2027-09-15":1,
+    "2027-09-28":1,"2027-10-11":1,"2027-10-25":1,"2027-12-24":1,"2027-12-31":1};
+  var REAL = {qc:[], waste:[], quake:[], usage:[]};
+  var ME = {id:null, name:"", admin:false};
+  var QC_LATEST = {}; // "YYYY-MM-DD" -> row（最高 version）
+  function isoOf(y,m,d){ return y + "-" + pad2(m) + "-" + pad2(d); }
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  // timestamptz(UTC) 轉本地日期，避免台灣凌晨 0-8 點被算到前一天/上個月
+  function localDateStr(ts){ if(!ts) return ""; var t=new Date(ts); if(isNaN(t)) return String(ts).slice(0,10);
+    return isoOf(t.getFullYear(), t.getMonth()+1, t.getDate()); }
+  function inCurMonth(ds){ return ds && +ds.slice(0,4)===TODAY_Y && +ds.slice(5,7)===TODAY_M; }
+  function qcItems(row){ var r = row && row.machines; return Array.isArray(r) ? r : ((r && r.items) || []); }
+  function qcHoliday(row){ var r = row && row.machines; return !Array.isArray(r) && !!(r && r.holiday); }
+  var dowName = ["日","一","二","三","五","六"].length ? ["日","一","二","三","四","五","六"] : [];
+  var viewY = TODAY_Y, viewM = TODAY_M, days = {};
+  function dayInfo(y, m, d) {
+    var dow = new Date(y, m - 1, d).getDay(), key = isoOf(y, m, d);
+    var row = QC_LATEST[key];
+    if (new Date(y, m - 1, d) > new Date(TODAY_Y, TODAY_M - 1, TODAY)) return {s:"future"};
+    if (row && qcHoliday(row)) return {s:"off", who:row.confirmed_by || "", row:row};
+    if ((dow === 0 || dow === 6 || HOLIDAYS[key]) && !row) return {s:"off"};
+    if (key < "2026-12-01" && !row) return {s:"off"}; // 系統啟用前不計未確認
+    if (!row) return {s:"warn", note:"上班日未見確認紀錄"};
+    var items = qcItems(row);
+    var bad = items.filter(function(it){ return it.result === "abnormal"; });
+    var who = row.confirmed_by || (items[0] && items[0].executor) || "";
+    if (bad.length) return {s:"bad", who:who, row:row,
+      note:bad.map(function(it){ return it.name + " 異常"; }).join("、") + "，其餘合格"};
+    return {s:"pass", who:who, row:row};
+  }
+  /* ---------- 每月總覽 → 重要事件 → 事件紀錄（同一份資料連動） ---------- */
+  var cal = document.getElementById("cal");
+  var eventsEl = document.getElementById("month-events");
+  var monthLabel = document.getElementById("cal-month-label");
+  var sumWhen = document.getElementById("cal-sum-when");
+  var sumText = document.getElementById("cal-sum-text");
+  var prevBtn = document.getElementById("cal-prev");
+  var nextBtn = document.getElementById("cal-next");
+  var calSelDay = null, calCounts = {pass:0, bad:0, warn:0}, calDim = 31;
+
+  function dowOf(d){ return dowName[new Date(viewY, viewM - 1, d).getDay()]; }
+  function md(d){ return viewM + "/" + d + "（" + dowOf(d) + "）"; }
+
+  /* 事件紀錄完整明細（示範資料）：廢棄物 / 地震依年月，QC 由熱力牆同一份 days 產生 */
+  function inMonth(dateStr){ return dateStr && +dateStr.slice(0,4) === viewY && +dateStr.slice(5,7) === viewM; }
+  function wasteRecords() {
+    return REAL.waste.filter(function(r){ return inMonth(r.cleanup_date); })
+      .map(function(r){ return {d:+r.cleanup_date.slice(8,10), n:r.total || (r.records||[]).length,
+        who:r.measurer || "", st:"done", id:r.id, owner:r.created_by}; })
+      .sort(function(a,b){ return b.d - a.d; });
+  }
+  function quakeRecords() {
+    return REAL.quake.filter(function(r){ return inMonth(localDateStr(r.occurred_at)); })
+      .map(function(r){ return {d:+localDateStr(r.occurred_at).slice(8,10), who:r.reporter_name || "",
+        st:r.status || "normal", id:r.id, owner:r.created_by}; })
+      .sort(function(a,b){ return b.d - a.d; });
+  }
+  // 重要事件：異常、未確認、廢棄物待測量、地震回報、月度里程碑，依日期排序
+  function monthEventsList() {
+    var evs = [];
+    for (var d = 1; d <= calDim; d++) {
+      if (days[d].s === "bad")
+        evs.push({d:d, kind:"bad", label:"異常", text:days[d].note, who:days[d].who});
+      else if (days[d].s === "warn")
+        evs.push({d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
+    }
+    quakeRecords().forEach(function(r){ evs.push({d:r.d, kind:"quake", label:"地震",
+      text:"地震回報" + (r.st === "tracking" ? " · 追蹤中" : " · 巡檢完成"), who:r.who}); });
+    var work = calCounts.pass + calCounts.bad + calCounts.warn;
+    var isCurrent = viewY === TODAY_Y && viewM === TODAY_M;
+    evs.push({d:isCurrent ? TODAY : calDim, kind:"mile", label:"里程碑",
+      text:(isCurrent ? "截至今日" : "") + "工作天 " + work + " 天・異常 " + calCounts.bad +
+        " 天・未確認 " + calCounts.warn + " 天"});
+    evs.sort(function(a, b){
+      return a.d - b.d || (a.kind === "mile" ? 1 : 0) - (b.kind === "mile" ? 1 : 0);
+    });
+    return evs;
+  }
+  function evRow(e) {
+    return '<li class="ev ' + e.kind + '" data-day="' + e.d + '">' +
+      '<span class="ed">' + viewM + "/" + e.d + "</span>" +
+      '<span class="dot" aria-hidden="true"></span>' +
+      '<span class="ek">' + e.label + "</span>" +
+      '<span class="et">' + esc(e.text) +
+        (e.who ? ' <span class="who">' + esc(e.who) + "</span>" : "") + "</span></li>";
+  }
+  // 未選日期：整月重要事件；點某一天：只呈現該日重要事件（無事件顯示該日狀態）
+  function renderMonthEvents() {
+    if (calSelDay === null) {
+      eventsEl.innerHTML = "<h3>重要事件</h3><ul class=\"ev-list\">" +
+        monthEventsList().map(evRow).join("") + "</ul>";
+      return;
+    }
+    var d = calSelDay, info = days[d], tag, status;
+    if (info.s === "pass")      { tag = '<span class="tag green"><i></i>合格 5/5</span>'; status = "每日影像品質紀錄 · 五台合格"; }
+    else if (info.s === "bad")  { tag = '<span class="tag red"><i></i>異常</span>';       status = info.note; }
+    else if (info.s === "warn") { tag = '<span class="tag amber"><i></i>未確認</span>';   status = info.note; }
+    else if (info.s === "off")  { tag = '<span class="tag grey">假日</span>';             status = "休假日，不需確認"; }
+    else                        { tag = '<span class="tag grey">未到</span>';             status = "尚未到"; }
+    var isToday = viewY === TODAY_Y && viewM === TODAY_M && d === TODAY;
+    var dayEvs = monthEventsList().filter(function(e){ return e.d === d; });
+    eventsEl.innerHTML =
+      '<div class="yw-day-head"><span>' + viewY + "/" + viewM + "/" + d +
+        "（" + dowOf(d) + "）重要事件" + (isToday ? " · 今日" : "") + "</span>" + tag +
+        '<button type="button" class="yw-clear" data-cal-clear>取消</button></div>' +
+      (dayEvs.length
+        ? '<ul class="ev-list">' + dayEvs.map(evRow).join("") + "</ul>"
+        : '<div class="yw-day-status">' + status +
+            (info.who ? ' <span class="who">' + info.who + "</span>" : "") + "</div>");
+  }
+
+  /* 事件紀錄：筆數 / 最近 / 展開明細跟著每月總覽換月；選取日高亮、其餘淡化 */
+  var machineNames = ["NM 530c","MyoSPECT","Infinia Hawkeye","Symbia Intevo","Omni Legend"];
+  function canDel(owner){ return ME.admin || (ME.id && owner === ME.id); }
+  function delBtn(table, id, owner, label){
+    return (id && canDel(owner))
+      ? '<button type="button" class="del-btn" data-del-table="' + table + '" data-del-id="' + id +
+        '" data-del-label="' + esc(label) + '">刪除</button>' : "";
+  }
+  function rowCls(d){
+    return calSelDay === null ? "" : (d === calSelDay ? " hl" : " dim");
+  }
+  function renderFnRecords() {
+    document.getElementById("fn-month-label").textContent = viewY + " 年 " + viewM + " 月";
+    var sel = document.getElementById("fn-sel");
+    sel.hidden = calSelDay === null;
+    if (calSelDay !== null)
+      document.getElementById("fn-sel-text").textContent =
+        md(calSelDay);
+
+    // 每日影像品質紀錄：整月上班日逐日列（完整紀錄）
+    var qcRows = [], latest = null;
+    for (var d = calDim; d >= 1; d--) {
+      var info = days[d];
+      if (info.s === "off" || info.s === "future") continue;
+      if (!latest && info.s !== "warn") latest = d;
+      var v = info.s === "pass" ? "合格 5/5"
+            : info.s === "bad" ? info.note.replace("；當日復歸", "") : "—";
+      var tg = info.s === "pass" ? '<span class="tag green"><i></i>已確認</span>'
+             : info.s === "bad" ? '<span class="tag red"><i></i>異常</span>'
+             : '<span class="tag amber"><i></i>未確認</span>';
+      qcRows.push('<div class="row' + rowCls(d) + '" data-day="' + d + '"><span class="d">' + md(d) +
+        '</span><span class="v">' + v + '</span><span class="who">' + (info.who || "") + "</span>" + tg +
+        (info.row ? delBtn("qc_daily_records", info.row.id, info.row.created_by, md(d) + " 影像品質紀錄") : "") + "</div>");
+    }
+    document.getElementById("fn-qc-n").textContent = calCounts.pass + calCounts.bad;
+    document.getElementById("fn-qc-m").textContent = latest
+      ? "最近 " + md(latest) + (days[latest].s === "bad" ? "異常" : "合格 5/5") + " · " + days[latest].who
+      : "本月尚無確認紀錄";
+    var chipDay = (calSelDay !== null && (days[calSelDay].s === "pass" || days[calSelDay].s === "bad"))
+      ? calSelDay : latest;
+    var chips = "";
+    if (chipDay) {
+      var crow = days[chipDay].row;
+      if (crow)
+        chips = '<div class="machines" aria-label="' + viewM + " 月 " + chipDay + ' 日五台結果">' +
+          qcItems(crow).map(function(it){
+            return "<span>" + it.name + (it.result === "abnormal" ? ' <b class="bad">異常</b>'
+              : (it.result === "notdone" || it.result === "na") ? " <b>N/A</b>" : " <b>合格</b>") + "</span>";
+          }).join("") + "</div>";
+    }
+    document.getElementById("fn-qc").innerHTML = chips + qcRows.join("");
+
+    // 放射性廢棄物
+    var waste = wasteRecords();
+    var bags = waste.reduce(function(a, r){ return a + r.n; }, 0);
+    document.getElementById("fn-waste-n").textContent = bags;
+    document.getElementById("fn-waste-m").textContent = waste.length
+      ? "最近 " + viewM + "/" + waste[0].d + " 登記 " + waste[0].n + " 包 · " + waste[0].who
+      : "本月無登記";
+    document.getElementById("fn-waste").innerHTML = waste.length
+      ? waste.map(function(r){
+          return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
+            '</span><span class="v">' + r.n + " 包" + (r.st === "done" ? " · 劑量率已測" : "") +
+            '</span><span class="who">' + r.who + "</span>" +
+            (r.st === "wait" ? '<span class="tag amber"><i></i>待測量</span>'
+                             : '<span class="tag green"><i></i>已處置</span>') +
+            delBtn("waste_reports", r.id, r.owner, md(r.d) + " 廢棄物紀錄") + "</div>";
+        }).join("")
+      : '<div class="fn-empty">本月無登記</div>';
+
+    // 地震回報
+    var quake = quakeRecords();
+    document.getElementById("fn-quake-n").textContent = quake.length;
+    document.getElementById("fn-quake-m").textContent = quake.length
+      ? "最近 " + viewM + "/" + quake[0].d + " 地震回報 · " + quake[0].who
+      : "本月無回報";
+    document.getElementById("fn-quake").innerHTML = quake.length
+      ? quake.map(function(r){
+          return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
+            '</span><span class="v">巡檢六項正常</span><span class="who">' + r.who + "</span>" +
+            (r.st === "tracking" ? '<span class="tag amber"><i></i>追蹤中</span>'
+                                 : '<span class="tag green"><i></i>已完成</span>') +
+            delBtn("earthquake_reports", r.id, r.owner, md(r.d) + " 地震回報") + "</div>";
+        }).join("")
+      : '<div class="fn-empty">本月無回報</div>';
+  }
+  function openFn(id) {
+    var panel = document.getElementById(id);
+    panel.classList.add("open");
+    var btn = document.querySelector('[data-target="' + id + '"]');
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  }
+  // 點熱力牆某天：上方呈現該日重要事件，下方事件紀錄同步高亮並展開有該日紀錄的收折；再點同一天取消回整月
+  function selectCalDay(d) {
+    calSelDay = (calSelDay === d) ? null : d;
+    cal.querySelectorAll(".day").forEach(function(el){
+      el.classList.toggle("sel", +el.getAttribute("data-day") === calSelDay);
+    });
+    renderMonthEvents();
+    renderFnRecords();
+    if (calSelDay !== null) {
+      if (days[calSelDay].s !== "off" && days[calSelDay].s !== "future") openFn("fn-qc");
+      if (wasteRecords().some(function(r){ return r.d === calSelDay; })) openFn("fn-waste");
+      if (quakeRecords().some(function(r){ return r.d === calSelDay; })) openFn("fn-quake");
+    }
+  }
+  eventsEl.addEventListener("click", function(e){
+    if (e.target.closest("[data-cal-clear]") && calSelDay !== null) selectCalDay(calSelDay);
+  });
+  document.getElementById("fn-sel-clear").addEventListener("click", function(){
+    if (calSelDay !== null) selectCalDay(calSelDay);
+  });
+
+  function renderCal() {
+    calDim = new Date(viewY, viewM, 0).getDate();
+    var firstDow = new Date(viewY, viewM - 1, 1).getDay();
+    var isCurrent = viewY === TODAY_Y && viewM === TODAY_M;
+    calCounts = {pass:0, bad:0, warn:0};
+    calSelDay = null; // 換月回到整月重要事件 + 整月事件紀錄
+    days = {};
+    var html = "";
+    dowName.forEach(function(n){ html += '<div class="dow">' + n + "</div>"; });
+    for (var b = 0; b < firstDow; b++) html += "<div></div>";
+    for (var i = 1; i <= calDim; i++) {
+      days[i] = dayInfo(viewY, viewM, i);
+      var st = days[i].s;
+      if (calCounts[st] !== undefined) calCounts[st]++;
+      var label = viewY + " 年 " + viewM + " 月 " + i + " 日（" + dowOf(i) + "）" +
+        (isCurrent && i === TODAY ? "今日，" : "") +
+        (st === "pass" ? "合格" : st === "bad" ? "異常" : st === "warn" ? "未確認" : st === "off" ? "假日" : "未到") +
+        "，點選看當日重要事件與事件紀錄，再點取消";
+      // 預設不選任何一天（含今日不加框）：進頁與換月都顯示整月重要事件統整
+      html += '<button type="button" class="day ' + st +
+        '" data-day="' + i + '" aria-label="' + label + '" title="' + label + '">' + i + "</button>";
+    }
+    cal.innerHTML = html;
+    cal.setAttribute("aria-label", viewY + " 年 " + viewM + " 月每日狀態，點格看當日重要事件與下方事件紀錄，再點取消回整月");
+    monthLabel.textContent = viewY + " 年 " + viewM + " 月";
+    sumWhen.textContent = viewY + " 年 " + viewM + " 月";
+    sumText.textContent = "工作天 " + (calCounts.pass + calCounts.bad + calCounts.warn) +
+      " 天・異常 " + calCounts.bad + " 天・未確認 " + calCounts.warn + " 天";
+    nextBtn.disabled = viewY * 12 + viewM >= TODAY_Y * 12 + TODAY_M; // 不可切超過當月
+    renderMonthEvents();
+    renderFnRecords();
+  }
+  cal.addEventListener("click", function(e){
+    var btn = e.target.closest(".day");
+    if (btn) selectCalDay(+btn.getAttribute("data-day"));
+  });
+  prevBtn.addEventListener("click", function(){
+    viewM--; if (viewM < 1) { viewM = 12; viewY--; }
+    renderCal();
+  });
+  nextBtn.addEventListener("click", function(){
+    if (viewY * 12 + viewM >= TODAY_Y * 12 + TODAY_M) return;
+    viewM++; if (viewM > 12) { viewM = 1; viewY++; }
+    renderCal();
+  });
+  renderCal();
+
+
+  /* ---------- 展開 / 收折 ---------- */
+  document.querySelectorAll("[data-target]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var panel = document.getElementById(btn.getAttribute("data-target"));
+      var open = panel.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+
+  /* ---------- 需要處理：與星圖球連動（點哪個球只顯示該功能待處理） ---------- */
+  var excList = document.getElementById("exc-list"), excOk = document.getElementById("exc-ok");
+  var excCount = document.getElementById("exc-count");
+  var scenarioOk = false, excFilterId = null; // excFilterId=null：未點球，顯示全部
+  var clusterNames = {nm:"NM 530c", myo:"MyoSPECT", inf:"Infinia Hawkeye", sym:"Symbia Intevo",
+    omni:"Omni Legend", waste:"放射性廢棄物", quake:"地震回報", dose:"輻射劑量查詢",
+    pdf:"PDF 工具", drug:"藥物到貨確認", teach:"教學網站", feedback:"意見回饋"};
+  var machineIds = ["nm","myo","inf","sym","omni"];
+  var excIconClock = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var excIconTrash = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
+  var excChev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+  // 每個球需要處理的事件（示範資料）：儀器看該台未確認（異常已復歸不列待處理），
+  // 廢棄物看待測量，其餘功能目前無待處理；全部＝未確認＋待測量共 2 件
+  function excItemsFor(id) {
+    var items = [];
+    var dim = new Date(TODAY_Y, TODAY_M, 0).getDate();
+    for (var d = 1; d <= Math.min(dim, TODAY); d++) {
+      var info = dayInfo(TODAY_Y, TODAY_M, d);
+      if (info.s === "warn") {
+        if (id === null || machineIds.indexOf(id) >= 0)
+          items.push({icon:excIconClock, cls:"amber",
+            title:TODAY_M + "/" + d + " " + (id ? clusterNames[id] + " " : "") +
+              '每日影像品質紀錄 <span class="warn">未確認</span>',
+            meta:"上班日未見確認紀錄",
+            rows:[["日期", TODAY_Y + "/" + TODAY_M + "/" + d + " 上班日"],
+                  ["狀態","無確認紀錄"],["處理","回每日影像品質紀錄頁補確認"]]});
+      }
+    }
+    // 異常未復歸跨月保留，直到復歸時間填上
+    Object.keys(QC_LATEST).sort().forEach(function(k){
+      if (k > isoOf(TODAY_Y,TODAY_M,TODAY)) return;
+      var row = QC_LATEST[k];
+      qcItems(row).forEach(function(it, i){
+        if (it.result === "abnormal" && !it.recovery &&
+            (id === null || machineIds[i] === id))
+          items.push({icon:excIconClock, cls:"amber",
+            title:+k.slice(5,7) + "/" + (+k.slice(8,10)) + " " + esc(it.name) + ' <span class="warn">異常未復歸</span>',
+            meta:esc(it.analysis || it.note || "異常尚無復歸時間"),
+            rows:[["日期", k],["儀器", esc(it.name)],
+                  ["分析及評估", esc(it.analysis || it.note || "—")],
+                  ["改進措施", esc(it.improvement || "—")],["處理","回每日影像品質紀錄頁更新"]]});
+      });
+    });
+    REAL.quake.filter(function(r){ return r.status === "tracking"; }).forEach(function(r){
+      if (id === null || id === "quake")
+        items.push({icon:excIconClock, cls:"orange",
+          title:'地震回報 <span class="warn">追蹤中</span>',
+          meta:localDateStr(r.occurred_at) + " · " + (r.reporter_name || ""),
+          rows:[["日期", localDateStr(r.occurred_at)],
+                ["回報人", r.reporter_name || "—"],["處理","回地震安全回報頁追蹤"]]});
+    });
+    return items;
+  }
+  function pendingCountFor(id){ return excItemsFor(id).length; }
+
+  function renderExc() {
+    var items = excItemsFor(excFilterId);
+    excCount.textContent = items.length + " 件"; // 件數跟著篩選同步
+    excCount.classList.toggle("ok", items.length === 0);
+    var chip = document.getElementById("exc-sel");
+    chip.hidden = excFilterId === null;
+    if (excFilterId !== null)
+      document.getElementById("exc-sel-text").textContent =
+        clusterNames[excFilterId];
+    if (items.length) {
+      excOk.hidden = true;
+      excList.hidden = false;
+      excList.innerHTML = items.map(function(it, i){
+        return '<button type="button" class="exc" aria-expanded="false">' +
+          '<span class="ic ' + it.cls + '" aria-hidden="true">' + it.icon + "</span>" +
+          '<span class="tx"><span class="t">' + it.title + "</span>" +
+          '<span class="m" style="display:block">' + it.meta + "</span></span>" +
+          excChev + "</button>" +
+          '<div class="exc-detail">' + it.rows.map(function(r){
+            return '<div class="row"><span>' + r[0] + "</span><span>" + r[1] + "</span></div>";
+          }).join("") + "</div>";
+      }).join("");
+    } else {
+      excList.hidden = true;
+      excList.innerHTML = "";
+      excOk.hidden = false;
+      document.getElementById("exc-ok-t").textContent =
+        excFilterId === null ? "全部正常" : "目前無需要處理";
+      document.getElementById("exc-ok-m").textContent = excFilterId === null
+        ? "今日 QC 已確認 · 無異常未復歸 · 地震無待追蹤"
+        : clusterNames[excFilterId] + "目前沒有待處理事件";
+    }
+  }
+  function setExcFilter(id){ excFilterId = id; renderExc(); }
+  // 待處理項目展開 / 收折（清單重繪後仍有效）
+  excList.addEventListener("click", function(e){
+    var btn = e.target.closest(".exc");
+    if (!btn) return;
+    var panel = btn.nextElementSibling;
+    var open = panel.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.getElementById("exc-sel-clear").addEventListener("click", function(){
+    clearStarSelection(); // 取消選取：星圖與需要處理一起回全部
+  });
+
+  renderExc();
+
+  /* ---------- 時間軸 ---------- */
+  var records = [];
+  var tl = document.getElementById("timeline");
+  var tlScroll = document.getElementById("timeline-scroll");
+  function renderTimeline(filter) {
+    tlScroll.scrollTop = 0; // 切篩選回到最上方最新一筆
+    var list = records.filter(function(r){
+      return filter === "all" || r.type.indexOf(filter) === 0;
+    });
+    if (!list.length) { tl.innerHTML = '<div class="tl-empty">無紀錄</div>'; return; }
+    tl.innerHTML = list.map(function(r){
+      return '<div class="tl-item ' + r.type + '">' +
+        '<div class="when">' + r.when + "</div>" +
+        '<div class="what">' + r.what +
+          (r.tag ? ' <span class="tag ' + r.tag[0] + '"><i></i>' + r.tag[1] + "</span>" : "") +
+        "</div>" +
+        (r.who ? '<div class="who">' + esc(r.who) + "</div>" : "") +
+      "</div>";
+    }).join("");
+  }
+  renderTimeline("all");
+  document.querySelectorAll(".filters button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".filters button").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderTimeline(btn.getAttribute("data-filter"));
+    });
+  });
+
+  /* ---------- 整年熱力牆（示範資料，可左右換年） ---------- */
+  var ywEl = document.getElementById("yearwall");
+  var ywEventsEl = document.getElementById("yw-events");
+  var ywYearLabel = document.getElementById("yw-year-label");
+  var ywSumWhen = document.getElementById("yw-sum-when");
+  var ywPrev = document.getElementById("yw-prev");
+  var ywNext = document.getElementById("yw-next");
+  var yearView = TODAY_Y, ywData = {}, ywCounts = {pass:0, bad:0, warn:0}, ywSelKey = null;
+
+  // 年度重要事件：異常、未確認、廢棄物待測量、地震回報、年度里程碑，依日期排序
+  function yearEvents() {
+    var evs = [];
+    for (var m = 1; m <= 12; m++) {
+      var dim = new Date(yearView, m, 0).getDate();
+      for (var d = 1; d <= dim; d++) {
+        var info = ywData[m + "-" + d];
+        if (info.s === "bad")
+          evs.push({m:m, d:d, kind:"bad", label:"異常", text:info.note, who:info.who});
+        else if (info.s === "warn")
+          evs.push({m:m, d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
+      }
+      REAL.quake.forEach(function(r){
+        var ds = localDateStr(r.occurred_at);
+        if (+ds.slice(0,4) === yearView && +ds.slice(5,7) === m)
+          evs.push({m:m, d:+ds.slice(8,10), kind:"quake", label:"地震",
+            text:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢完成"),
+            who:r.reporter_name || ""});
+      });
+    }
+    var work = ywCounts.pass + ywCounts.bad + ywCounts.warn;
+    var mile = yearView === TODAY_Y ? {m:TODAY_M, d:TODAY} : {m:12, d:31};
+    evs.push({m:mile.m, d:mile.d, kind:"mile", label:"里程碑",
+      text:(yearView === TODAY_Y ? "截至今日" : "全年") + "工作天 " + work +
+        " 天・異常 " + ywCounts.bad + " 天・未確認 " + ywCounts.warn + " 天"});
+    evs.sort(function(a, b){
+      return a.m - b.m || a.d - b.d || (a.kind === "mile" ? 1 : 0) - (b.kind === "mile" ? 1 : 0);
+    });
+    return evs;
+  }
+  function evRowHtml(e) {
+    return '<li class="ev ' + e.kind + '">' +
+      '<span class="ed">' + e.m + "/" + e.d + "</span>" +
+      '<span class="dot" aria-hidden="true"></span>' +
+      '<span class="ek">' + e.label + "</span>" +
+      '<span class="et">' + esc(e.text) +
+        (e.who ? ' <span class="who">' + esc(e.who) + "</span>" : "") + "</span></li>";
+  }
+  // 未選日期：年度統整（統計列在上方）＋年度重要事件清單
+  function renderYearSummary() {
+    ywEventsEl.innerHTML = "<h3>年度重要事件</h3><ul class=\"ev-list\">" +
+      yearEvents().map(evRowHtml).join("") + "</ul>";
+  }
+  // 點某一天：只顯示該天重要事件；無事件顯示該日狀態一句
+  function renderYearDay(key) {
+    var i2 = ywData[key], tag2, status;
+    if (i2.s === "pass")      { tag2 = '<span class="tag green"><i></i>合格 5/5</span>'; status = "每日影像品質紀錄 · 五台合格"; }
+    else if (i2.s === "bad")  { tag2 = '<span class="tag red"><i></i>異常</span>';       status = i2.note; }
+    else if (i2.s === "warn") { tag2 = '<span class="tag amber"><i></i>未確認</span>';   status = i2.note; }
+    else if (i2.s === "off")  { tag2 = '<span class="tag grey">假日</span>';             status = "休假日，不需確認"; }
+    else                      { tag2 = '<span class="tag grey">未到</span>';             status = "尚未到"; }
+    var isToday = yearView === TODAY_Y && i2.m === TODAY_M && i2.d === TODAY;
+    var dayEvs = yearEvents().filter(function(e){ return e.m === i2.m && e.d === i2.d; });
+    ywEventsEl.innerHTML =
+      '<div class="yw-day-head"><span>' + yearView + "/" + i2.m + "/" + i2.d +
+        "（" + dowName[i2.dow] + "）" + (isToday ? " 今日" : "") + "</span>" + tag2 +
+        '<button type="button" class="yw-clear" data-yw-clear>取消</button></div>' +
+      (dayEvs.length
+        ? '<ul class="ev-list">' + dayEvs.map(evRowHtml).join("") + "</ul>"
+        : '<div class="yw-day-status">' + status +
+            (i2.who ? ' <span class="who">' + i2.who + "</span>" : "") + "</div>");
+  }
+  function selectYw(key) {
+    ywSelKey = (ywSelKey === key) ? null : key; // 再點同一天取消選取
+    ywEl.querySelectorAll("button").forEach(function(el){
+      el.classList.toggle("sel", el.getAttribute("data-key") === ywSelKey);
+    });
+    if (ywSelKey) renderYearDay(ywSelKey);
+    else renderYearSummary();
+  }
+  ywEventsEl.addEventListener("click", function(e){
+    if (e.target.closest("[data-yw-clear]") && ywSelKey) selectYw(ywSelKey);
+  });
+
+  function renderYear() {
+    ywData = {};
+    var counts = {pass:0, bad:0, warn:0};
+    for (var m = 1; m <= 12; m++) {
+      var dim = new Date(yearView, m, 0).getDate();
+      for (var dd = 1; dd <= dim; dd++) {
+        var info0 = dayInfo(yearView, m, dd); // 與每月總覽同一份示範資料
+        if (counts[info0.s] !== undefined) counts[info0.s]++;
+        ywData[m + "-" + dd] = {m:m, d:dd, dow:new Date(yearView, m - 1, dd).getDay(),
+          s:info0.s, note:info0.note || "", who:info0.who || ""};
+      }
+    }
+    // 週列版：欄＝週、列＝星期日到六；上下半年各一段，月份標籤在段下方
+    var DAY = 86400000, yhtml = "";
+    [[1, 6], [7, 12]].forEach(function(seg){
+      var segStart = Date.UTC(yearView, seg[0] - 1, 1);
+      var startSun = segStart - new Date(segStart).getUTCDay() * DAY;
+      var segEnd = Date.UTC(yearView, seg[1], 0);
+      var cols = Math.floor((segEnd - startSun) / (7 * DAY)) + 1;
+      yhtml += '<div class="yw-seg" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">';
+      for (var mm = seg[0]; mm <= seg[1]; mm++) {
+        var dim2 = new Date(yearView, mm, 0).getDate();
+        for (var ddd = 1; ddd <= dim2; ddd++) {
+          var info = ywData[mm + "-" + ddd];
+          var col = Math.floor((Date.UTC(yearView, mm - 1, ddd) - startSun) / (7 * DAY)) + 1;
+          var isToday = yearView === TODAY_Y && mm === TODAY_M && ddd === TODAY;
+          var lbl = yearView + " 年 " + mm + " 月 " + ddd + " 日（" + dowName[info.dow] + "）" +
+            (isToday ? "今日，" : "") +
+            (info.s === "pass" ? "合格" : info.s === "bad" ? "異常" : info.s === "warn" ? "未確認" : info.s === "off" ? "假日" : "未到");
+          // 預設不選任何一天（含今日不加框）：進頁與換年都顯示年度重要事件統整
+          yhtml += '<button type="button" class="' + info.s +
+            '" style="grid-column:' + col + ";grid-row:" + (info.dow + 1) +
+            '" data-key="' + mm + "-" + ddd + '" aria-label="' + lbl + '" title="' + lbl + '"></button>';
+        }
+        var mCol = Math.floor((Date.UTC(yearView, mm - 1, 1) - startSun) / (7 * DAY)) + 1;
+        var mSpan = Math.max(1, Math.min(4, cols - mCol + 1)); // 跨欄顯示，段尾不超出格線
+        yhtml += '<span class="yw-mlabel" aria-hidden="true" style="grid-column:' + mCol + " / span " + mSpan + ';grid-row:8">' + mm + "月</span>";
+      }
+      yhtml += "</div>";
+    });
+    ywEl.innerHTML = yhtml;
+    ywEl.setAttribute("aria-label", yearView + " 年每日狀態，上下半年週列熱力牆，點格看當日明細");
+    ywYearLabel.textContent = yearView;
+    ywSumWhen.textContent = yearView + " 整年";
+    ywCounts = counts;
+    document.getElementById("yw-sum").textContent =
+      "工作天 " + (counts.pass + counts.bad + counts.warn) + " 天・異常 " + counts.bad +
+      " 天・未確認 " + counts.warn + " 天";
+    ywNext.disabled = yearView >= TODAY_Y; // 不可切超過當年
+    ywSelKey = null; // 換年回到年度統整，未選日期
+    renderYearSummary();
+  }
+  ywEl.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-key]");
+    if (b) selectYw(b.getAttribute("data-key"));
+  });
+  ywPrev.addEventListener("click", function(){ yearView--; renderYear(); });
+  ywNext.addEventListener("click", function(){
+    if (yearView >= TODAY_Y) return;
+    yearView++; renderYear();
+  });
+  renderYear();
+
+  /* ---------- 核醫科紀錄星圖（示範資料） ---------- */
+  var starEl = document.getElementById("starmap");
+  var starDetail = document.getElementById("star-detail");
+  var dotColor = {pass:"#2563eb", bad:"#d92d20", warn:"#f2a900", waste:"#2563eb", quake:"#2563eb"};
+  var dotWord = {pass:"合格", bad:"異常", warn:"未確認", waste:"已處置", quake:"巡檢完成"};
+  function usageDots(parts) {
+    var dots = [];
+    parts.forEach(function(p){
+      for (var i = 0; i < p[1]; i++)
+        dots.push({s:"pass", who:p[3] || "", label:p[0] + " " + p[1] + " " + (p[2] || "次")});
+    });
+    return dots;
+  }
+  function starRadius(c, L) { return L.scale * (19 + 3.3 * Math.sqrt(c.dots.length)); }
+  var MACHINE_DEFS = [["nm","NM 530c",["NM","530c"]],["myo","MyoSPECT",["MyoSPECT"]],
+    ["inf","Infinia Hawkeye",["Infinia"]],["sym","Symbia Intevo",["Symbia"]],
+    ["omni","Omni Legend",["Omni","Legend"]]];
+  var FEATURE_DEFS = [["dose","輻射劑量查詢",["劑量","查詢"]],["pdf","PDF 工具",["PDF","工具"]],
+    ["drug","藥物到貨確認",["藥物","到貨"]],["teach","教學網站",["教學","網站"]],
+    ["feedback","意見回饋",["意見","回饋"]]];
+  var starClusters = [], starExecs = [], execExtra = {};
+  function buildStarData() {
+    var dim = new Date(TODAY_Y, TODAY_M, 0).getDate();
+    starClusters = MACHINE_DEFS.map(function(def, mi){
+      var dots = [], pass = 0, bad = 0, warn = 0;
+      for (var d = 1; d <= Math.min(dim, TODAY); d++) {
+        var info = dayInfo(TODAY_Y, TODAY_M, d);
+        if (info.s === "off" || info.s === "future") continue;
+        var s = "pass", who = info.who || "";
+        if (info.s === "warn") { s = "warn"; warn++; }
+        else {
+          var it = qcItems(info.row)[mi];
+          who = (it && it.executor) || who;
+          if (it && it.result === "abnormal") { s = "bad"; bad++; }
+          else if (it && (it.result === "notdone" || it.result === "na")) { continue; }
+          else pass++;
+        }
+        dots.push({s:s, who:who, label:TODAY_M + "/" + d + " " + def[1] + " " + dotWord[s] + (who ? " · " + who : "")});
+      }
+      return {id:def[0], name:def[1], lines:def[2], dots:dots,
+        sub:"合格 " + pass + " · 異常 " + bad,
+        detail:"<b>" + def[1] + "</b><span>本月合格 " + pass + " 天、異常 " + bad +
+          " 天、未確認 " + warn + " 天。</span>"};
+    });
+    var wasteDots = [];
+    REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date); }).forEach(function(r){
+      var n = r.total || (r.records || []).length;
+      for (var i = 0; i < n; i++)
+        wasteDots.push({s:"waste", who:r.measurer || "",
+          label:r.cleanup_date.slice(5) + " 廢棄物 1 包 · 已處置 · " + (r.measurer || "")});
+    });
+    starClusters.push({id:"waste", name:"放射性廢棄物", lines:["廢棄物"], dots:wasteDots,
+      sub:"本月 " + wasteDots.length + " 包",
+      detail:"<b>放射性廢棄物</b><span>本月登記 " + wasteDots.length + " 包。</span>"});
+    var quakeDots = REAL.quake.filter(function(r){
+        return inMonth(String(r.occurred_at || "").slice(0,10)); })
+      .map(function(r){ return {s:r.status === "tracking" ? "warn" : "quake",
+        who:r.reporter_name || "",
+        label:localDateStr(r.occurred_at).slice(5,10) + " 地震回報 · " + (r.reporter_name || "")}; });
+    starClusters.push({id:"quake", name:"地震回報", lines:["地震"], dots:quakeDots,
+      sub:"本月 " + quakeDots.length + " 筆",
+      detail:"<b>地震回報</b><span>本月 " + quakeDots.length + " 筆回報。</span>"});
+    FEATURE_DEFS.forEach(function(def){
+      var rows = REAL.usage.filter(function(u){
+        return u.feature === def[0] && inCurMonth(localDateStr(u.created_at)); });
+      var bySub = {};
+      rows.forEach(function(u){ bySub[u.sub_item || "使用"] = (bySub[u.sub_item || "使用"] || 0) + 1; });
+      var parts = Object.keys(bySub).map(function(k){ return [k, bySub[k]]; });
+      starClusters.push({id:def[0], name:def[1], lines:def[2], dots:usageDots(parts),
+        sub:"本月使用 " + rows.length + " 次",
+        detail:"<b>" + def[1] + "</b><span>本月使用 " + rows.length + " 次" +
+          (parts.length ? "：" + parts.map(function(p){ return esc(p[0]) + " " + p[1]; }).join("、") : "") +
+          "。</span>"});
+    });
+    var names = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
+    starExecs = names.map(function(name){
+      var dates = [];
+      for (var d = 1; d <= Math.min(dim, TODAY); d++) {
+        var info = dayInfo(TODAY_Y, TODAY_M, d);
+        if (info.row && info.row.confirmed_by === name)
+          dates.push(d);
+      }
+      return {name:name, dates:dates, count:dates.length};
+    });
+    execExtra = {};
+    names.forEach(function(name){
+      var w = REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date) && r.measurer === name; })
+        .reduce(function(a, r){ return a + (r.total || 0); }, 0);
+      var q = REAL.quake.filter(function(r){
+        return inMonth(String(r.occurred_at || "").slice(0,10)) && r.reporter_name === name; }).length;
+      execExtra[name] = (w ? "另登記廢棄物 " + w + " 包" : "") +
+        (q ? (w ? "、" : "另") + "地震回報 " + q + " 次" : "");
+    });
+    // 星圖下方數字
+    var work = 0, badD = 0, warnD = 0;
+    for (var d2 = 1; d2 <= Math.min(dim, TODAY); d2++) {
+      var inf2 = dayInfo(TODAY_Y, TODAY_M, d2);
+      if (inf2.s === "pass" || inf2.s === "bad" || inf2.s === "warn") work++;
+      if (inf2.s === "bad") badD++;
+      if (inf2.s === "warn") warnD++;
+    }
+    var usageN = REAL.usage.filter(function(u){
+      return inCurMonth(localDateStr(u.created_at)); }).length;
+    var recN = Object.keys(QC_LATEST).filter(function(k){ return inCurMonth(k) && !qcHoliday(QC_LATEST[k]); }).length +
+      REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date); }).length +
+      REAL.quake.filter(function(r){ return inMonth(String(r.occurred_at || "").slice(0,10)); }).length;
+    document.getElementById("num-records").textContent = recN;
+    document.getElementById("num-work").textContent = work;
+    document.getElementById("num-bad").textContent = badD;
+    document.getElementById("num-warn").textContent = warnD;
+    document.getElementById("num-usage").textContent = usageN;
+  }
+  buildStarData();
+  /* 一頁版面：半徑不手寫，全部由 starRadius 同一公式算（手機 scale=.92、電腦 1.32 同步放大）。
+     手機半徑：劑量 128→52、教學 97→47、PDF 74→44、藥物 63→42、
+     儀器 20→31、意見 12→28、廢棄物 6→25、地震 2→22。
+     上下預留空間：球整體略縮、球群往中間收，畫布高不變維持一頁——
+     手機執行人橫條底（y=43）到最上球頂留約 23、最下球底到畫布底（y=362）留約 25；
+     電腦橫條底（y=47）到最上球頂留約 25、最下球底到畫布底（y=400）留約 24，
+     綠線在上方空間成束流下，不貼邊擠壓。
+     排列照範例圖有機散佈：群集錯落不對齊列行，大球小球穿插、
+     小球嵌進大球之間的空隙（意見在劑量與教學之間、廢棄物在教學與藥物之間、
+     地震在 PDF 與 Symbia 下方），不排格子；任兩球間距都留浮動漂移的餘裕不重疊，
+     12 球手機高 362 一屏看完，電腦同感覺散佈。 */
+  var starLayouts = {
+    wide:{w:1000,h:400,scale:1.32,execX:[105,295,490,685,880],execFont:15,cntFont:12,barY:36,barH:11,barUnit:24,
+      pos:{nm:[96,130],myo:[306,117],inf:[900,128],sym:[118,309],
+           omni:[610,330],waste:[812,171],quake:[300,345],
+           dose:[210,210],teach:[590,155],pdf:[430,296],drug:[760,264],
+           feedback:[414,185]}},
+    narrow:{w:430,h:362,scale:.92,execX:[43,129,215,301,387],execFont:15,cntFont:11,barY:34,barH:9,barUnit:12,
+      pos:{nm:[44,98],myo:[168,97],inf:[388,109],sym:[88,265],
+           omni:[296,306],waste:[366,168],quake:[150,307],
+           dose:[92,175],teach:[286,132],pdf:[196,250],drug:[342,238],
+           feedback:[202,172]}}
+  };
+
+  /* 星圖浮動：群集整體緩慢漂移（不同相位），連線端點即時跟著群集走。
+     小球呼吸由 CSS animation 處理；這裡只更新 12 個群集 transform 與連線 path，
+     約 30fps、離開畫面暫停，累積一年線變多也輕量。 */
+  var starFloatRaf = null, starFloatVisible = true, starFloatNodes = null;
+  var starReduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function startStarFloat(L) {
+    if (starFloatRaf) { cancelAnimationFrame(starFloatRaf); starFloatRaf = null; }
+    starFloatNodes = null;
+    if (starReduceMotion.matches) return;
+    var svg = starEl.querySelector(".star-svg");
+    if (!svg) return;
+    var scale = L.w / 1000;
+    var clusters = [];
+    svg.querySelectorAll("g.cluster").forEach(function(el, i){
+      clusters.push({el:el, id:el.getAttribute("data-cluster"),
+        ampX:(2.2 + (i % 3) * .7) * scale, ampY:(1.7 + (i % 4) * .5) * scale,
+        perX:11500 + i * 1400, perY:9300 + i * 1750,
+        phase:i * 1.37, dx:0, dy:0});
+    });
+    var byId = {};
+    clusters.forEach(function(c){ byId[c.id] = c; });
+    var links = [];
+    svg.querySelectorAll(".link").forEach(function(el){
+      links.push({el:el, c:byId[el.getAttribute("data-cluster")],
+        x1:+el.getAttribute("data-x1"), y1:+el.getAttribute("data-y1"),
+        x2:+el.getAttribute("data-x2"), y2:+el.getAttribute("data-y2")});
+    });
+    starFloatNodes = {clusters:clusters, links:links};
+    var last = 0;
+    function frame(t) {
+      starFloatRaf = requestAnimationFrame(frame);
+      if (!starFloatVisible || document.hidden || t - last < 33) return;
+      last = t;
+      clusters.forEach(function(c){
+        c.dx = Math.sin(t / c.perX * Math.PI * 2 + c.phase) * c.ampX;
+        c.dy = Math.cos(t / c.perY * Math.PI * 2 + c.phase * 1.6) * c.ampY;
+        c.el.setAttribute("transform", "translate(" + c.dx.toFixed(2) + " " + c.dy.toFixed(2) + ")");
+      });
+      links.forEach(function(k){
+        if (!k.c) return;
+        var x2 = k.x2 + k.c.dx, y2 = k.y2 + k.c.dy, dy = y2 - k.y1;
+        k.el.setAttribute("d", "M" + k.x1 + " " + k.y1 +
+          " C" + k.x1 + " " + (k.y1 + dy * .55).toFixed(1) + "," + x2.toFixed(1) + " " +
+          (y2 - dy * .35).toFixed(1) + "," + x2.toFixed(1) + " " + y2.toFixed(1));
+      });
+    }
+    starFloatRaf = requestAnimationFrame(frame);
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function(entries){
+      starFloatVisible = entries[0].isIntersecting;
+    }, {threshold:0}).observe(starEl);
+  }
+  if (starReduceMotion.addEventListener) {
+    starReduceMotion.addEventListener("change", function(){
+      renderStar(starNarrow); reapplyStarSelection();
+    });
+  }
+
+  function renderStar(narrow) {
+    var L = narrow ? starLayouts.narrow : starLayouts.wide;
+    var seed = 42;
+    function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人連線">';
+    // 背景灰色小點（照範例圖的 session 灰點，散佈在群集後方）
+    for (var i = 0; i < 130; i++) {
+      out += '<circle cx="' + (rnd() * L.w).toFixed(0) + '" cy="' +
+        (L.barY + L.barH + 8 + rnd() * (L.h - L.barY - L.barH - 16)).toFixed(0) +
+        '" r="' + (0.8 + rnd() * 0.9).toFixed(1) + '" fill="#a8adb5" opacity="' +
+        (0.16 + rnd() * 0.18).toFixed(2) + '"/>';
+    }
+    // 連線：照範例圖成束流下——該執行人在該群集有幾筆紀錄就幾條細線，
+    // 起點沿上方橫條寬度散開、終點沿群集上緣散開，匯成一束流到球上
+    starExecs.forEach(function(ex, ei){
+      var barW = Math.min(ex.count * L.barUnit, L.w*0.16);
+      starClusters.forEach(function(c){
+        var n = c.dots.filter(function(d){ return d.who === ex.name; }).length;
+        if (!n) return;
+        var p = L.pos[c.id], R = starRadius(c, L), y1 = L.barY + L.barH;
+        for (var s = 0; s < n; s++) {
+          var x1 = L.execX[ei] - barW / 2 + (s + .5) / n * barW;
+          var off = (n > 1 ? s / (n - 1) - .5 : 0) * R * .95;
+          var x2 = p[0] + off;
+          var y2 = p[1] - Math.sqrt(Math.max(R * R - off * off, 0)) + 6;
+          out += '<path class="link" data-exec="' + ex.name + '" data-cluster="' + c.id +
+            '" data-x1="' + x1.toFixed(1) + '" data-y1="' + y1 + '" data-x2="' + x2.toFixed(1) +
+            '" data-y2="' + y2.toFixed(1) + '" d="M' + x1.toFixed(1) + " " + y1 +
+            " C" + x1.toFixed(1) + " " + (y1 + (y2 - y1) * .55).toFixed(1) + "," + x2.toFixed(1) +
+            " " + (y2 - (y2 - y1) * .35).toFixed(1) + "," + x2.toFixed(1) + " " + y2.toFixed(1) + '"/>';
+        }
+      });
+    });
+    // 執行人橫條
+    starExecs.forEach(function(ex, ei){
+      var bw = Math.min(ex.count * L.barUnit, L.w*0.16), x = L.execX[ei];
+      out += '<g class="exec" tabindex="0" role="button" aria-pressed="false" data-exec="' + ex.name +
+        '" aria-label="' + ex.name + "，本月 QC 執行 " + ex.count + ' 天">' +
+        '<text x="' + x + '" y="26" font-size="' + L.execFont + '" text-anchor="middle">' + ex.name + "</text>" +
+        '<rect class="bar" x="' + (x - bw / 2) + '" y="' + L.barY + '" width="' + bw +
+        '" height="' + L.barH + '" rx="' + (L.barH / 2) + '"/></g>';
+    });
+    // 泡泡群集：極淡藍灰大圓，圓內大小不一的球與名稱並置（照 Codex 參考圖）
+    // 小球大小適中且各群集相近：半徑約 R×0.57/√顆數（顆數越多球越小、填得越緊密），
+    // 少顆的群集上限 R×0.19，不再出現幾顆巨球撐空大圓；大小略有變化不整齊
+    var sizePat = [.82,1.15,.95,.72,1.05,.88,1.25,.78,.98,1.12,.74,1.02,.90,1.20,.80,.96,.86,1.08,.76,.92];
+    starClusters.forEach(function(c){
+      var p = L.pos[c.id], cx = p[0], cy = p[1], R = starRadius(c, L), n = c.dots.length;
+      // 名稱融在大球裡，字級隨球徑縮放：大球字大、小球字小但仍可讀
+      var fs = Math.max(12, Math.min(20, R * .26));
+      var lines = c.lines || [c.name];
+      var textW = 0;
+      lines.forEach(function(ln){
+        var w = 0;
+        for (var ci = 0; ci < ln.length; ci++) w += ln.charCodeAt(ci) > 255 ? fs : fs * .58;
+        if (w > textW) textW = w;
+      });
+      // 球面只留名稱，使用次數不上球（點球明細才有）；大小仍依次數
+      var textH = lines.length * fs * 1.24;
+      var tx = cx, ty = cy; // 名稱在圓內中央，大小球排在名稱周圍
+      out += '<g class="cluster" tabindex="0" role="button" aria-pressed="false" data-cluster="' + c.id +
+        '" aria-label="' + c.name + "，" + c.sub + '。點選只顯示需要處理，再點取消">' +
+        '<circle class="disc" cx="' + cx + '" cy="' + cy + '" r="' + R + '"/>';
+      // 每顆球大小不一；異常/待處理球略放大確保醒目，先放
+      var baseDr = Math.min(R * .19, R * .57 / Math.sqrt(n));
+      var items = c.dots.map(function(d, di){
+        var dr = baseDr * sizePat[di % sizePat.length];
+        if (d.s === "bad" || d.s === "warn") dr = Math.max(dr, R * .155);
+        return {d:d, di:di, dr:dr};
+      });
+      items.sort(function(a, b){
+        var pa = (a.d.s === "bad" || a.d.s === "warn") ? 0 : 1;
+        var pb = (b.d.s === "bad" || b.d.s === "warn") ? 0 : 1;
+        return pa - pb || b.dr - a.dr;
+      });
+      var placed = [];
+      items.forEach(function(it){
+        var dr = it.dr, spot = null;
+        for (var shrink = 0; shrink < 7 && !spot; shrink++) {
+          for (var att = 0; att < 700 && !spot; att++) {
+            var ang = rnd() * Math.PI * 2;
+            var rad = R * .94 * Math.sqrt(rnd());
+            var x = cx + rad * Math.cos(ang), y = cy + rad * Math.sin(ang);
+            var dc = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+            if (dc + dr > R * .98) continue;
+            // 不壓到名稱字：球與字並置相鄰
+            var qx = Math.max(tx - textW / 2, Math.min(x, tx + textW / 2));
+            var qy = Math.max(ty - textH / 2, Math.min(y, ty + textH / 2));
+            if (Math.sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy)) < dr + 2) continue;
+            var ok = true;
+            for (var pi = 0; pi < placed.length; pi++) {
+              var o = placed[pi];
+              var dd = Math.sqrt((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y));
+              if (dd < (dr + o.dr) * .94) { ok = false; break; }
+            }
+            if (ok) spot = {x:x, y:y, dr:dr};
+          }
+          if (!spot) dr *= .86;
+        }
+        if (!spot) spot = {x:cx, y:cy + R * .7, dr:dr};
+        placed.push(spot);
+        out += '<circle class="dot" data-who="' + esc(it.d.who) + '" cx="' + spot.x.toFixed(1) +
+          '" cy="' + spot.y.toFixed(1) + '" r="' + spot.dr.toFixed(1) +
+          '" fill="' + dotColor[it.d.s] + '" style="animation-delay:-' + ((it.di * 613) % 3800) +
+          'ms;animation-duration:' + (3200 + (it.di % 5) * 450) + 'ms"><title>' +
+          esc(it.d.label) + "</title></circle>";
+      });
+      var startY = ty - (lines.length - 1) * fs * .62 + fs * .35;
+      out += '<text class="cname" x="' + tx + '" y="' + startY.toFixed(1) + '" font-size="' + fs + '">' +
+        lines.map(function(ln, li){
+          return '<tspan x="' + tx + '"' + (li ? ' dy="' + (fs * 1.24).toFixed(1) + '"' : "") + ">" + ln + "</tspan>";
+        }).join("") + "</text>";
+      out += "</g>";
+    });
+    out += "</svg>";
+    starEl.innerHTML = out;
+    startStarFloat(L);
+  }
+
+  /* 點球連動「需要處理」：點哪個球只顯示該功能待處理，預設未點顯示全部，
+     再點同一球（或需要處理區的取消）回全部；hover 只加光暈、不篩選 */
+  var starSelCluster = null, starSelExec = null;
+  function starSvg(){ return starEl.querySelector(".star-svg"); }
+  function applyStarVisual() {
+    var svg = starSvg(); if (!svg) return;
+    svg.classList.toggle("dim-cluster", !!starSelCluster);
+    svg.classList.toggle("dim-exec", !!starSelExec);
+    svg.querySelectorAll(".cluster").forEach(function(el){
+      var on = el.getAttribute("data-cluster") === starSelCluster;
+      el.classList.toggle("sel", on); // sel 帶選取光暈（比 hover 明顯）
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    svg.querySelectorAll("g.exec").forEach(function(el){
+      el.setAttribute("aria-pressed",
+        el.getAttribute("data-exec") === starSelExec ? "true" : "false");
+    });
+    svg.querySelectorAll(".dot").forEach(function(el){
+      el.classList.toggle("mine", !!starSelExec && el.getAttribute("data-who") === starSelExec);
+    });
+    svg.querySelectorAll(".link").forEach(function(el){
+      el.classList.toggle("mine", !!starSelExec && el.getAttribute("data-exec") === starSelExec);
+    });
+  }
+  function refreshStarDetail() {
+    if (starSelCluster) {
+      var c = starClusters.filter(function(x){ return x.id === starSelCluster; })[0];
+      var n = pendingCountFor(starSelCluster);
+      starDetail.innerHTML = c.detail +
+        '<span class="star-pending' + (n ? "" : " none") + '">需要處理 ' + n + " 件</span>";
+    } else if (starSelExec) {
+      var ex = starExecs.filter(function(e){ return e.name === starSelExec; })[0];
+      starDetail.innerHTML = "<b>" + starSelExec + "</b><span>本月 QC 執行 " + ex.count + " 天（" +
+        ex.dates.map(function(d){ return TODAY_M + "/" + d; }).join("、") + "）" + (execExtra[starSelExec] ? "，" + execExtra[starSelExec] : "") + "。</span>";
+    } else {
+      var total = pendingCountFor(null);
+      starDetail.innerHTML = "<b>全部功能</b><span>" +
+        "需要處理共 " + total + " 件" + "</span>";
+    }
+  }
+  function clearStarSelection() {
+    starSelCluster = null;
+    starSelExec = null;
+    setExcFilter(null);
+    applyStarVisual();
+    refreshStarDetail();
+  }
+  function selectCluster(id) {
+    if (starSelCluster === id) { clearStarSelection(); return; } // 再點同一球回全部
+    starSelCluster = id;
+    starSelExec = null;
+    setExcFilter(id);
+    applyStarVisual();
+    refreshStarDetail();
+  }
+  function selectExec(name) {
+    if (starSelExec === name) { clearStarSelection(); return; }
+    starSelExec = name;
+    starSelCluster = null;
+    setExcFilter(null); // 看執行人時，需要處理回全部
+    applyStarVisual();
+    refreshStarDetail();
+  }
+  function reapplyStarSelection(){ applyStarVisual(); refreshStarDetail(); }
+  function starActivate(target) {
+    var ex = target.closest("[data-exec].exec, g.exec");
+    var cl = target.closest("g.cluster");
+    if (ex) selectExec(ex.getAttribute("data-exec"));
+    else if (cl) selectCluster(cl.getAttribute("data-cluster"));
+  }
+  starEl.addEventListener("click", function(e){ starActivate(e.target); });
+  starEl.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); starActivate(e.target); }
+  });
+
+  window.__setReal = function(data, me) {
+    REAL = data; ME = me; QC_LATEST = {};
+    REAL.qc.forEach(function(row){
+      var cur = QC_LATEST[row.record_date];
+      if (!cur || (row.version || 1) >= (cur.version || 1)) QC_LATEST[row.record_date] = row;
+    });
+    records = [];
+    Object.keys(QC_LATEST).sort().reverse().forEach(function(k){
+      var row = QC_LATEST[k], items = qcItems(row);
+      var bad = items.filter(function(it){ return it.result === "abnormal"; });
+      records.push({type:"qc" + (bad.length ? " bad" : ""), sort:k,
+        when:k.slice(5).replace("-", "/") + " " + ((row.machines && row.machines.time) || "08:30"),
+        what:"每日影像品質紀錄" + (qcHoliday(row) ? " · 休假日"
+          : bad.length ? ' · <span class="bad-t">' + bad.map(function(it){ return esc(it.name); }).join("、") + " 異常</span>"
+          : " · 合格"),
+        who:row.confirmed_by || ""});
+    });
+    REAL.waste.forEach(function(r){ records.push({type:"waste", sort:r.cleanup_date,
+      when:String(r.cleanup_date).slice(5).replace("-", "/"),
+      what:"放射性廢棄物 · " + (r.total || 0) + " 包已處置", who:r.measurer || ""}); });
+    REAL.quake.forEach(function(r){ records.push({type:"quake",
+      sort:localDateStr(r.occurred_at),
+      when:localDateStr(r.occurred_at).slice(5,10).replace("-", "/"),
+      what:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢完成"),
+      who:r.reporter_name || ""}); });
+    records.sort(function(a, b){ return a.sort < b.sort ? 1 : -1; });
+    buildStarData();
+    renderCal(); renderYear(); renderExc(); renderTimeline("all");
+    renderStar(window.innerWidth < 640); reapplyStarSelection();
+  };
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-del-table]");
+    if (b && window.__deleteRecord)
+      window.__deleteRecord(b.getAttribute("data-del-table"),
+        b.getAttribute("data-del-id"), b.getAttribute("data-del-label"));
+  });
+  var starNarrow = window.innerWidth < 640;
+  renderStar(starNarrow);
+  reapplyStarSelection(); // 預設未點任何球：需要處理顯示全部
+  var starResizeTimer;
+  window.addEventListener("resize", function(){
+    clearTimeout(starResizeTimer);
+    starResizeTimer = setTimeout(function(){
+      var n = window.innerWidth < 640;
+      if (n !== starNarrow) { starNarrow = n; renderStar(n); reapplyStarSelection(); }
+    }, 150);
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  var myTab = document.getElementById("my-tab");
+  var mySheet = document.getElementById("my-sheet");
+  myTab.addEventListener("click", function(e){
+    e.stopPropagation();
+    var open = mySheet.classList.toggle("open");
+    myTab.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", function(e){
+    if (!mySheet.contains(e.target)) {
+      mySheet.classList.remove("open");
+      myTab.setAttribute("aria-expanded", "false");
+    }
+  });
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
+var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+var db=null,currentUser=null,profile=null;
+function msg(t){document.getElementById("loginMsg").textContent=t||"";}
+function showLogin(t){document.body.classList.add("locked");msg(t);}
+async function loadAll(){
+  var tables=["qc_daily_records","waste_reports","earthquake_reports","usage_events"];
+  var out={qc:[],waste:[],quake:[],usage:[]},keys=["qc","waste","quake","usage"];
+  for(var i=0;i<tables.length;i++){
+    var r={data:[],error:null};
+    for(var pg=0;;pg++){
+      var q=await db.from(tables[i]).select("*").order("created_at",{ascending:false}).range(pg*1000,pg*1000+999);
+      if(q.error){r=q;break;}
+      r.data=r.data.concat(q.data||[]);
+      if(!q.data||q.data.length<1000)break;
+    }
+    if(r.error){
+      if(tables[i]==="usage_events"){out.usage=[];continue;} // SQL 未跑前先顯示其他紀錄
+      msg("讀取失敗："+r.error.message);return;
+    }
+    out[keys[i]]=r.data||[];
+  }
+  document.body.classList.remove("locked");
+  var name=profile.display_name;
+  document.getElementById("authHi").textContent="Hi, "+name;
+  document.getElementById("my-sheet").textContent="Hi, "+name;
+  window.__setReal(out,{id:currentUser.id,name:name,admin:name==="黃兆駿"});
+}
+async function guard(){
+  var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+  if(r.error||!r.data){await db.auth.signOut();showLogin("此帳號不在放射師名單內。");return;}
+  profile=r.data;loadAll();
+}
+window.__deleteRecord=async function(table,id,label){
+  if(!confirm("確定刪除「"+label+"」？刪除後統計即時同步，此動作無法復原。"))return;
+  var lg=await db.from("deleted_log").insert({table_name:table,record_id:String(id),
+    label:label,deleted_by:currentUser.id,deleted_by_name:profile.display_name});
+  if(lg.error){alert("刪除中止：刪除紀錄寫入失敗（"+lg.error.message+"）\n請確認已執行 admin-setup.sql");return;}
+  var r=await db.from(table).delete().eq("id",id).select("id");
+  if(r.error){alert("刪除失敗："+r.error.message+"\n（若顯示權限不足，請確認已執行 admin-setup.sql）");return;}
+  if(!r.data||!r.data.length){alert("刪除未生效：此紀錄不是你新增的，或已被刪除。");loadAll();return;}
+  loadAll();
+};
+document.getElementById("loginBtn").addEventListener("click",async function(){
+  if(!db){msg("登入元件載入中，請稍候。");return;}
+  var r=await db.auth.signInWithPassword({
+    email:document.getElementById("loginEmail").value.trim(),
+    password:document.getElementById("loginPw").value});
+  if(r.error)msg("登入失敗："+r.error.message);
+});
+document.getElementById("authLogout").addEventListener("click",async function(){
+  if(db)try{await db.auth.signOut();}catch(e){}
+  showLogin();
+});
+var sc=document.createElement("script");
+sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+sc.onload=async function(){
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  var r=await db.auth.getSession();
+  currentUser=r.data.session&&r.data.session.user;
+  if(currentUser)guard();else showLogin();
+  db.auth.onAuthStateChange(function(_e,session){
+    currentUser=session&&session.user;
+    if(currentUser)guard();
+  });
+};
+sc.onerror=function(){showLogin("登入元件載入失敗，請檢查網路後重新整理。");};
+document.head.appendChild(sc);
+})();
+
+</script>
+<script>
+/* 教學網站下標計數（管理首頁內點擊不經 index 計數器） */
+(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-count-teach]");if(!a)return;
+try{var uid=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
+var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
+if(tok){uid=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null;}}}
+fetch("https://hsunaclcuhwccgoslsdr.supabase.co/rest/v1/usage_events",{method:"POST",keepalive:true,
+headers:{apikey:"sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y",Authorization:"Bearer sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y","Content-Type":"application/json",Prefer:"return=minimal"},
+body:JSON.stringify({feature:"teach",sub_item:"教學網站點入",created_by:uid})}).catch(function(){});}catch(err){}});})();
+</script>
+</body>
+</html>

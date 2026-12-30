@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:,">
-<title>亞東紀念醫院 核子醫學科</title>
+<title>核醫科數位管理｜亞東紀念醫院 核子醫學科</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
@@ -493,6 +493,15 @@
 
   /* ---------- 快速導覽（收折）與手機下方快速功能列 ---------- */
   #entrance{display:none!important}
+  /* 首頁＝核醫科數位管理（admin.html 同內容嵌入，避免兩套樣式互相干擾） */
+  #adminHome{position:fixed;inset:0;z-index:10;background:#F5F0E6}
+  #adminHome iframe{width:100%;height:100%;border:0;display:block}
+  body.route-inner #adminHome{display:none}
+  .home-link{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:999px;
+    color:#fff7e6;background:rgba(255,247,230,.14);border:1px solid rgba(255,247,230,.45);
+    font-size:13.5px;font-weight:700;letter-spacing:.12em;text-decoration:none;white-space:nowrap}
+  .home-link:hover{background:rgba(255,247,230,.26)}
+  @media(max-width:680px){.home-link{padding:7px 12px;font-size:12.5px}}
   .quicknav{margin:26px 0 0;background:#fff;border:1.5px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 2px 10px rgba(61,40,20,.06)}
   .quicknav-toggle{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 18px;background:none;border:0;cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.14em;color:#3a332d;text-align:left}
   .quicknav-toggle .qn-icon{color:var(--acc);flex:none}
@@ -533,6 +542,7 @@ document.addEventListener("error", function(ev){
 <!-- banner-v20261226c -->
 </head>
 <body>
+<section id="adminHome" aria-label="核醫科數位管理"><iframe data-src="admin.html" title="核醫科數位管理"></iframe></section>
 <main id="stage" aria-label="亞東紀念醫院核子醫學科入口">
   <div id="entrance">
     <div class="aurora" aria-hidden="true"></div>
@@ -620,7 +630,7 @@ document.addEventListener("error", function(ev){
         <button type="button" data-filter="tools">工具</button>
       </nav>
       <div class="inner-actions">
-        <span class="auth-area" id="authArea"><button class="auth-btn" type="button" id="authLoginBtn">登入</button></span>
+        <a class="home-link" href="./">管理首頁</a><span class="auth-area" id="authArea"><button class="auth-btn" type="button" id="authLoginBtn">登入</button></span>
               </div>
     </div>
 
@@ -801,7 +811,7 @@ document.addEventListener("error", function(ev){
         <button type="button" data-filter="tools">工具</button>
       </nav>
       <div class="inner-actions">
-        <span class="role-badge student">實習學生</span>
+        <a class="home-link" href="./">管理首頁</a><span class="role-badge student">實習學生</span>
               </div>
     </div>
 
@@ -1183,7 +1193,7 @@ document.addEventListener("error", function(ev){
     entered = false;
     try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
     clearTimeout(enterTimer);
-    document.body.classList.remove("entering");
+    document.body.classList.remove("entering","route-inner");
     [inner, innerStudent].forEach(function(page){
       page.classList.remove("show");
       page.setAttribute("aria-hidden","true");
@@ -1318,15 +1328,12 @@ document.addEventListener("error", function(ev){
     var bar = document.createElement("nav");
     bar.className = "quickbar"; bar.setAttribute("aria-label","快速功能列");
     bar.innerHTML =
-      '<button type="button" class="qb-home" data-qb="home"><span class="qb-icon" aria-hidden="true">⌂</span>首頁</button>' +
+      '<a href="./" class="qb-home"><span class="qb-icon" aria-hidden="true">⌂</span>管理首頁</a>' +
       '<a href="' + (sched ? sched.getAttribute("href") : "#") + '" target="_blank" rel="noopener"><span class="qb-icon" aria-hidden="true">▦</span>檢查排程</a>' +
       '<a href="dose.html?from=radiographer&v=20261226d"><span class="qb-icon" aria-hidden="true">◎</span>劑量查詢</a>' +
       '<a href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener"><span class="qb-icon" aria-hidden="true">✎</span>教學網站</a>' +
       '<button type="button" data-qb="me"><span class="qb-icon" aria-hidden="true">◉</span>我的</button>';
     inner.appendChild(bar);
-    bar.querySelector('[data-qb="home"]').addEventListener("click", function(){
-      inner.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
-    });
     bar.querySelector('[data-qb="me"]').addEventListener("click", function(){
       inner.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
       var login = document.getElementById("authLoginBtn");
@@ -1334,11 +1341,32 @@ document.addEventListener("error", function(ev){
     });
   })();
 
-  /* 形象入口頁已取消：打開直接進放射師內頁（#student 仍可進學生內頁） */
-  entered = true;
-  currentRole = window.location.hash === "#student" ? "student" : "radiographer";
-  document.body.classList.add("entering");
-  showInner();
+  /* 首頁＝核醫科數位管理；#radiographer 放射師內頁、#student 學生內頁 */
+  function route(){
+    var h = window.location.hash;
+    if(h === "#radiographer" || h === "#student"){
+      entered = true;
+      currentRole = h === "#student" ? "student" : "radiographer";
+      document.body.classList.add("entering","route-inner");
+      [inner, innerStudent].forEach(function(p){
+        var on = p === (currentRole === "student" ? innerStudent : inner);
+        p.classList.toggle("show", on);
+        p.setAttribute("aria-hidden", on ? "false" : "true");
+        if(on) p.scrollTop = 0;
+      });
+      loadInnerImages();
+    }else{
+      var af = document.querySelector("#adminHome iframe");
+      if(af && !af.getAttribute("src")) af.setAttribute("src", af.dataset.src);
+      entered = false; currentRole = null;
+      document.body.classList.remove("entering","route-inner");
+      [inner, innerStudent].forEach(function(p){
+        p.classList.remove("show"); p.setAttribute("aria-hidden","true");
+      });
+    }
+  }
+  window.addEventListener("hashchange", route);
+  route();
 })();
 </script>
 
@@ -1436,6 +1464,54 @@ document.addEventListener("error", function(ev){
       },80);
     });
   });
+})();
+</script>
+
+<script>
+/* 功能使用計數（總管理頁星圖）：失敗不影響原功能 */
+(function(){
+"use strict";
+var URL_="https://hsunaclcuhwccgoslsdr.supabase.co";
+var KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
+function count(feature,sub){
+  try{
+    fetch(URL_+"/rest/v1/usage_events",{method:"POST",keepalive:true,
+      headers:{apikey:KEY,Authorization:"Bearer "+KEY,
+        "Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({feature:feature,sub_item:sub,created_by:uid()})}).catch(function(){});
+  }catch(e){}
+}
+function uid(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+  if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
+  var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
+  if(tok){var pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return pl.sub||null;}}}}catch(e){}return null;}
+window.__usageCount=count;window.__doseZone="成人專區";window.__pdfTab="merge";
+var page=location.pathname.split("/").pop();
+if(page==="dose.html"){
+  count("dose","查詢頁開啟");
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("#btnAdult,#btnChild");
+    if(b){var z=b.id==="btnChild"?"兒童專區":"成人專區";if(z!==window.__doseZone){window.__doseZone=z;count("dose",z);}}
+  });
+}
+if(page==="pdf.html"){
+  var names={merge:"合併",split:"拆分",pages:"刪頁／擷取",rotate:"旋轉",
+    tojpg:"PDF 轉 JPG",stamp:"加頁碼",xps:"XPS 轉 PDF"};
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-tab]");
+    if(b&&names[b.getAttribute("data-tab")]&&window.__pdfTab!==b.getAttribute("data-tab")){window.__pdfTab=b.getAttribute("data-tab");count("pdf",names[window.__pdfTab]);}
+  });
+}
+if(page===""||page==="index.html"){
+  document.addEventListener("click",function(e){
+    var a=e.target.closest("a");if(!a)return;
+    var href=a.getAttribute("href")||"",t=a.textContent.trim();
+    if(a.classList.contains("drug-btn"))
+      count("drug",/GMS/.test(t)?"GMS":/Ra/.test(t)?"²²³Ra":"FDG");
+    else if(href.indexOf("nm-teach")>=0)count("teach","教學網站點入");
+    else if(href.indexOf("nm-feedback")>=0)count("feedback","意見回饋點入");
+  });
+}
 })();
 </script>
 </body>
