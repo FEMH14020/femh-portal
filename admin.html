@@ -722,9 +722,9 @@
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.2"/></svg>
     <span>放射師網站</span>
   </a>
-  <a class="tab-item" href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">
+  <a class="tab-item" href="./#student" target="_top">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.5-4.2-2-8-2v14c3.8 0 6.2.5 8 2 1.8-1.5 4.2-2 8-2V4c-3.8 0-6.2.5-8 2Z"/><path d="M12 6v14"/></svg>
-    <span>教學網站</span>
+    <span>實習學生</span>
   </a>
   <button type="button" class="tab-item" id="my-tab" aria-expanded="false" aria-controls="my-sheet">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg>
@@ -2121,17 +2121,6 @@ sc.onerror=function(){msg("登入元件載入失敗，請檢查網路後重新�
 document.head.appendChild(sc);
 })();
 
-</script>
-<script>
-/* 教學網站下標計數（管理首頁內點擊不經 index 計數器） */
-(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-count-teach]");if(!a)return;
-try{var uid=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
-var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
-if(tok){uid=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null;}}}
-fetch("https://hsunaclcuhwccgoslsdr.supabase.co/rest/v1/usage_events",{method:"POST",keepalive:true,
-headers:{apikey:"sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y",Authorization:"Bearer sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y","Content-Type":"application/json",Prefer:"return=minimal"},
-body:JSON.stringify({feature:"teach",sub_item:"管理首頁點入教學網站",created_by:uid})}).catch(function(){});}catch(err){}});})();
 </script>
 </body>
 </html>
