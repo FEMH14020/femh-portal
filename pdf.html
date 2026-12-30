@@ -26,7 +26,9 @@
   .page-head h1{margin:3px 0 0;font-size:27px;font-weight:700;letter-spacing:.06em}
   .page-head .rule{width:56px;height:4px;border-radius:999px;background:var(--orange);margin:10px auto 0}
   .note{text-align:center;color:var(--muted);font-size:13px;margin:0}
-  .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .xps-preview{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .xps-preview svg{display:block;width:100%;height:auto}
   .tabs button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:14px;padding:6px 2px}
   .tabs button.on{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:500}
   @media(max-width:640px){.tabs{grid-template-columns:repeat(3,1fr)}}
@@ -77,6 +79,7 @@
     <button type="button" data-tab="rotate">旋轉</button>
     <button type="button" data-tab="tojpg">PDF 轉 JPG</button>
     <button type="button" data-tab="stamp">加頁碼</button>
+    <button type="button" data-tab="xps">XPS 轉 PDF</button>
   </nav>
 
   <!-- 合併 -->
@@ -175,6 +178,16 @@
     <div class="row"><label><input type="checkbox" id="skipFirst"> 第一頁不加</label></div>
     <button class="go" id="stampGo" type="button">處理下載</button>
     <p class="msg" id="stampMsg"></p>
+  </section>
+  <!-- XPS 轉 PDF -->
+  <section class="card panel" id="panel-xps">
+    <div class="drop" data-drop="xps">拖放 XPS 到這裡，或<b>點選加入</b><br>.xps、.oxps</div>
+    <input type="file" id="xpsFile" accept=".xps,.oxps,application/vnd.ms-xpsdocument,application/oxps" hidden>
+    <div class="filelist" id="xpsList"></div>
+    <div class="xps-preview" id="xpsPreview" hidden></div>
+    <p class="hint">逐頁約 300 dpi 渲染、依原紙張尺寸輸出；複雜版面可能略有差異，文字為圖片不可搜尋。</p>
+    <button class="go" id="xpsGo" type="button">轉成 PDF 下載</button>
+    <p class="msg" id="xpsMsg"></p>
   </section>
 </div>
 
@@ -470,6 +483,78 @@ $("stampGo").addEventListener("click",()=>busy("stampGo","stampMsg",async()=>{
   }
   download(new Blob([await doc.save()],{type:"application/pdf"}),baseName(f.name)+"-頁碼.pdf");
   setMsg("stampMsg","完成，共 "+total+" 頁。","ok");
+}));
+/* ---------- XPS 轉 PDF（xps-render 動態載入，僅用到此分頁時） ---------- */
+let xpsLib=null, xpsDoc=null, xpsFileObj=null;
+async function loadXpsLib(){
+  if(xpsLib) return xpsLib;
+  const urls=["https://cdn.jsdelivr.net/npm/xps-render@0.2.0/+esm",
+              "https://esm.sh/xps-render@0.2.0"];
+  let lastErr;
+  for(const u of urls){
+    try{ xpsLib=await import(u); return xpsLib; }catch(e){ lastErr=e; }
+  }
+  throw new Error("XPS 解析套件載入失敗，請確認網路後再試。");
+}
+function xpsImageUrl(lib, doc){
+  return pic=>{
+    const d=lib.drawable(doc,pic);
+    if(!d) return null;
+    let bin=""; const b=d.bytes;
+    for(let i=0;i<b.length;i+=0x8000) bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
+    return "data:"+d.mime+";base64,"+btoa(bin);
+  };
+}
+wireDrop("xps","xpsFile", async files=>{
+  const f=files.find(x=>/\.(xps|oxps)$/i.test(x.name));
+  if(!f){ setMsg("xpsMsg","請加入 .xps 或 .oxps 檔。","err"); return; }
+  setMsg("xpsMsg","讀取中…");
+  try{
+    const lib=await loadXpsLib();
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    xpsDoc=lib.openXps(bytes, xml=>new DOMParser().parseFromString(xml,"text/xml"));
+    xpsFileObj=f;
+    $("xpsList").replaceChildren(fileRow(f,xpsDoc.pages.length+" 頁 · "+fmtSize(f.size)));
+    await lib.preparePictures(xpsDoc,0);
+    const first=lib.renderPage(xpsDoc,0,xpsImageUrl(lib,xpsDoc));
+    const prev=$("xpsPreview"); prev.innerHTML=first.svg; prev.hidden=false;
+    setMsg("xpsMsg","第一頁預覽如下，確認無誤再轉換。");
+  }catch(e){
+    xpsDoc=null; xpsFileObj=null; $("xpsPreview").hidden=true;
+    setMsg("xpsMsg","讀取失敗："+(e.message||e),"err");
+  }
+});
+$("xpsGo").addEventListener("click",()=>busy("xpsGo","xpsMsg",async()=>{
+  if(!xpsDoc||!xpsFileObj) throw new Error("請先加入 XPS 檔。");
+  const lib=await loadXpsLib();
+  const out=await PDFDocument.create();
+  for(let i=0;i<xpsDoc.pages.length;i++){
+    setMsg("xpsMsg","轉換中…第 "+(i+1)+" / "+xpsDoc.pages.length+" 頁");
+    await lib.preparePictures(xpsDoc,i);
+    const page=lib.renderPage(xpsDoc,i,xpsImageUrl(lib,xpsDoc));
+    /* XPS 單位 1/96 吋；300 dpi 渲染，PDF 頁面依原紙張尺寸（pt=單位×72/96） */
+    const scale=300/96;
+    const cw=Math.min(6000,Math.round(page.width*scale));
+    const ch=Math.round(cw*page.height/page.width);
+    const svgBlob=new Blob([page.svg],{type:"image/svg+xml;charset=utf-8"});
+    const url=URL.createObjectURL(svgBlob);
+    try{
+      const imgEl=await new Promise((res,rej)=>{
+        const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url;
+      });
+      const canvas=document.createElement("canvas"); canvas.width=cw; canvas.height=ch;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cw,ch);
+      ctx.drawImage(imgEl,0,0,cw,ch);
+      const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.92));
+      const jpg=await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+      const pw=page.width*72/96, ph=page.height*72/96;
+      const pg=out.addPage([pw,ph]);
+      pg.drawImage(jpg,{x:0,y:0,width:pw,height:ph});
+    }finally{ URL.revokeObjectURL(url); }
+  }
+  download(new Blob([await out.save()],{type:"application/pdf"}),baseName(xpsFileObj.name)+".pdf");
+  setMsg("xpsMsg","完成，共 "+xpsDoc.pages.length+" 頁。","ok");
 }));
 </script>
 </body>
