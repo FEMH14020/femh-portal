@@ -436,7 +436,7 @@
 
   body.guest .sec-fn,body.guest .sec-tl,body.guest .month-events,
   body.guest #exc-list,body.guest #exc-ok,body.guest #exc-sel,
-  body.guest .star-detail,body.guest .legend-exec{display:none!important}
+  body.guest .star-detail{display:none!important}
   .login-wrap{display:none;position:fixed;inset:0;z-index:80;background:rgba(60,40,20,.45);
     align-items:center;justify-content:center;padding:16px}
   .login-wrap.open{display:flex}
@@ -1341,11 +1341,23 @@
         if (gi.s === "bad") badD++;
         if (gi.s === "warn") warnD++;
       }
+      var execRows = ov.executors || [];
+      var execNames = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
+      execRows.forEach(function(r){
+        if (r && r.name && execNames.indexOf(r.name) < 0) execNames.push(r.name);
+      });
       starClusters = MACHINE_DEFS.map(function(def, mi){
         var c = mc[mi] || {}, dots = [], i;
         for (i = 0; i < (c.pass || 0); i++) dots.push({s:"pass", who:"", label:def[1]});
         for (i = 0; i < (c.bad || 0); i++) dots.push({s:"bad", who:"", label:def[1]});
         for (i = 0; i < warnD; i++) dots.push({s:"warn", who:"", label:def[1]});
+        // 依彙總把執行人分配到儀器球的小球，連線成束照原樣式；不帶明細
+        var di = 0;
+        execRows.filter(function(r){ return r && +r.ord === mi + 1; })
+          .forEach(function(r){
+            for (var k = 0; k < (+r.n || 0) && di < dots.length; k++, di++)
+              dots[di].who = r.name;
+          });
         return {id:def[0], name:def[1], lines:def[2], dots:dots, sub:"", detail:""};
       });
       var mk = function(id, name, lines, n, kind){
@@ -1358,7 +1370,11 @@
         starClusters.push(mk(def[0], def[1], def[2],
           (ov.usage && ov.usage[def[0]]) || 0, "pass"));
       });
-      starExecs = [0,1,2,3,4].map(function(){ return {name:"", dates:[], count:0}; });
+      starExecs = execNames.map(function(name){
+        var counts = execRows.filter(function(r){ return r && r.name === name; })
+          .map(function(r){ return +r.n || 0; });
+        return {name:name, dates:[], count:counts.length ? Math.max.apply(null, counts) : 0};
+      });
       execExtra = {};
       document.getElementById("num-records").textContent = ov.records_month || 0;
       document.getElementById("num-work").textContent = work;
@@ -1550,8 +1566,7 @@
     L.effScale = L.scale * Math.max(.82, Math.min(1.3, targetMax / rawMax));
     var seed = 42;
     function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-    var vbY = GUEST ? (narrow ? 30 : 38) : 0; // 未登入無執行人橫條，裁掉上方空白填滿畫布
-    var out = '<svg class="star-svg" viewBox="0 ' + vbY + " " + L.w + " " + (L.h - vbY) + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多' + (GUEST ? "" : "，綠線為執行人連線") + '">';
+    var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人連線">';
     // 背景灰色小點（照範例圖的 session 灰點，散佈在群集後方）
     for (var i = 0; i < 130; i++) {
       out += '<circle cx="' + (rnd() * L.w).toFixed(0) + '" cy="' +
@@ -1559,17 +1574,20 @@
         '" r="' + (0.8 + rnd() * 0.9).toFixed(1) + '" fill="#a8adb5" opacity="' +
         (0.16 + rnd() * 0.18).toFixed(2) + '"/>';
     }
+    var execXs = starExecs.length === 5 ? L.execX :
+      starExecs.map(function(_, i){ return L.w * (i + .5) / Math.max(starExecs.length, 1); });
+    var execSpacing = starExecs.length > 1 ? execXs[1] - execXs[0] : L.w * .16;
     // 連線：照範例圖成束流下——該執行人在該群集有幾筆紀錄就幾條細線，
     // 起點沿上方橫條寬度散開、終點沿群集上緣散開，匯成一束流到球上
     starExecs.forEach(function(ex, ei){
-      if (!ex.name) return; // 未登入無執行人連線
-      var barW = Math.min(ex.count * L.barUnit, L.w*0.16);
+      if (!ex.name) return;
+      var barW = Math.min(ex.count * L.barUnit, L.w*0.16, execSpacing * .92);
       starClusters.forEach(function(c){
         var n = c.dots.filter(function(d){ return d.who === ex.name; }).length;
         if (!n) return;
         var p = L.pos[c.id], R = starRadius(c, L), y1 = L.barY + L.barH;
         for (var s = 0; s < n; s++) {
-          var x1 = L.execX[ei] - barW / 2 + (s + .5) / n * barW;
+          var x1 = execXs[ei] - barW / 2 + (s + .5) / n * barW;
           var off = (n > 1 ? s / (n - 1) - .5 : 0) * R * .95;
           var x2 = p[0] + off;
           var y2 = p[1] - Math.sqrt(Math.max(R * R - off * off, 0)) + 6;
@@ -1583,7 +1601,7 @@
     });
     // 執行人橫條
     starExecs.forEach(function(ex, ei){
-      var bw = Math.min(ex.count * L.barUnit, L.w*0.16), x = L.execX[ei];
+      var bw = Math.min(ex.count * L.barUnit, L.w*0.16, execSpacing * .92), x = execXs[ei];
       out += '<g class="exec" tabindex="0" role="button" aria-pressed="false" data-exec="' + ex.name +
         '" aria-label="' + ex.name + "，本月 QC 執行 " + ex.count + ' 天">' +
         '<text x="' + x + '" y="26" font-size="' + L.execFont + '" text-anchor="middle">' + ex.name + "</text>" +
@@ -1692,6 +1710,7 @@
     });
   }
   function refreshStarDetail() {
+    if (GUEST) { starDetail.innerHTML = ""; return; } // 未登入點球/執行人不顯示明細
     if (starSelCluster) {
       var c = starClusters.filter(function(x){ return x.id === starSelCluster; })[0];
       var n = pendingCountFor(starSelCluster);
