@@ -587,17 +587,17 @@ function uid(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key
   if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var v=JSON.parse(localStorage.getItem(k));
   var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))||"";
   if(tok){var pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));return pl.sub||null;}}}}catch(e){}return null;}
-window.__usageCount=count;window.__doseZone="成人專區";window.__pdfTab="merge";
+window.__usageCount=count;window.__doseZone="成人劑量查詢";window.__pdfTab="merge";
 var page=location.pathname.split("/").pop();
 if(page==="dose.html"){
-  count("dose","查詢頁開啟");
+  count("dose","成人劑量查詢");
   document.addEventListener("click",function(e){
     var b=e.target.closest("#btnAdult,#btnChild");
-    if(b){var z=b.id==="btnChild"?"兒童專區":"成人專區";if(z!==window.__doseZone){window.__doseZone=z;count("dose",z);}}
+    if(b){var z=b.id==="btnChild"?"兒童劑量查詢":"成人劑量查詢";if(z!==window.__doseZone){window.__doseZone=z;count("dose",z);}}
   });
 }
 if(page==="pdf.html"){
-  var names={merge:"合併",split:"拆分",pages:"刪頁／擷取",rotate:"旋轉",
+  var names={merge:"合併 PDF",split:"拆分 PDF",pages:"旋轉 / 刪頁",rotate:"旋轉 / 刪頁",
     tojpg:"PDF 轉 JPG",stamp:"加頁碼",xps:"XPS 轉 PDF"};
   document.addEventListener("click",function(e){
     var b=e.target.closest("[data-tab]");
@@ -609,8 +609,8 @@ if(page===""||page==="index.html"){
     var a=e.target.closest("a");if(!a)return;
     var href=a.getAttribute("href")||"",t=a.textContent.trim();
     if(a.classList.contains("drug-btn"))
-      count("drug",/GMS/.test(t)?"GMS":/Ra/.test(t)?"²²³Ra":"FDG");
-    else if(href.indexOf("nm-teach")>=0)count("teach","教學網站點入");
+      count("drug",/GMS/.test(t)?"GMS 按鈕點入":/Ra/.test(t)?"²²³Ra 按鈕點入":"FDG 按鈕點入");
+    else if(href.indexOf("nm-teach")>=0)count("teach",a.closest("#innerStudent")?"學生頁點入教學網站":"放射師頁點入教學網站");
     else if(href.indexOf("nm-feedback")>=0)count("feedback","意見回饋點入");
   });
 }

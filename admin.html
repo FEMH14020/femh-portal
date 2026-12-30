@@ -788,7 +788,7 @@
   function wasteRecords() {
     return REAL.waste.filter(function(r){ return inMonth(r.cleanup_date); })
       .map(function(r){ return {d:+r.cleanup_date.slice(8,10), n:r.total || (r.records||[]).length,
-        who:r.measurer || "", st:"done", id:r.id, owner:r.created_by}; })
+        who:r.measurer || "", st:(r.status === "wait" ? "wait" : "done"), id:r.id, owner:r.created_by}; })
       .sort(function(a,b){ return b.d - a.d; });
   }
   function quakeRecords() {
@@ -806,8 +806,11 @@
       else if (days[d].s === "warn")
         evs.push({d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
     }
+    wasteRecords().filter(function(r){ return r.st === "wait"; }).forEach(function(r){
+      evs.push({d:r.d, kind:"waste", label:"廢棄物",
+        text:"放射性廢棄物 " + r.n + " 包待測量，尚未填劑量率", who:r.who}); });
     quakeRecords().forEach(function(r){ evs.push({d:r.d, kind:"quake", label:"地震",
-      text:"地震回報" + (r.st === "tracking" ? " · 追蹤中" : " · 巡檢完成"), who:r.who}); });
+      text:"地震回報" + (r.st === "tracking" ? " · 追蹤中" : " · 巡檢六項正常"), who:r.who}); });
     var work = calCounts.pass + calCounts.bad + calCounts.warn;
     var isCurrent = viewY === TODAY_Y && viewM === TODAY_M;
     evs.push({d:isCurrent ? TODAY : calDim, kind:"mile", label:"里程碑",
@@ -921,21 +924,38 @@
         }).join("")
       : '<div class="fn-empty">本月無登記</div>';
 
-    // 地震回報
+    // 地震回報：本月無回報時照預覽呈現最近兩次巡檢
     var quake = quakeRecords();
+    var quakeRecent = REAL.quake.slice().sort(function(a,b){
+      return localDateStr(a.occurred_at) < localDateStr(b.occurred_at) ? 1 : -1; }).slice(0, 2)
+      .map(function(r){ var ds = localDateStr(r.occurred_at);
+        return {md:(+ds.slice(5,7)) + "/" + (+ds.slice(8,10)),
+          label:(+ds.slice(5,7)) + "/" + (+ds.slice(8,10)) + "（" +
+            dowName[new Date(+ds.slice(0,4), +ds.slice(5,7)-1, +ds.slice(8,10)).getDay()] + "）",
+          who:r.reporter_name || "", st:r.status || "normal", id:r.id, owner:r.created_by}; });
     document.getElementById("fn-quake-n").textContent = quake.length;
     document.getElementById("fn-quake-m").textContent = quake.length
-      ? "最近 " + viewM + "/" + quake[0].d + " 地震回報 · " + quake[0].who
-      : "本月無回報";
-    document.getElementById("fn-quake").innerHTML = quake.length
+      ? "最近 " + viewM + "/" + quake[0].d + " 巡檢六項正常 · " + quake[0].who
+      : (quakeRecent.length
+          ? "最近 " + quakeRecent[0].md + " 巡檢完成 · 本月無回報" : "本月無回報");
+    var quakeRows = quake.length
       ? quake.map(function(r){
           return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
-            '</span><span class="v">巡檢六項正常</span><span class="who">' + r.who + "</span>" +
+            '</span><span class="v">' + (r.st === "tracking" ? "巡檢追蹤中" : "巡檢六項正常") +
+            '</span><span class="who">' + r.who + "</span>" +
             (r.st === "tracking" ? '<span class="tag amber"><i></i>追蹤中</span>'
                                  : '<span class="tag green"><i></i>已完成</span>') +
             delBtn("earthquake_reports", r.id, r.owner, md(r.d) + " 地震回報") + "</div>";
         }).join("")
-      : '<div class="fn-empty">本月無回報</div>';
+      : quakeRecent.map(function(r){
+          return '<div class="row"><span class="d">' + r.label +
+            '</span><span class="v">' + (r.st === "tracking" ? "巡檢追蹤中" : "巡檢六項正常") +
+            '</span><span class="who">' + r.who + "</span>" +
+            (r.st === "tracking" ? '<span class="tag amber"><i></i>追蹤中</span>'
+                                 : '<span class="tag green"><i></i>已完成</span>') + "</div>";
+        }).join("");
+    document.getElementById("fn-quake").innerHTML = quakeRows ||
+      '<div class="fn-empty">本月無回報</div>';
   }
   function openFn(id) {
     var panel = document.getElementById(id);
@@ -1045,9 +1065,11 @@
           items.push({icon:excIconClock, cls:"amber",
             title:TODAY_M + "/" + d + " " + (id ? clusterNames[id] + " " : "") +
               '每日影像品質紀錄 <span class="warn">未確認</span>',
-            meta:"上班日未見確認紀錄",
-            rows:[["日期", TODAY_Y + "/" + TODAY_M + "/" + d + " 上班日"],
-                  ["狀態","無確認紀錄"],["處理","回每日影像品質紀錄頁補確認"]]});
+            meta:"上班日未見確認紀錄" + (TODAY - d > 0 ? " · 已過 " + (TODAY - d) + " 天" : " · 今日待確認"),
+            rows:[["日期", TODAY_Y + "/" + TODAY_M + "/" + d + "（" +
+                    dowName[new Date(TODAY_Y, TODAY_M-1, d).getDay()] + "）上班日"],
+                  ["狀態", id ? "當日無確認紀錄（五台皆未確認）" : "五台皆無確認紀錄"],
+                  ["處理","回每日影像品質紀錄頁補確認"]]});
       }
     }
     // 異常未復歸跨月保留，直到復歸時間填上
@@ -1064,6 +1086,15 @@
                   ["分析及評估", esc(it.analysis || it.note || "—")],
                   ["改進措施", esc(it.improvement || "—")],["處理","回每日影像品質紀錄頁更新"]]});
       });
+    });
+    REAL.waste.filter(function(r){ return r.status === "wait"; }).forEach(function(r){
+      if (id === null || id === "waste")
+        items.push({icon:excIconTrash, cls:"orange",
+          title:"放射性廢棄物 " + (r.total || 0) + ' 包 <span class="warn">待測量</span>',
+          meta:(+String(r.cleanup_date).slice(5,7)) + "/" + (+String(r.cleanup_date).slice(8,10)) +
+            " 登記 · 尚未填劑量率",
+          rows:[["登記日期", r.cleanup_date],["登記人", r.measurer || "—"],
+                ["處理","回放射性廢棄物頁補測量"]]});
     });
     REAL.quake.filter(function(r){ return r.status === "tracking"; }).forEach(function(r){
       if (id === null || id === "quake")
@@ -1114,7 +1145,7 @@
       document.getElementById("exc-ok-t").textContent =
         excFilterId === null ? "全部正常" : "目前無需要處理";
       document.getElementById("exc-ok-m").textContent = excFilterId === null
-        ? "今日 QC 已確認 · 無異常未復歸 · 地震無待追蹤"
+        ? "今日 QC 已確認 · 無異常未復歸 · 廢棄物與地震無待追蹤"
         : clusterNames[excFilterId] + "目前沒有待處理事件";
     }
   }
@@ -1142,7 +1173,7 @@
     var list = records.filter(function(r){
       return filter === "all" || r.type.indexOf(filter) === 0;
     });
-    if (!list.length) { tl.innerHTML = '<div class="tl-empty">無紀錄</div>'; return; }
+    if (!list.length) { tl.innerHTML = '<div class="tl-empty">本月無紀錄</div>'; return; }
     tl.innerHTML = list.map(function(r){
       return '<div class="tl-item ' + r.type + '">' +
         '<div class="when">' + r.when + "</div>" +
@@ -1184,11 +1215,17 @@
         else if (info.s === "warn")
           evs.push({m:m, d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
       }
+      REAL.waste.forEach(function(r){
+        if (r.status === "wait" && +String(r.cleanup_date).slice(0,4) === yearView &&
+            +String(r.cleanup_date).slice(5,7) === m)
+          evs.push({m:m, d:+String(r.cleanup_date).slice(8,10), kind:"waste", label:"廢棄物",
+            text:"放射性廢棄物 " + (r.total || 0) + " 包待測量，尚未填劑量率", who:r.measurer || ""});
+      });
       REAL.quake.forEach(function(r){
         var ds = localDateStr(r.occurred_at);
         if (+ds.slice(0,4) === yearView && +ds.slice(5,7) === m)
           evs.push({m:m, d:+ds.slice(8,10), kind:"quake", label:"地震",
-            text:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢完成"),
+            text:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢六項正常"),
             who:r.reporter_name || ""});
       });
     }
@@ -1313,7 +1350,7 @@
   var starEl = document.getElementById("starmap");
   var starDetail = document.getElementById("star-detail");
   var dotColor = {pass:"#2563eb", bad:"#d92d20", warn:"#f2a900", waste:"#2563eb", quake:"#2563eb"};
-  var dotWord = {pass:"合格", bad:"異常", warn:"未確認", waste:"已處置", quake:"巡檢完成"};
+  var dotWord = {pass:"合格", bad:"異常", warn:"未確認", waste:"已處置", quake:"巡檢正常"};
   function usageDots(parts) {
     var dots = [];
     parts.forEach(function(p){
@@ -1322,13 +1359,61 @@
     });
     return dots;
   }
-  function starRadius(c, L) { return L.effScale * (15 + 4.0 * Math.sqrt(c.dots.length)); }
+  function starRadius(c, L) { return L.effScale * (19 + 3.3 * Math.sqrt(c.dots.length)); } // 預覽定版公式
   var MACHINE_DEFS = [["nm","NM 530c",["NM","530c"]],["myo","MyoSPECT",["MyoSPECT"]],
     ["inf","Infinia Hawkeye",["Infinia"]],["sym","Symbia Intevo",["Symbia"]],
     ["omni","Omni Legend",["Omni","Legend"]]];
   var FEATURE_DEFS = [["dose","輻射劑量查詢",["劑量","查詢"]],["pdf","PDF 工具",["PDF","工具"]],
     ["drug","藥物到貨確認",["藥物","到貨"]],["teach","教學網站",["教學","網站"]],
     ["feedback","意見回饋",["意見","回饋"]]];
+
+  /* 功能子項目照預覽拆分；舊 sub_item 名稱相容對照 */
+  function canonicalParts(feature, bySub){
+    function g(){ var n=0; for(var i=0;i<arguments.length;i++) n+=bySub[arguments[i]]||0; return n; }
+    var parts=[];
+    if(feature==="dose"){
+      parts=[["成人劑量查詢",g("成人劑量查詢","成人專區","查詢頁開啟")],
+             ["兒童劑量查詢",g("兒童劑量查詢","兒童專區")]];
+    } else if(feature==="pdf"){
+      parts=[["合併 PDF",g("合併 PDF","合併")],["XPS 轉 PDF",g("XPS 轉 PDF")],
+             ["拆分 PDF",g("拆分 PDF","拆分")],["PDF 轉 JPG",g("PDF 轉 JPG")],
+             ["加頁碼",g("加頁碼")],["旋轉 / 刪頁",g("旋轉 / 刪頁","旋轉","刪頁／擷取","刪頁/擷取")]];
+    } else if(feature==="drug"){
+      parts=[["FDG 按鈕點入",g("FDG 按鈕點入","FDG")],["GMS 按鈕點入",g("GMS 按鈕點入","GMS")],
+             ["²²³Ra 按鈕點入",g("²²³Ra 按鈕點入","²²³Ra","223Ra")]];
+    } else if(feature==="teach"){
+      parts=[["放射師頁點入教學網站",g("放射師頁點入教學網站")],
+             ["學生頁點入教學網站",g("學生頁點入教學網站")],
+             ["管理首頁點入教學網站",g("管理首頁點入教學網站")],
+             ["教學網站點入",g("教學網站點入")]];
+    } else if(feature==="feedback"){
+      parts=Object.keys(bySub).sort().map(function(k){return [k,bySub[k]];});
+    }
+    return parts;
+  }
+  function featureLabel(feature, total){
+    if(feature==="drug"||feature==="teach"||feature==="feedback")
+      return "本月點入 " + total + " 次"; // 意見回饋實際計點入，送出計數未接（缺口）
+    return "本月使用 " + total + " 次";
+  }
+  function featureDetail(feature, name, total, parts){
+    var nz=parts.filter(function(x){return x[1]>0;});
+    var txt="";
+    if(feature==="dose")
+      txt="成人 " + (parts[0]?parts[0][1]:0) + " 次、兒童 " + (parts[1]?parts[1][1]:0) + " 次";
+    else if(feature==="pdf"){
+      var short={"合併 PDF":"合併","拆分 PDF":"拆分","PDF 轉 JPG":"轉 JPG"};
+      txt=nz.map(function(x){return (short[x[0]]||x[0])+" "+x[1];}).join("、");
+    } else if(feature==="drug")
+      txt=nz.map(function(x){return x[0].replace(" 按鈕點入","")+" "+x[1];}).join("、");
+    else if(feature==="teach")
+      txt=nz.map(function(x){return x[0].replace("頁點入教學網站","頁").replace("教學網站點入","未分頁")+" "+x[1]+" 次";}).join("、");
+    else txt=(nz.length===1 && nz[0][0]==="意見回饋點入") ? "" : nz.map(function(x){return esc(x[0])+" "+x[1];}).join("、");
+    return "<b>"+name+"</b><span>"+featureLabel(feature,total)+(txt?"："+txt:"")+"。</span>";
+  }
+  function machineSub(pass,bad,work){
+    return bad>0 ? "合格 "+pass+" · 異常 "+bad : "合格 "+pass+"/"+work;
+  }
   var starClusters = [], starExecs = [], execExtra = {};
   function buildStarData() {
     var dim = new Date(TODAY_Y, TODAY_M, 0).getDate();
@@ -1358,22 +1443,56 @@
             for (var k = 0; k < (+r.n || 0) && di < dots.length; k++, di++)
               dots[di].who = r.name;
           });
-        return {id:def[0], name:def[1], lines:def[2], dots:dots, sub:"", detail:""};
+        return {id:def[0], name:def[1], lines:def[2], dots:dots,
+          sub:machineSub(c.pass||0,c.bad||0,work), detail:""};
       });
       var mk = function(id, name, lines, n, kind){
         var dots = []; for (var i = 0; i < n; i++) dots.push({s:kind, who:"", label:name});
         return {id:id, name:name, lines:lines, dots:dots, sub:"", detail:""};
       };
-      starClusters.push(mk("waste","放射性廢棄物",["廢棄物"], ov.waste_bags_month || 0, "waste"));
-      starClusters.push(mk("quake","地震回報",["地震"], ov.quake_month || 0, "quake"));
+      var wasteWait = ov.waste_wait_bags || 0;
+      var wasteCluster = mk("waste","放射性廢棄物",["廢棄物"],
+        Math.max((ov.waste_bags_month || 0) - wasteWait, 0), "waste");
+      for (var wi = 0; wi < wasteWait; wi++)
+        wasteCluster.dots.push({s:"warn", who:"", label:"放射性廢棄物 · 待測量"});
+      wasteCluster.sub = "本月 " + (ov.waste_bags_month || 0) + " 包";
+      starClusters.push(wasteCluster);
+      var quakeRecent = ov.quake_recent || [];
+      var quakeDotsN = (ov.quake_month || 0) > 0 ? ov.quake_month
+        : Math.min(2, quakeRecent.length);
+      var quakeCluster = mk("quake","地震回報",["地震"], quakeDotsN, "quake");
+      quakeCluster.dots.forEach(function(dot, qi){
+        if ((ov.quake_month || 0) === 0 && quakeRecent[qi])
+          dot.label = quakeRecent[qi].md + " 地震巡檢六項正常";
+      });
+      quakeCluster.sub = "本月 " + (ov.quake_month || 0) + " 筆";
+      starClusters.push(quakeCluster);
+      var usageBySub = {};
+      (ov.usage_by_sub || []).forEach(function(r){
+        if (!r) return;
+        usageBySub[r.feature] = usageBySub[r.feature] || {};
+        usageBySub[r.feature][r.sub_item || "使用"] =
+          (usageBySub[r.feature][r.sub_item || "使用"] || 0) + (+r.n || 0);
+      });
       FEATURE_DEFS.forEach(function(def){
-        starClusters.push(mk(def[0], def[1], def[2],
-          (ov.usage && ov.usage[def[0]]) || 0, "pass"));
+        var total = (ov.usage && ov.usage[def[0]]) || 0;
+        var parts = canonicalParts(def[0], usageBySub[def[0]] || {});
+        var partTotal = parts.reduce(function(a,x){return a+x[1];},0);
+        var dots = partTotal === total ? usageDots(parts)
+          : usageDots([[def[1], total]]);
+        starClusters.push({id:def[0], name:def[1], lines:def[2], dots:dots,
+          sub:featureLabel(def[0], total), detail:""});
+      });
+      var execDays = {};
+      (ov.executor_days || []).forEach(function(r){
+        if (r && r.name) execDays[r.name] = +r.days || 0;
       });
       starExecs = execNames.map(function(name){
         var counts = execRows.filter(function(r){ return r && r.name === name; })
           .map(function(r){ return +r.n || 0; });
-        return {name:name, dates:[], count:counts.length ? Math.max.apply(null, counts) : 0};
+        return {name:name, dates:[],
+          count:(name in execDays) ? execDays[name]
+            : (counts.length ? Math.max.apply(null, counts) : 0)};
       });
       execExtra = {};
       document.getElementById("num-records").textContent = ov.records_month || 0;
@@ -1384,55 +1503,100 @@
       return;
     }
     starClusters = MACHINE_DEFS.map(function(def, mi){
-      var dots = [], pass = 0, bad = 0, warn = 0;
+      var dots = [], pass = 0, bad = 0, warn = 0, work = 0;
+      var badList = [], warnList = [], todayState = "";
       for (var d = 1; d <= Math.min(dim, TODAY); d++) {
         var info = dayInfo(TODAY_Y, TODAY_M, d);
-        if (info.s === "off" || info.s === "future") continue;
+        if (info.s === "off" || info.s === "future") {
+          if (d === TODAY) todayState = info.s === "off" ? "今日休假日" : "";
+          continue;
+        }
+        work++;
         var s = "pass", who = info.who || "";
-        if (info.s === "warn") { s = "warn"; warn++; }
+        if (info.s === "warn") { s = "warn"; warn++; warnList.push(d); }
         else {
           var it = qcItems(info.row)[mi];
           who = (it && it.executor) || who;
-          if (it && it.result === "abnormal") { s = "bad"; bad++; }
-          else if (it && (it.result === "notdone" || it.result === "na")) { continue; }
+          if (it && it.result === "abnormal") {
+            s = "bad"; bad++;
+            badList.push(TODAY_M + "/" + d + (it.recovery ? "，復歸 " + it.recovery : "，尚未復歸"));
+          }
+          else if (it && (it.result === "notdone" || it.result === "na")) {
+            if (d === TODAY) todayState = "今日 N/A";
+            continue;
+          }
           else pass++;
         }
+        if (d === TODAY)
+          todayState = s === "pass" ? "今日合格" : s === "bad" ? "今日異常" : "今日未確認";
         dots.push({s:s, who:who, label:TODAY_M + "/" + d + " " + def[1] + " " + dotWord[s] + (who ? " · " + who : "")});
       }
+      var detailTxt = "本月 " + work + " 個上班日：合格 " + pass + " 天" +
+        (bad ? "、異常 " + bad + " 次（" + badList.join("；") + "）" : "") +
+        (warn ? "、未確認 " + warn + " 天（" +
+          warnList.map(function(d){ return TODAY_M + "/" + d; }).join("、") + "）" : "") +
+        "。" + (todayState ? todayState + "。" : "");
       return {id:def[0], name:def[1], lines:def[2], dots:dots,
-        sub:"合格 " + pass + " · 異常 " + bad,
-        detail:"<b>" + def[1] + "</b><span>本月合格 " + pass + " 天、異常 " + bad +
-          " 天、未確認 " + warn + " 天。</span>"};
+        sub:machineSub(pass, bad, work),
+        detail:"<b>" + def[1] + "</b><span>" + detailTxt + "</span>"};
     });
-    var wasteDots = [];
+    var wasteDots = [], wasteWaitList = [];
     REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date); }).forEach(function(r){
       var n = r.total || (r.records || []).length;
+      var wait = r.status === "wait";
+      if (wait) wasteWaitList.push((+r.cleanup_date.slice(5,7)) + "/" +
+        (+r.cleanup_date.slice(8,10)) + "，" + (r.measurer || ""));
       for (var i = 0; i < n; i++)
-        wasteDots.push({s:"waste", who:r.measurer || "",
-          label:r.cleanup_date.slice(5) + " 廢棄物 1 包 · 已處置 · " + (r.measurer || "")});
+        wasteDots.push({s:wait ? "warn" : "waste", who:r.measurer || "",
+          label:(+r.cleanup_date.slice(5,7)) + "/" + (+r.cleanup_date.slice(8,10)) +
+            " 廢棄物 1 包 · " + (wait ? "待測量" : "已處置") + " · " + (r.measurer || "")});
     });
+    var wasteWaitN = wasteDots.filter(function(d){ return d.s === "warn"; }).length;
     starClusters.push({id:"waste", name:"放射性廢棄物", lines:["廢棄物"], dots:wasteDots,
       sub:"本月 " + wasteDots.length + " 包",
-      detail:"<b>放射性廢棄物</b><span>本月登記 " + wasteDots.length + " 包。</span>"});
-    var quakeDots = REAL.quake.filter(function(r){
-        return inMonth(String(r.occurred_at || "").slice(0,10)); })
-      .map(function(r){ return {s:r.status === "tracking" ? "warn" : "quake",
+      detail:"<b>放射性廢棄物</b><span>本月登記 " + wasteDots.length + " 包：已處置 " +
+        (wasteDots.length - wasteWaitN) + " 包" +
+        (wasteWaitN ? "、待測量 " + wasteWaitN + " 包（" + wasteWaitList.join("；") + "）" : "") +
+        "。</span>"});
+    var quakeMonth = REAL.quake.filter(function(r){
+      return inCurMonth(localDateStr(r.occurred_at)); });
+    var quakeRecentAll = REAL.quake.slice().sort(function(a,b){
+      return localDateStr(a.occurred_at) < localDateStr(b.occurred_at) ? 1 : -1; }).slice(0, 2);
+    var quakeSource = quakeMonth.length ? quakeMonth : quakeRecentAll;
+    var quakeDots = quakeSource.map(function(r){
+      var ds = localDateStr(r.occurred_at);
+      return {s:r.status === "tracking" ? "warn" : "quake",
         who:r.reporter_name || "",
-        label:localDateStr(r.occurred_at).slice(5,10) + " 地震回報 · " + (r.reporter_name || "")}; });
+        label:(+ds.slice(5,7)) + "/" + (+ds.slice(8,10)) + " 地震" +
+          (r.status === "tracking" ? "巡檢追蹤中" : "巡檢六項正常") +
+          " · " + (r.reporter_name || "")}; });
+    var quakeDetail = quakeMonth.length
+      ? "本月 " + quakeMonth.length + " 筆回報" +
+        (quakeMonth.some(function(r){ return r.status === "tracking"; })
+          ? "，含追蹤中 " + quakeMonth.filter(function(r){
+              return r.status === "tracking"; }).length + " 筆" : "，巡檢六項正常") + "。"
+      : (quakeRecentAll.length
+          ? "本月無回報；最近" + (quakeRecentAll.length > 1 ? "兩次" : "一次") + "巡檢 " +
+            quakeRecentAll.map(function(r){ var ds = localDateStr(r.occurred_at);
+              return (+ds.slice(5,7)) + "/" + (+ds.slice(8,10)); }).join("、") +
+            (quakeRecentAll.some(function(r){ return r.status === "tracking"; })
+              ? "，含追蹤中。" : " 皆六項正常。")
+          : "本月無回報。");
     starClusters.push({id:"quake", name:"地震回報", lines:["地震"], dots:quakeDots,
-      sub:"本月 " + quakeDots.length + " 筆",
-      detail:"<b>地震回報</b><span>本月 " + quakeDots.length + " 筆回報。</span>"});
+      sub:"本月 " + quakeMonth.length + " 筆",
+      detail:"<b>地震回報</b><span>" + quakeDetail + "</span>"});
     FEATURE_DEFS.forEach(function(def){
       var rows = REAL.usage.filter(function(u){
         return u.feature === def[0] && inCurMonth(localDateStr(u.created_at)); });
       var bySub = {};
       rows.forEach(function(u){ bySub[u.sub_item || "使用"] = (bySub[u.sub_item || "使用"] || 0) + 1; });
-      var parts = Object.keys(bySub).map(function(k){ return [k, bySub[k]]; });
-      starClusters.push({id:def[0], name:def[1], lines:def[2], dots:usageDots(parts),
-        sub:"本月使用 " + rows.length + " 次",
-        detail:"<b>" + def[1] + "</b><span>本月使用 " + rows.length + " 次" +
-          (parts.length ? "：" + parts.map(function(p){ return esc(p[0]) + " " + p[1]; }).join("、") : "") +
-          "。</span>"});
+      var parts = canonicalParts(def[0], bySub);
+      var partTotal = parts.reduce(function(a,x){ return a + x[1]; }, 0);
+      var dots = partTotal === rows.length ? usageDots(parts)
+        : usageDots([[def[1], rows.length]]);
+      starClusters.push({id:def[0], name:def[1], lines:def[2], dots:dots,
+        sub:featureLabel(def[0], rows.length),
+        detail:featureDetail(def[0], def[1], rows.length, parts)});
     });
     var names = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
     starExecs = names.map(function(name){
@@ -1446,12 +1610,21 @@
     });
     execExtra = {};
     names.forEach(function(name){
-      var w = REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date) && r.measurer === name; })
+      var wRows = REAL.waste.filter(function(r){
+        return inCurMonth(r.cleanup_date) && r.measurer === name; });
+      var w = wRows.reduce(function(a, r){ return a + (r.total || 0); }, 0);
+      var wWait = wRows.filter(function(r){ return r.status === "wait"; })
         .reduce(function(a, r){ return a + (r.total || 0); }, 0);
-      var q = REAL.quake.filter(function(r){
-        return inMonth(String(r.occurred_at || "").slice(0,10)) && r.reporter_name === name; }).length;
-      execExtra[name] = (w ? "另登記廢棄物 " + w + " 包" : "") +
-        (q ? (w ? "、" : "另") + "地震回報 " + q + " 次" : "");
+      var wDates = wRows.map(function(r){
+        return (+r.cleanup_date.slice(5,7)) + "/" + (+r.cleanup_date.slice(8,10)); });
+      var qRows = REAL.quake.filter(function(r){
+        return inCurMonth(localDateStr(r.occurred_at)) && r.reporter_name === name; });
+      var qDates = qRows.map(function(r){ var ds = localDateStr(r.occurred_at);
+        return (+ds.slice(5,7)) + "/" + (+ds.slice(8,10)); });
+      execExtra[name] = (w ? "另登記廢棄物 " + w + " 包" +
+          (wWait ? "待測量" : "") + "（" + wDates.join("、") + "）" : "") +
+        (qRows.length ? (w ? "、" : "另") + "地震巡檢 " + qRows.length +
+          " 次（" + qDates.join("、") + "）" : "");
     });
     // 星圖下方數字
     var work = 0, badD = 0, warnD = 0;
@@ -1561,9 +1734,9 @@
     // 整體縮放依本月最大群集調整：次數少時球放大填滿畫布，次數多時收斂不重疊；
     // 各球相對大小仍由同一半徑公式決定（0 次最小、越多越大）
     var maxDots = Math.max.apply(null, starClusters.map(function(c){ return c.dots.length; }).concat([1]));
-    var rawMax = L.scale * (15 + 4.0 * Math.sqrt(maxDots));
+    var rawMax = L.scale * (19 + 3.3 * Math.sqrt(maxDots));
     var targetMax = narrow ? 40 : 62;
-    L.effScale = L.scale * Math.max(.82, Math.min(1.3, targetMax / rawMax));
+    L.effScale = L.scale * Math.max(.82, Math.min(narrow ? 1.08 : 1.3, targetMax / rawMax));
     var seed = 42;
     function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
     var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人連線">';
@@ -1786,15 +1959,19 @@
         what:"每日影像品質紀錄" + (qcHoliday(row) ? " · 休假日"
           : bad.length ? ' · <span class="bad-t">' + bad.map(function(it){ return esc(it.name); }).join("、") + " 異常</span>"
           : " · 合格"),
+        tag:(bad.length && bad.every(function(it){ return !!it.recovery; }))
+          ? ["grey","已復歸"] : null,
         who:row.confirmed_by || ""});
     });
     REAL.waste.forEach(function(r){ records.push({type:"waste", sort:r.cleanup_date,
       when:String(r.cleanup_date).slice(5).replace("-", "/"),
-      what:"放射性廢棄物 · " + (r.total || 0) + " 包已處置", who:r.measurer || ""}); });
+      what:"放射性廢棄物 · " + (r.status === "wait"
+        ? "登記 " + (r.total || 0) + " 包" : (r.total || 0) + " 包已處置"),
+      tag:r.status === "wait" ? ["amber","待測量"] : null, who:r.measurer || ""}); });
     REAL.quake.forEach(function(r){ records.push({type:"quake",
       sort:localDateStr(r.occurred_at),
       when:localDateStr(r.occurred_at).slice(5,10).replace("-", "/"),
-      what:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢完成"),
+      what:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢六項正常"),
       who:r.reporter_name || ""}); });
     records.sort(function(a, b){ return a.sort < b.sort ? 1 : -1; });
     buildStarData();
@@ -1942,7 +2119,7 @@ var tok=(v&&(v.access_token||(v.currentSession&&v.currentSession.access_token)))
 if(tok){uid=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null;}}}
 fetch("https://hsunaclcuhwccgoslsdr.supabase.co/rest/v1/usage_events",{method:"POST",keepalive:true,
 headers:{apikey:"sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y",Authorization:"Bearer sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y","Content-Type":"application/json",Prefer:"return=minimal"},
-body:JSON.stringify({feature:"teach",sub_item:"教學網站點入",created_by:uid})}).catch(function(){});}catch(err){}});})();
+body:JSON.stringify({feature:"teach",sub_item:"管理首頁點入教學網站",created_by:uid})}).catch(function(){});}catch(err){}});})();
 </script>
 </body>
 </html>
