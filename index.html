@@ -1274,6 +1274,22 @@ document.addEventListener("error", function(ev){
       });
       body.appendChild(col);
     });
+    /* PDF 工具只進快速導覽（工具分類），不做圖卡；僅放射師頁 */
+    if(page === inner){
+      var cols = body.children, target = null;
+      for(var ci=0; ci<cols.length; ci++){
+        var hh = cols[ci].querySelector(".quicknav-cat");
+        if(hh && hh.textContent.trim() === "工具") target = cols[ci];
+      }
+      if(!target){
+        target = document.createElement("div");
+        var nh = document.createElement("div"); nh.className = "quicknav-cat"; nh.textContent = "工具";
+        target.appendChild(nh); body.appendChild(target);
+      }
+      var pb = document.createElement("button"); pb.type = "button"; pb.textContent = "PDF 工具";
+      pb.addEventListener("click", function(){ location.href = "pdf.html"; });
+      target.appendChild(pb);
+    }
     toggle.addEventListener("click", function(){
       var open = qn.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
