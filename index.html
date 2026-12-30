@@ -394,11 +394,12 @@
   .card:hover .go .arrow{transform:translateX(5px)}
   .card .drug-btns{margin-top:16px;display:flex;gap:10px}
   .card .drug-btn{
-    flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 6px;
+    flex:1 1 0;min-width:0;height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;
     border-radius:999px;border:1.5px solid var(--acc);background:#fdf6ee;
-    font-size:14.5px;font-weight:700;letter-spacing:.06em;color:var(--acc);text-decoration:none;
+    font-size:14.5px;font-weight:700;letter-spacing:.06em;line-height:1;white-space:nowrap;color:var(--acc);text-decoration:none;
     transition:background .25s ease,color .25s ease;
   }
+  .card .drug-btn sup{font-size:.68em;line-height:0;margin-right:1px}
   .card .drug-btn:hover{background:linear-gradient(180deg,#d81b3a,#b30d29);color:#fff}
   .card .drug-btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
   .inner-foot{
@@ -459,7 +460,7 @@
     .card p{margin-top:5px;font-size:12.5px;line-height:1.65}
     .card .go{margin-top:10px;font-size:12.5px;letter-spacing:.1em}
     .card .drug-btns{margin-top:10px;gap:6px}
-    .card .drug-btn{min-height:44px;padding:6px 2px;font-size:13px;letter-spacing:.02em}
+    .card .drug-btn{height:44px;padding:0 2px;font-size:13px;letter-spacing:.02em}
     .filters{gap:8px;padding:26px 0 22px}
     .filter-btn{padding:8px 16px 8px calc(16px + .14em);min-height:40px;font-size:13.5px}
   }
@@ -685,7 +686,7 @@ document.addEventListener("error", function(ev){
             <div class="drug-btns">
               <a class="drug-btn" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B1EA4B8CA-9EA5-479A-8B1F-308FA2CB8D58%7D&amp;file=2025FDG%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true" target="_blank" rel="noopener">FDG</a>
               <a class="drug-btn" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7B188961F8-21B3-4A7B-B7B6-059986D587D6%7D&amp;file=GMS%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;share=cQr4YYkYsyF7Sre2BZmG1YfWEgUD88H_HgmJk3aJrRWGxBOnXQ&amp;wdslf=spodoclib-c&amp;wdwpf=doclib-c" target="_blank" rel="noopener">GMS</a>
-              <a class="drug-btn" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BDDD22230-0F3D-4E29-81D2-5FA749BDF301%7D&amp;file=Ra-223%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;share=cQowItLdPQ8pToHSX6dJvfMBEgUD-utcjXeHyqU-F2mHUDPTsw&amp;wdslf=spodoclib-c&amp;wdwpf=doclib-c" target="_blank" rel="noopener">Ra-223</a>
+              <a class="drug-btn" href="https://femh365.sharepoint.com/:x:/r/sites/msteams_aa91c0/_layouts/15/Doc.aspx?sourcedoc=%7BDDD22230-0F3D-4E29-81D2-5FA749BDF301%7D&amp;file=Ra-223%E8%97%A5%E7%89%A9%E5%88%B0%E8%B2%A8%E7%A2%BA%E8%AA%8D%E8%A8%98%E9%8C%84%E8%A1%A8.xlsx&amp;action=default&amp;mobileredirect=true&amp;share=cQowItLdPQ8pToHSX6dJvfMBEgUD-utcjXeHyqU-F2mHUDPTsw&amp;wdslf=spodoclib-c&amp;wdwpf=doclib-c" target="_blank" rel="noopener"><sup>223</sup>Ra</a>
             </div>
           </div>
         </div>
