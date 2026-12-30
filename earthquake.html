@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#F7F3EC;--ink:#3B2A20;--muted:#7A6A5E;--red:#B4232A;--red2:#7F1D22;--gold:#D9A441;--card:#fff;--line:#EADFD2;--green:#1B8A4B;--bad:#C0272D;--dark:#33231B}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
 button{font:inherit;cursor:pointer}
 .hidden{display:none!important}
 
@@ -412,20 +412,24 @@ function renderItems(){
   $("items").innerHTML = ITEMS.map((it,i) => {
     const st = itemState[i], bad = st.result === "異常";
     return `<div class="item${bad?" bad":""}">
-      <h3>${it.name}</h3>
+      <h3>${esc(it.name)}</h3>
       <div class="seg">
-        <button type="button" class="${bad?"":"on-ok"}" onclick="setResult(${i},'正常')">正常</button>
-        <button type="button" class="${bad?"on-bad":""}" onclick="setResult(${i},'異常')">異常</button>
+        <button type="button" class="${bad?"":"on-ok"}" data-act="set-result" data-idx="${i}" data-val="正常">正常</button>
+        <button type="button" class="${bad?"on-bad":""}" data-act="set-result" data-idx="${i}" data-val="異常">異常</button>
       </div>
       ${bad ? `<div class="anoms">${it.anomalies.map(a =>
-        `<button type="button" class="anom${st.anomaly===a?" on":""}" onclick="setAnomaly(${i},'${a}')">${a}</button>`).join("")}</div>` : ""}
+        `<button type="button" class="anom${st.anomaly===a?" on":""}" data-act="set-anomaly" data-idx="${i}" data-val="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}
     </div>`;
   }).join("");
   const badN = itemState.filter(s => s.result === "異常").length;
   $("sumPill").innerHTML = `<span class="g">正常 ${ITEMS.length-badN}</span>　<span class="b">異常 ${badN}</span>`;
 }
-window.setResult = (i,v) => { itemState[i].result = v; renderItems(); };
-window.setAnomaly = (i,v) => { itemState[i].anomaly = v; renderItems(); };
+$("items").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const i = +b.dataset.idx;
+  if(b.dataset.act === "set-result"){ itemState[i].result = b.dataset.val; renderItems(); }
+  else if(b.dataset.act === "set-anomaly"){ itemState[i].anomaly = b.dataset.val; renderItems(); }
+});
 
 $("attachments").onchange = e => {
   const names = [...e.target.files].map(f => f.name);
@@ -470,7 +474,7 @@ function statusOf(r){
 function recCard(r, prefix){
   const [cls,label] = statusOf(r);
   const badN = openItems(r).length;
-  return `<article class="rec${cls==="tracking"?" bad":cls==="resolved"?" done":""}" onclick="toggleDetail('${prefix}','${r.id}')">
+  return `<article class="rec${cls==="tracking"?" bad":cls==="resolved"?" done":""}" data-act="toggle" data-prefix="${esc(prefix)}" data-id="${esc(r.id)}">
     <div class="rec-top">
       <div>
         <span class="rec-title">${fmt(r.occurred_at)}</span><span class="badge b-${cls}">${label}${badN?" "+badN+" 項":""}</span>
@@ -478,28 +482,39 @@ function recCard(r, prefix){
       </div>
       <div class="rec-who">${esc(r.reporter_name)}</div>
     </div>
-    <div id="detail-${prefix}-${r.id}" class="detail hidden"></div>
+    <div id="detail-${esc(prefix)}-${esc(r.id)}" class="detail hidden"></div>
   </article>`;
 }
-window.toggleDetail = (prefix,id) => {
+function toggleDetail(prefix,id){
   const r = reports.find(x => x.id === id), box = $("detail-"+prefix+"-"+id);
   if(!r || !box) return;
   if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
   const rows = ITEMS.map(it => {
     const v = normItem((r.inspection || {})[it.name]);
     const mark = v.result === "異常" ? "🔴" : "🟢";
-    return `<tr><td>${it.name}</td><td>${mark} ${esc(v.result)}</td>
+    return `<tr><td>${esc(it.name)}</td><td>${mark} ${esc(v.result)}</td>
       <td>${v.result==="異常" ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : ""}</td></tr>`;
   }).join("");
   box.innerHTML = `<table><tr><th>巡檢項目</th><th>結果</th><th>異常狀態</th></tr>${rows}</table>
     ${r.supplement ? `<p>補充說明：${esc(r.supplement)}</p>` : ""}
     ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
     <div class="acts">
-      <button type="button" class="btn ghost small" onclick="event.stopPropagation();printReport('${r.id}')">📄 PDF</button>
-      ${`<button type="button" class="btn ghost small" onclick="event.stopPropagation();removeReport('${r.id}')">刪除</button>`}
+      <button type="button" class="btn ghost small" data-act="print" data-id="${esc(r.id)}">📄 PDF</button>
+      <button type="button" class="btn ghost small" data-act="remove" data-id="${esc(r.id)}">刪除</button>
     </div>`;
   box.classList.remove("hidden");
 };
+
+/* 紀錄卡/追蹤清單點擊委派（data 屬性帶 DB id/key，不拼 inline onclick） */
+function listClick(e){
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const act = b.dataset.act;
+  if(act === "print"){ e.stopPropagation(); printReport(b.dataset.id); }
+  else if(act === "remove"){ e.stopPropagation(); removeReport(b.dataset.id); }
+  else if(act === "close"){ closeItem(b.dataset.id, b.dataset.name); }
+  else if(act === "toggle"){ toggleDetail(b.dataset.prefix, b.dataset.id); }
+}
+["homeList","historyList","trackingList"].forEach(id => $(id).addEventListener("click", listClick));
 
 function renderHome(){
   const pending = reports.reduce((n,r) => n + openItems(r).length, 0);
@@ -516,9 +531,12 @@ function renderHome(){
 }
 function renderFilters(){
   $("filters").innerHTML = FILTERS.map(([k,label]) =>
-    `<button type="button" class="chip${curFilter===k?" on":""}" onclick="setFilter('${k}')">${label}</button>`).join("");
+    `<button type="button" class="chip${curFilter===k?" on":""}" data-act="set-filter" data-key="${esc(k)}">${esc(label)}</button>`).join("");
 }
-window.setFilter = k => { curFilter = k; renderHistory(); };
+$("filters").addEventListener("click", e => {
+  const b = e.target.closest("[data-act='set-filter']"); if(!b) return;
+  curFilter = b.dataset.key; renderHistory();
+});
 function renderHistory(){
   renderFilters();
   const list = curFilter === "all" ? reports : reports.filter(r => statusOf(r)[0] === curFilter);
@@ -537,12 +555,12 @@ function renderTracking(){
         <div class="meta">${esc(r.reporter_name)}｜${fmt(r.occurred_at)}</div>
       </div>
       <div class="right">
-        <button type="button" class="btn small" onclick="closeItem('${r.id}','${esc(name)}')">已結案</button>
+        <button type="button" class="btn small" data-act="close" data-id="${esc(r.id)}" data-name="${esc(name)}">已結案</button>
       </div>
     </article>`).join("")
     : `<div class="empty"><div class="big">✅</div>目前沒有待結案事項</div>`;
 }
-window.closeItem = async (id,name) => {
+async function closeItem(id,name){
   const r = reports.find(x => x.id === id); if(!r) return;
   const inspection = {...r.inspection};
   inspection[name] = {...normItem(inspection[name]), closed:true, closed_at:new Date().toISOString()};
@@ -552,7 +570,7 @@ window.closeItem = async (id,name) => {
   if(error){ alert("結案失敗：" + error.message); return; }
   await loadReports(); renderTracking();
 };
-window.removeReport = async id => {
+async function removeReport(id){
   if(!confirm("確定刪除這筆紀錄？")) return;
   await db.from("earthquake_reports").delete().eq("id", id);
   await loadReports(); renderHistory();
@@ -564,7 +582,7 @@ function printHTML(r){
   const badN = vals.filter(v => v.result === "異常").length;
   const rows = ITEMS.map((it,i) => {
     const v = vals[i], bad = v.result === "異常";
-    return `<tr class="${bad?"bad":""}"><td>${i+1}</td><td><b>${it.name}</b></td>
+    return `<tr class="${bad?"bad":""}"><td>${i+1}</td><td><b>${esc(it.name)}</b></td>
       <td class="st ${bad?"bad":"ok"}"><span class="dot ${bad?"bad":"ok"}"></span>${esc(v.result)}</td>
       <td>${bad ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : "—"}</td></tr>`;
   }).join("");
@@ -757,7 +775,7 @@ $("pdfPrintBtn").onclick = async () => {
     btn.disabled = false; btn.textContent = "分享";
   }
 };
-window.printReport = id => {
+function printReport(id){
   const r = reports.find(x => x.id === id); if(!r) return;
   openPdfPreview(printHTML(r), "", r);
 };
@@ -856,7 +874,8 @@ function loadSupabase(){
   if(db || sbLoading) return;
   sbLoading = true;
   const s = document.createElement("script");
-  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
+  s.integrity = "sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; s.crossOrigin = "anonymous";
   s.onload = async () => {
     sbLoading = false;
     try{

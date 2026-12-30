@@ -586,8 +586,8 @@ body{background:#F7F3EC;color:#3B2A20}
   <span id="totalCount" class="hidden">0</span>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
@@ -626,7 +626,7 @@ body{background:#F7F3EC;color:#3B2A20}
     if(!profile){ currentUser=null; profile=null;profileUid=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; }
     showForm();
   }
-  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else {profile=null;profileUid=null;showLogin();} }); }; document.head.appendChild(sc); })();
+  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"; sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else {profile=null;profileUid=null;showLogin();} }); }; document.head.appendChild(sc); })();
   document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });
   async function blobBase64(blob){ var buf=new Uint8Array(await blob.arrayBuffer()); var bin=""; for(var i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
 
@@ -815,9 +815,9 @@ body{background:#F7F3EC;color:#3B2A20}
         '<div class="rec">' +
           '<div class="rec-badge">'+esc(t.short)+'<br>第 '+ordinalOf(r)+' 包</div>' +
           '<div class="rec-main"><div class="rec-type">'+esc(t.name)+'</div>' +
-          '<div class="rec-sub">'+r.time+' 登錄</div></div>' +
+          '<div class="rec-sub">'+esc(r.time)+' 登錄</div></div>' +
           '<div class="rec-dose">'+fmtDose(r.dose)+' <small>'+esc(r.unit)+'</small></div>' +
-          '<button type="button" class="rec-del" data-del="'+r.id+'" aria-label="刪除這筆紀錄">✕</button>' +
+          '<button type="button" class="rec-del" data-del="'+(Number(r.id)||0)+'" aria-label="刪除這筆紀錄">✕</button>' +
         '</div>';
     });
     recentEl.innerHTML = html;
@@ -897,7 +897,7 @@ body{background:#F7F3EC;color:#3B2A20}
           (i===0 ? '<td rowspan="'+same.length+'"><b>'+esc(t.name)+'</b></td>' : '') +
           '<td class="num">第 '+(i+1)+' 包</td>' +
           '<td class="num">'+fmtDose(r.dose)+' '+esc(r.unit)+'</td>' +
-          '<td class="num">'+r.time+'</td></tr>';
+          '<td class="num">'+esc(r.time)+'</td></tr>';
       });
     });
     html += '</tbody></table>';

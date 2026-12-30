@@ -211,6 +211,7 @@
   .ev.quake .ek{color:var(--green)} .ev.mile .ek{color:var(--orange)}
   .ev .et{min-width:0;overflow-wrap:anywhere}
   .ev .who{color:var(--sub);font-size:12.5px}
+  .who,.v,.yw-day-status,.tl-item,.fn-body .row{overflow-wrap:anywhere}
   .ev.hl{background:var(--orange-soft);box-shadow:inset 0 0 0 1px #eec9ab}
 
   .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
@@ -769,7 +770,7 @@
     if (GUEST) {
       if (new Date(y, m - 1, d) > new Date(TODAY_Y, TODAY_M - 1, TODAY)) return {s:"future"};
       var gs = GUEST_DAYS[key];
-      if (gs) return {s:gs, who:"", note:""};
+      if (gs) return {s:["pass","bad","warn","off","future"].indexOf(gs)>=0?gs:"warn", who:"", note:""};
       if (dow === 0 || dow === 6 || HOLIDAYS[key] || key < "2026-12-01") return {s:"off"};
       return {s:"warn", who:"", note:""};
     }
@@ -803,7 +804,7 @@
   function inMonth(dateStr){ return dateStr && +dateStr.slice(0,4) === viewY && +dateStr.slice(5,7) === viewM; }
   function wasteRecords() {
     return REAL.waste.filter(function(r){ return inMonth(r.cleanup_date); })
-      .map(function(r){ return {d:+r.cleanup_date.slice(8,10), n:r.total || (r.records||[]).length,
+      .map(function(r){ return {d:+r.cleanup_date.slice(8,10), n:Number(r.total) || (r.records||[]).length,
         who:r.measurer || "", st:(r.status === "wait" ? "wait" : "done"), id:r.id, owner:r.created_by}; })
       .sort(function(a,b){ return b.d - a.d; });
   }
@@ -831,10 +832,10 @@
     return evs;
   }
   function evRow(e) {
-    return '<li class="ev ' + e.kind + '" data-day="' + e.d + '">' +
+    return '<li class="ev ' + esc(e.kind) + '" data-day="' + e.d + '">' +
       '<span class="ed">' + viewM + "/" + e.d + "</span>" +
       '<span class="dot" aria-hidden="true"></span>' +
-      '<span class="ek">' + e.label + "</span>" +
+      '<span class="ek">' + esc(e.label) + "</span>" +
       '<span class="et">' + esc(e.text) +
         (e.who ? ' <span class="who">' + esc(e.who) + "</span>" : "") + "</span></li>";
   }
@@ -858,7 +859,7 @@
         '<button type="button" class="yw-clear" data-cal-clear>取消</button></div>' +
       (dayEvs.length
         ? '<ul class="ev-list">' + dayEvs.map(evRow).join("") + "</ul>"
-        : '<div class="yw-day-status">' + status + "</div>");
+        : '<div class="yw-day-status">' + esc(status) + "</div>");
   }
 
   /* 事件紀錄：筆數 / 最近 / 展開明細跟著每月總覽換月；選取日高亮、其餘淡化 */
@@ -866,7 +867,7 @@
   function canDel(owner){ return ME.admin || (ME.id && owner === ME.id); }
   function delBtn(table, id, owner, label){
     return (id && canDel(owner))
-      ? '<button type="button" class="del-btn" data-del-table="' + table + '" data-del-id="' + id +
+      ? '<button type="button" class="del-btn" data-del-table="' + esc(table) + '" data-del-id="' + esc(id) +
         '" data-del-label="' + esc(label) + '">刪除</button>' : "";
   }
   function rowCls(d){
@@ -892,7 +893,7 @@
              : info.s === "bad" ? '<span class="tag red"><i></i>異常</span>'
              : '<span class="tag amber"><i></i>未確認</span>';
       qcRows.push('<div class="row' + rowCls(d) + '" data-day="' + d + '"><span class="d">' + md(d) +
-        '</span><span class="v">' + v + '</span><span class="who">' + (info.who || "") + "</span>" + tg +
+        '</span><span class="v">' + esc(v) + '</span><span class="who">' + esc(info.who || "") + "</span>" + tg +
         (info.row ? delBtn("qc_daily_records", info.row.id, info.row.created_by, md(d) + " 影像品質紀錄") : "") + "</div>");
     }
     document.getElementById("fn-qc-n").textContent = calCounts.pass + calCounts.bad;
@@ -907,7 +908,7 @@
       if (crow)
         chips = '<div class="machines" aria-label="' + viewM + " 月 " + chipDay + ' 日五台結果">' +
           qcItems(crow).map(function(it){
-            return "<span>" + it.name + (it.result === "abnormal" ? ' <b class="bad">異常</b>'
+            return "<span>" + esc(it.name) + (it.result === "abnormal" ? ' <b class="bad">異常</b>'
               : (it.result === "notdone" || it.result === "na") ? " <b>N/A</b>" : " <b>合格</b>") + "</span>";
           }).join("") + "</div>";
     }
@@ -924,7 +925,7 @@
       ? waste.map(function(r){
           return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
             '</span><span class="v">' + r.n + " 包" + (r.st === "done" ? " · 劑量率已測" : "") +
-            '</span><span class="who">' + r.who + "</span>" +
+            '</span><span class="who">' + esc(r.who) + "</span>" +
             (r.st === "wait" ? '<span class="tag amber"><i></i>待測量</span>'
                              : '<span class="tag green"><i></i>已處置</span>') +
             delBtn("waste_reports", r.id, r.owner, md(r.d) + " 廢棄物紀錄") + "</div>";
@@ -949,7 +950,7 @@
       ? quake.map(function(r){
           return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
             '</span><span class="v">' + (r.st === "tracking" ? "巡檢追蹤中" : "巡檢六項正常") +
-            '</span><span class="who">' + r.who + "</span>" +
+            '</span><span class="who">' + esc(r.who) + "</span>" +
             (r.st === "tracking" ? '<span class="tag amber"><i></i>追蹤中</span>'
                                  : '<span class="tag green"><i></i>已完成</span>') +
             delBtn("earthquake_reports", r.id, r.owner, md(r.d) + " 地震回報") + "</div>";
@@ -957,7 +958,7 @@
       : quakeRecent.map(function(r){
           return '<div class="row"><span class="d">' + r.label +
             '</span><span class="v">' + (r.st === "tracking" ? "巡檢追蹤中" : "巡檢六項正常") +
-            '</span><span class="who">' + r.who + "</span>" +
+            '</span><span class="who">' + esc(r.who) + "</span>" +
             (r.st === "tracking" ? '<span class="tag amber"><i></i>追蹤中</span>'
                                  : '<span class="tag green"><i></i>已完成</span>') + "</div>";
         }).join("");
@@ -1097,19 +1098,19 @@
     REAL.waste.filter(function(r){ return r.status === "wait"; }).forEach(function(r){
       if (id === null || id === "waste")
         items.push({icon:excIconTrash, cls:"orange",
-          title:"放射性廢棄物 " + (r.total || 0) + ' 包 <span class="warn">待測量</span>',
+          title:"放射性廢棄物 " + (Number(r.total) || 0) + ' 包 <span class="warn">待測量</span>',
           meta:(+String(r.cleanup_date).slice(5,7)) + "/" + (+String(r.cleanup_date).slice(8,10)) +
             " 登記 · 尚未填劑量率",
-          rows:[["登記日期", r.cleanup_date],["登記人", r.measurer || "—"],
+          rows:[["登記日期", esc(r.cleanup_date)],["登記人", esc(r.measurer || "—")],
                 ["處理","回放射性廢棄物頁補測量"]]});
     });
     REAL.quake.filter(function(r){ return r.status === "tracking"; }).forEach(function(r){
       if (id === null || id === "quake")
         items.push({icon:excIconClock, cls:"orange",
           title:'地震回報 <span class="warn">追蹤中</span>',
-          meta:localDateStr(r.occurred_at) + " · " + (r.reporter_name || ""),
-          rows:[["日期", localDateStr(r.occurred_at)],
-                ["回報人", r.reporter_name || "—"],["處理","回地震安全回報頁追蹤"]]});
+          meta:esc(localDateStr(r.occurred_at)) + " · " + esc(r.reporter_name || ""),
+          rows:[["日期", esc(localDateStr(r.occurred_at))],
+                ["回報人", esc(r.reporter_name || "—")],["處理","回地震安全回報頁追蹤"]]});
     });
     return items;
   }
@@ -1117,7 +1118,7 @@
 
   function renderExc() {
     if (GUEST) {
-      var n = (GUEST_OV && GUEST_OV.pending_count) || 0;
+      var n = Number(GUEST_OV && GUEST_OV.pending_count) || 0;
       excCount.textContent = n + " 件";
       excCount.classList.toggle("ok", n === 0);
       document.getElementById("exc-sel").hidden = true;
@@ -1182,8 +1183,8 @@
     });
     if (!list.length) { tl.innerHTML = '<div class="tl-empty">本月無紀錄</div>'; return; }
     tl.innerHTML = list.map(function(r){
-      return '<div class="tl-item ' + r.type + '">' +
-        '<div class="when">' + r.when + "</div>" +
+      return '<div class="tl-item ' + esc(r.type) + '">' +
+        '<div class="when">' + esc(r.when) + "</div>" +
         '<div class="what">' + r.what +
           (r.tag ? ' <span class="tag ' + r.tag[0] + '"><i></i>' + r.tag[1] + "</span>" : "") +
         "</div>" +
@@ -1226,7 +1227,7 @@
         if (r.status === "wait" && +String(r.cleanup_date).slice(0,4) === yearView &&
             +String(r.cleanup_date).slice(5,7) === m)
           evs.push({m:m, d:+String(r.cleanup_date).slice(8,10), kind:"waste", label:"廢棄物",
-            text:"放射性廢棄物 " + (r.total || 0) + " 包待測量，尚未填劑量率", who:r.measurer || ""});
+            text:"放射性廢棄物 " + (Number(r.total) || 0) + " 包待測量，尚未填劑量率", who:r.measurer || ""});
       });
       REAL.quake.forEach(function(r){
         var ds = localDateStr(r.occurred_at);
@@ -1239,10 +1240,10 @@
     return evs;
   }
   function evRowHtml(e) {
-    return '<li class="ev ' + e.kind + '">' +
+    return '<li class="ev ' + esc(e.kind) + '">' +
       '<span class="ed">' + e.m + "/" + e.d + "</span>" +
       '<span class="dot" aria-hidden="true"></span>' +
-      '<span class="ek">' + e.label + "</span>" +
+      '<span class="ek">' + esc(e.label) + "</span>" +
       '<span class="et">' + esc(e.text) +
         (e.who ? ' <span class="who">' + esc(e.who) + "</span>" : "") + "</span></li>";
   }
@@ -1266,7 +1267,7 @@
         '<button type="button" class="yw-clear" data-yw-clear>取消</button></div>' +
       (dayEvs.length
         ? '<ul class="ev-list">' + dayEvs.map(evRowHtml).join("") + "</ul>"
-        : '<div class="yw-day-status">' + status + "</div>");
+        : '<div class="yw-day-status">' + esc(status) + "</div>");
   }
   function selectYw(key) {
     ywSelKey = (ywSelKey === key) ? null : key; // 再點同一天取消選取
@@ -1406,7 +1407,7 @@
     else if(feature==="teach")
       txt=nz.map(function(x){return x[0].replace("頁點入教學網站","頁").replace("教學網站點入","未分頁")+" "+x[1]+" 次";}).join("、");
     else txt=(nz.length===1 && nz[0][0]==="意見回饋點入") ? "" : nz.map(function(x){return esc(x[0])+" "+x[1];}).join("、");
-    return "<b>"+name+"</b><span>"+featureLabel(feature,total)+(txt?"："+txt:"")+"。</span>";
+    return "<b>"+esc(name)+"</b><span>"+featureLabel(feature,Number(total)||0)+(txt?"："+txt:"")+"。</span>";
   }
   function machineSub(pass,bad,work){
     return bad>0 ? "合格 "+pass+" · 異常 "+bad : "合格 "+pass+"/"+work;
@@ -1441,28 +1442,28 @@
               dots[di].who = r.name;
           });
         return {id:def[0], name:def[1], lines:def[2], dots:dots,
-          sub:machineSub(c.pass||0,c.bad||0,work), detail:""};
+          sub:machineSub(Number(c.pass)||0,Number(c.bad)||0,work), detail:""};
       });
       var mk = function(id, name, lines, n, kind){
         var dots = []; for (var i = 0; i < n; i++) dots.push({s:kind, who:"", label:name});
         return {id:id, name:name, lines:lines, dots:dots, sub:"", detail:""};
       };
-      var wasteWait = ov.waste_wait_bags || 0;
+      var wasteWait = Number(ov.waste_wait_bags) || 0;
       var wasteCluster = mk("waste","放射性廢棄物",["廢棄物"],
-        Math.max((ov.waste_bags_month || 0) - wasteWait, 0), "waste");
+        Math.max((Number(ov.waste_bags_month) || 0) - wasteWait, 0), "waste");
       for (var wi = 0; wi < wasteWait; wi++)
         wasteCluster.dots.push({s:"warn", who:"", label:"放射性廢棄物 · 待測量"});
-      wasteCluster.sub = "本月 " + (ov.waste_bags_month || 0) + " 包";
+      wasteCluster.sub = "本月 " + (Number(ov.waste_bags_month) || 0) + " 包";
       starClusters.push(wasteCluster);
       var quakeRecent = ov.quake_recent || [];
-      var quakeDotsN = (ov.quake_month || 0) > 0 ? ov.quake_month
+      var quakeDotsN = (Number(ov.quake_month) || 0) > 0 ? Number(ov.quake_month)
         : Math.min(2, quakeRecent.length);
       var quakeCluster = mk("quake","地震回報",["地震"], quakeDotsN, "quake");
       quakeCluster.dots.forEach(function(dot, qi){
         if ((ov.quake_month || 0) === 0 && quakeRecent[qi])
           dot.label = quakeRecent[qi].md + " 地震巡檢六項正常";
       });
-      quakeCluster.sub = "本月 " + (ov.quake_month || 0) + " 筆";
+      quakeCluster.sub = "本月 " + (Number(ov.quake_month) || 0) + " 筆";
       starClusters.push(quakeCluster);
       var usageBySub = {};
       (ov.usage_by_sub || []).forEach(function(r){
@@ -1472,7 +1473,7 @@
           (usageBySub[r.feature][r.sub_item || "使用"] || 0) + (+r.n || 0);
       });
       FEATURE_DEFS.forEach(function(def){
-        var total = (ov.usage && ov.usage[def[0]]) || 0;
+        var total = Number(ov.usage && ov.usage[def[0]]) || 0;
         var parts = canonicalParts(def[0], usageBySub[def[0]] || {});
         var partTotal = parts.reduce(function(a,x){return a+x[1];},0);
         var dots = partTotal === total ? usageDots(parts)
@@ -1516,7 +1517,7 @@
           who = (it && it.executor) || who;
           if (it && it.result === "abnormal") {
             s = "bad"; bad++;
-            badList.push(TODAY_M + "/" + d + (it.recovery ? "，復歸 " + it.recovery : "，尚未復歸"));
+            badList.push(TODAY_M + "/" + d + (it.recovery ? "，復歸 " + esc(it.recovery) : "，尚未復歸"));
           }
           else if (it && (it.result === "notdone" || it.result === "na")) {
             if (d === TODAY) todayState = "今日 N/A";
@@ -1535,14 +1536,14 @@
         "。" + (todayState ? todayState + "。" : "");
       return {id:def[0], name:def[1], lines:def[2], dots:dots,
         sub:machineSub(pass, bad, work),
-        detail:"<b>" + def[1] + "</b><span>" + detailTxt + "</span>"};
+        detail:"<b>" + esc(def[1]) + "</b><span>" + detailTxt + "</span>"};
     });
     var wasteDots = [], wasteWaitList = [];
     REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date); }).forEach(function(r){
-      var n = r.total || (r.records || []).length;
+      var n = Number(r.total) || (r.records || []).length;
       var wait = r.status === "wait";
       if (wait) wasteWaitList.push((+r.cleanup_date.slice(5,7)) + "/" +
-        (+r.cleanup_date.slice(8,10)) + "，" + (r.measurer || ""));
+        (+r.cleanup_date.slice(8,10)) + "，" + esc(r.measurer || ""));
       for (var i = 0; i < n; i++)
         wasteDots.push({s:wait ? "warn" : "waste", who:r.measurer || "",
           label:(+r.cleanup_date.slice(5,7)) + "/" + (+r.cleanup_date.slice(8,10)) +
@@ -1609,9 +1610,9 @@
     names.forEach(function(name){
       var wRows = REAL.waste.filter(function(r){
         return inCurMonth(r.cleanup_date) && r.measurer === name; });
-      var w = wRows.reduce(function(a, r){ return a + (r.total || 0); }, 0);
+      var w = wRows.reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
       var wWait = wRows.filter(function(r){ return r.status === "wait"; })
-        .reduce(function(a, r){ return a + (r.total || 0); }, 0);
+        .reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0);
       var wDates = wRows.map(function(r){
         return (+r.cleanup_date.slice(5,7)) + "/" + (+r.cleanup_date.slice(8,10)); });
       var qRows = REAL.quake.filter(function(r){
@@ -1761,7 +1762,7 @@
           var off = (n > 1 ? s / (n - 1) - .5 : 0) * R * .95;
           var x2 = p[0] + off;
           var y2 = p[1] - Math.sqrt(Math.max(R * R - off * off, 0)) + 6;
-          out += '<path class="link" data-exec="' + ex.name + '" data-cluster="' + c.id +
+          out += '<path class="link" data-exec="' + esc(ex.name) + '" data-cluster="' + esc(c.id) +
             '" data-x1="' + x1.toFixed(1) + '" data-y1="' + y1 + '" data-x2="' + x2.toFixed(1) +
             '" data-y2="' + y2.toFixed(1) + '" d="M' + x1.toFixed(1) + " " + y1 +
             " C" + x1.toFixed(1) + " " + (y1 + (y2 - y1) * .55).toFixed(1) + "," + x2.toFixed(1) +
@@ -1772,9 +1773,9 @@
     // 執行人橫條
     starExecs.forEach(function(ex, ei){
       var bw = Math.min(ex.count * L.barUnit, L.w*0.16, execSpacing * .92), x = execXs[ei];
-      out += '<g class="exec" tabindex="0" role="button" aria-pressed="false" data-exec="' + ex.name +
-        '" aria-label="' + ex.name + "，本月 QC 執行 " + ex.count + ' 天">' +
-        '<text x="' + x + '" y="26" font-size="' + L.execFont + '" text-anchor="middle">' + ex.name + "</text>" +
+      out += '<g class="exec" tabindex="0" role="button" aria-pressed="false" data-exec="' + esc(ex.name) +
+        '" aria-label="' + esc(ex.name) + "，本月 QC 執行 " + (Number(ex.count)||0) + ' 天">' +
+        '<text x="' + x + '" y="26" font-size="' + L.execFont + '" text-anchor="middle">' + esc(ex.name) + "</text>" +
         '<rect class="bar" x="' + (x - bw / 2) + '" y="' + L.barY + '" width="' + bw +
         '" height="' + L.barH + '" rx="' + (L.barH / 2) + '"/></g>';
     });
@@ -1796,8 +1797,8 @@
       // 球面只留名稱，使用次數不上球（點球明細才有）；大小仍依次數
       var textH = lines.length * fs * 1.24;
       var tx = cx, ty = cy; // 名稱在圓內中央，大小球排在名稱周圍
-      out += '<g class="cluster" tabindex="0" role="button" aria-pressed="false" data-cluster="' + c.id +
-        '" aria-label="' + c.name + "，" + c.sub + '。點選只顯示需要處理，再點取消">' +
+      out += '<g class="cluster" tabindex="0" role="button" aria-pressed="false" data-cluster="' + esc(c.id) +
+        '" aria-label="' + esc(c.name) + "，" + esc(c.sub) + '。點選只顯示需要處理，再點取消">' +
         '<circle class="disc" cx="' + cx + '" cy="' + cy + '" r="' + R + '"/>';
       // 每顆球大小不一；異常/待處理球略放大確保醒目，先放
       var baseDr = Math.min(R * .19, R * .57 / Math.sqrt(n));
@@ -1846,7 +1847,7 @@
       var startY = ty - (lines.length - 1) * fs * .62 + fs * .35;
       out += '<text class="cname" x="' + tx + '" y="' + startY.toFixed(1) + '" font-size="' + fs + '">' +
         lines.map(function(ln, li){
-          return '<tspan x="' + tx + '"' + (li ? ' dy="' + (fs * 1.24).toFixed(1) + '"' : "") + ">" + ln + "</tspan>";
+          return '<tspan x="' + tx + '"' + (li ? ' dy="' + (fs * 1.24).toFixed(1) + '"' : "") + ">" + esc(ln) + "</tspan>";
         }).join("") + "</text>";
       out += "</g>";
     });
@@ -1888,7 +1889,7 @@
         '<span class="star-pending' + (n ? "" : " none") + '">需要處理 ' + n + " 件</span>";
     } else if (starSelExec) {
       var ex = starExecs.filter(function(e){ return e.name === starSelExec; })[0];
-      starDetail.innerHTML = "<b>" + starSelExec + "</b><span>本月 QC 執行 " + ex.count + " 天（" +
+      starDetail.innerHTML = "<b>" + esc(starSelExec) + "</b><span>本月 QC 執行 " + (Number(ex.count)||0) + " 天（" +
         ex.dates.map(function(d){ return TODAY_M + "/" + d; }).join("、") + "）" + (execExtra[starSelExec] ? "，" + execExtra[starSelExec] : "") + "。</span>";
     } else {
       var total = pendingCountFor(null);
@@ -1973,7 +1974,7 @@
     REAL.waste.forEach(function(r){ records.push({type:"waste", sort:r.cleanup_date,
       when:String(r.cleanup_date).slice(5).replace("-", "/"),
       what:"放射性廢棄物 · " + (r.status === "wait"
-        ? "登記 " + (r.total || 0) + " 包" : (r.total || 0) + " 包已處置"),
+        ? "登記 " + (Number(r.total) || 0) + " 包" : (Number(r.total) || 0) + " 包已處置"),
       tag:r.status === "wait" ? ["amber","待測量"] : null, who:r.measurer || ""}); });
     REAL.quake.forEach(function(r){ records.push({type:"quake",
       sort:localDateStr(r.occurred_at),
@@ -2101,7 +2102,8 @@ document.getElementById("loginWrap").addEventListener("click",function(e){
   if(e.target===this)closeLogin();});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeLogin();});
 var sc=document.createElement("script");
-sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
+sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous";
 sc.onload=async function(){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   var r=await db.auth.getSession();

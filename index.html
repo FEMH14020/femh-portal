@@ -1329,7 +1329,7 @@ document.addEventListener("error", function(ev){
     bar.className = "quickbar"; bar.setAttribute("aria-label","快速功能列");
     bar.innerHTML =
       '<a href="./" class="qb-home"><span class="qb-icon" aria-hidden="true">⌂</span>管理首頁</a>' +
-      '<a href="' + (sched ? sched.getAttribute("href") : "#") + '" target="_blank" rel="noopener"><span class="qb-icon" aria-hidden="true">▦</span>檢查排程</a>' +
+      '<a href="' + (sched ? String(sched.getAttribute("href")||"#").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}) : "#") + '" target="_blank" rel="noopener"><span class="qb-icon" aria-hidden="true">▦</span>檢查排程</a>' +
       '<a href="dose.html?from=radiographer&v=20261226d"><span class="qb-icon" aria-hidden="true">◎</span>劑量查詢</a>' +
       '<a href="https://femh14020.github.io/nm-teach/" target="_blank" rel="noopener"><span class="qb-icon" aria-hidden="true">✎</span>教學網站</a>' +
       '<button type="button" data-qb="me"><span class="qb-icon" aria-hidden="true">◉</span>我的</button>';
@@ -1424,7 +1424,8 @@ document.addEventListener("error", function(ev){
     msg.textContent="";modal.classList.remove("show");
   };
   var sc=document.createElement("script");
-  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
+  sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous";
   sc.onload=async function(){try{
     db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
     var r=await db.auth.getSession();var u=r.data.session&&r.data.session.user;

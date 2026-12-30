@@ -640,10 +640,14 @@
   var DEFAULT_TIME = "08:30"; /* 每日完成確認時間預設，可修改 */
   function normMachine(m,i){
     m = m || {};
-    return {id:MACHINES[i].id, result:m.result||"pass", executor:m.executor||"",
-      note:m.note||"",
-      analysis:m.analysis || (m.result==="abnormal" ? (m.note||"") : ""),
-      improvement:m.improvement||"", recovery:m.recovery||""};
+    /* result 白名單化：DB 值只允許 pass/abnormal/notdone（na 相容），未知值視為 N/A，
+       之後拼 class / RESULT_LABEL 查表都只會拿到列舉值 */
+    var result = m.result==="pass"||m.result==="abnormal"||m.result==="notdone" ? m.result
+      : m.result==="na" ? "notdone" : (m.result ? "notdone" : "pass");
+    return {id:MACHINES[i].id, result:result, executor:String(m.executor||""),
+      note:String(m.note||""),
+      analysis:String(m.analysis || (result==="abnormal" ? (m.note||"") : "")),
+      improvement:String(m.improvement||""), recovery:String(m.recovery||"")};
   }
   function recordToForm(rec){
     return {editing:false, holiday:!!rec.holiday, time:rec.time||DEFAULT_TIME,
@@ -1922,7 +1926,8 @@
       password:document.getElementById("loginPassword").value});
     if(r.error) showLogin("登入失敗："+r.error.message);});
   (function loadSb(){var sc=document.createElement("script");
-    sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
+    sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous";
     sc.onload=async function(){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
       var r=await db.auth.getSession();currentUser=r.data.session&&r.data.session.user;
       if(currentUser)guard();else showLogin();

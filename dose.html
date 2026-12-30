@@ -310,11 +310,12 @@ B:[1,1.14,1.71,2.14,2.71,3.14,3.57,4,4.43,4.86,5.29,5.71,6.14,6.43,6.86,7.29,7.7
 C:[1,1.33,2,3,3.67,4.67,5.67,6.33,7.33,8.33,9.33,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24.67,26.67,28.67,31,32.33]};
 var mode="adult",groupMode="nuc",sel=null,openGroups={},unitAct="",unitActMCi="",eduOpen=false;
 function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fmt(n){return n>=100?Math.round(n):n>=10?n.toFixed(1):n.toFixed(2)}
 // 活度換算：1 mCi = 37 MBq；顯示值即計算值，小數位依大小取捨
 function fmtMBq(n){return String(parseFloat(n.toFixed(n<10?2:1)))}
 function fmtMCi(n){return String(parseFloat(n.toFixed(n<0.1&&n>0?3:2)))}
-function cite(n){if(n===null||n===undefined)return "";if(Array.isArray(n))return n.map(cite).join("");return '<a class="cite" href="#ref-'+n+'" data-ref="'+n+'" aria-label="跳至引用文獻 ['+n+']" title="跳至引用文獻 ['+n+']"><sup>['+n+"]</sup></a>"}
+function cite(n){if(n===null||n===undefined)return "";if(Array.isArray(n))return n.map(cite).join("");n=Number(n);return '<a class="cite" href="#ref-'+n+'" data-ref="'+n+'" aria-label="跳至引用文獻 ['+n+']" title="跳至引用文獻 ['+n+']"><sup>['+n+"]</sup></a>"}
 function pick(d,k,fb){return d[k]!==undefined?d[k]:fb}
 function doseRange(d){if(!d.coeff||!d.actN)return null;return [d.actN[0]*d.coeff[0],d.actN[1]*d.coeff[1]]}
 function doseText(d){var r=doseRange(d);if(!r)return "未規定";return (Math.abs(r[0]-r[1])<0.05?fmt(r[0]):fmt(r[0])+"–"+fmt(r[1]))+" mSv"}
@@ -334,19 +335,19 @@ function eduHTML(d){
   var v=parseFloat(unitAct),entered=isFinite(v)&&v>0;
   var act=entered?fmtMCi(v/37)+" mCi（"+fmtMBq(v)+" MBq）":d.act;
   var dose=entered?(d.coeff?"約 "+(Math.abs(v*d.coeff[0]-v*d.coeff[1])<0.05?fmt(v*d.coeff[0]):fmt(v*d.coeff[0])+"–"+fmt(v*d.coeff[1]))+" mSv":"未規定"):doseText(d);
-  rows=row("檢查項目","<strong>"+d.exam+"</strong>")
-   +row("使用藥物","<strong>"+d.drug+"</strong>")
-   +row("使用活度","<strong>"+act+"</strong>")
+  rows=row("檢查項目","<strong>"+esc(d.exam)+"</strong>")
+   +row("使用藥物","<strong>"+esc(d.drug)+"</strong>")
+   +row("使用活度","<strong>"+esc(act)+"</strong>")
    +row("有效劑量","<strong>"+dose+"</strong>")
    +row("懷孕","<strong>"+pregText(d)+"</strong>")
-   +(d.therapy?row("避孕間隔","<strong>"+d.contra+"</strong>"):"")
-   +row("停止／恢復哺乳","<strong>"+(d.therapy?d.bfBefore+"；"+d.bfI:d.bfI)+"</strong>")
-   +row("減少近距接觸","<strong>"+(d.therapy?d.contact:(d.contact||"未規定"))+"</strong>")
-   +(d.hydra?row("多喝水／勤排尿","<strong>"+d.hydra+"。限水者依醫囑調整，不需灌水</strong>"):"");
+   +(d.therapy?row("避孕間隔","<strong>"+esc(d.contra)+"</strong>"):"")
+   +row("停止／恢復哺乳","<strong>"+esc(d.therapy?d.bfBefore+"；"+d.bfI:d.bfI)+"</strong>")
+   +row("減少近距接觸","<strong>"+esc(d.therapy?d.contact:(d.contact||"未規定"))+"</strong>")
+   +(d.hydra?row("多喝水／勤排尿","<strong>"+esc(d.hydra)+"。限水者依醫囑調整，不需灌水</strong>"):"");
  }else{
   var kg=parseFloat($("weight").value)||20,ca=childAct(d,kg);
-  rows=row("檢查項目","<strong>"+d.exam+"</strong>")
-   +row("使用藥物","<strong>"+d.drug+"</strong>")
+  rows=row("檢查項目","<strong>"+esc(d.exam)+"</strong>")
+   +row("使用藥物","<strong>"+esc(d.drug)+"</strong>")
    +row("使用活度（"+kg+" kg）","<strong>"+(ca?fmtMCi(ca.act/37)+" mCi（"+fmt(ca.act)+" MBq）":"未規定")+"</strong>")
    +row("有效劑量","<strong>"+childDoseText(d,ca)+"</strong>")
    +row("減少近距接觸","<strong>未規定</strong>");
@@ -370,30 +371,30 @@ function cardHTML(d){
   var bfCite=d.bfSrc==="—"?null:(d.bfSrc==="SNMMI"?d.cite:2);
   // 速讀五項：使用活度、有效劑量、避孕、哺乳、減少近距接觸
   html+='<div class="speed">'
-   +tile("使用活度",d.act+cite(actCite),"指引建議活度",d.act.length>14?"long":"big")
-   +tile("有效劑量",doseText(d)+(doseRange(d)?cite(coeffCite):""),d.coeffNote||"依建議活度估算","big")
-   +tile("避孕間隔",d.therapy?d.contra+cite(pick(d,"contraCite",d.cite)):"指引未規定","",d.therapy&&d.contra.length>14?"long":"")
-   +tile("停止／恢復哺乳",d.bfI+cite(bfCite),"ICRP："+d.bfC+(d.bfC==="不適用"?"":cite(4))+(d.bfI!==d.bfC&&d.bfC.indexOf("未規定")<0&&d.bfC!=="不適用"?' <span class="tag">兩來源不一致</span>':""))
-   +tile("減少近距接觸",contact+(d.therapy?cite(pick(d,"contactCite",d.cite)):""),"","long wide")
+   +tile("使用活度",esc(d.act)+cite(actCite),"指引建議活度",d.act.length>14?"long":"big")
+   +tile("有效劑量",doseText(d)+(doseRange(d)?cite(coeffCite):""),esc(d.coeffNote||"依建議活度估算"),"big")
+   +tile("避孕間隔",d.therapy?esc(d.contra)+cite(pick(d,"contraCite",d.cite)):"指引未規定","",d.therapy&&d.contra.length>14?"long":"")
+   +tile("停止／恢復哺乳",esc(d.bfI)+cite(bfCite),"ICRP："+esc(d.bfC)+(d.bfC==="不適用"?"":cite(4))+(d.bfI!==d.bfC&&d.bfC.indexOf("未規定")<0&&d.bfC!=="不適用"?' <span class="tag">兩來源不一致</span>':""))
+   +tile("減少近距接觸",esc(contact)+(d.therapy?cite(pick(d,"contactCite",d.cite)):""),"","long wide")
    +"</div>";
   // 輸入計算
   html+='<div class="calcbox"><div class="calcrow">'
    +'<span class="clabel">單位使用活度</span>'
-   +'<span class="unitbox"><input id="unitActMCi" type="number" min="0" step="any" inputmode="decimal" aria-label="單位使用活度（mCi）" value="'+unitActMCi+'"> mCi</span>'
+   +'<span class="unitbox"><input id="unitActMCi" type="number" min="0" step="any" inputmode="decimal" aria-label="單位使用活度（mCi）" value="'+esc(unitActMCi)+'"> mCi</span>'
    +'<span class="conv-arrow" aria-hidden="true">⇄</span>'
-   +'<span class="unitbox"><input id="unitAct" type="number" min="0" step="any" inputmode="decimal" aria-label="單位使用活度（MBq）" value="'+unitAct+'"> MBq</span>'
+   +'<span class="unitbox"><input id="unitAct" type="number" min="0" step="any" inputmode="decimal" aria-label="單位使用活度（MBq）" value="'+esc(unitAct)+'"> MBq</span>'
    +'<span class="cresult" id="unitDose">'+unitDose(d)+"</span>"
    +eduBtn()
    +"</div>"+eduBlock(d)+"</div>";
   // 明細
   html+='<div class="dhead2">明細</div>';
-  html+=row("建議使用活度","<strong>"+d.act+"</strong>"+cite(actCite));
+  html+=row("建議使用活度","<strong>"+esc(d.act)+"</strong>"+cite(actCite));
   html+=row("有效劑量係數",d.coeff?("<strong>"+(d.coeff[0]===d.coeff[1]?d.coeff[0]:d.coeff[0]+"–"+d.coeff[1])+" mSv/MBq</strong>"+cite(coeffCite)):"未規定");
-  html+=row("懷孕是否可做","<strong>"+pregText(d)+"</strong>"+cite(actCite)+(d.pregNote?"<br><small>"+d.pregNote+"</small>":d.therapy?"<br><small>治療類懷孕禁忌，治療前須排除懷孕</small>":d.preg==="avoid"?"<br><small>¹²³I 會被胎兒甲狀腺攝取，原則避免</small>":"<br><small>診斷檢查非絕對禁忌，須評估胎兒劑量與檢查必要性</small>"));
-  html+=row("檢查／治療前停止哺乳",d.therapy?("<strong>"+d.bfBefore+"</strong>"+cite(pick(d,"bfBeforeCite",d.cite))):d.bfBefore?("<strong>"+d.bfBefore+"</strong>"):"不需事前停止");
-  html+=row("檢查後恢復哺乳","<strong>"+d.bfI+"</strong>"+cite(bfCite)+(d.bfSrc==="SNMMI"?"<br><small>IAEA SSG-46 未列此藥物</small>":""));
-  html+=row("恢復哺乳（ICRP）","<strong>"+d.bfC+"</strong>"+(d.bfC==="不適用"?"":cite(4))+(d.bfI!==d.bfC&&d.bfC.indexOf("未規定")<0&&d.bfC!=="不適用"?'<span class="tag">兩來源不一致，並列</span>':""));
-  if(d.hydra)html+=row("多喝水／勤排尿","<strong>"+d.hydra+"</strong>"+cite(d.hydraCite)+"<br><small>限水病人依醫囑調整，不需灌水</small>");
+  html+=row("懷孕是否可做","<strong>"+pregText(d)+"</strong>"+cite(actCite)+(d.pregNote?"<br><small>"+esc(d.pregNote)+"</small>":d.therapy?"<br><small>治療類懷孕禁忌，治療前須排除懷孕</small>":d.preg==="avoid"?"<br><small>¹²³I 會被胎兒甲狀腺攝取，原則避免</small>":"<br><small>診斷檢查非絕對禁忌，須評估胎兒劑量與檢查必要性</small>"));
+  html+=row("檢查／治療前停止哺乳",d.therapy?("<strong>"+esc(d.bfBefore)+"</strong>"+cite(pick(d,"bfBeforeCite",d.cite))):d.bfBefore?("<strong>"+esc(d.bfBefore)+"</strong>"):"不需事前停止");
+  html+=row("檢查後恢復哺乳","<strong>"+esc(d.bfI)+"</strong>"+cite(bfCite)+(d.bfSrc==="SNMMI"?"<br><small>IAEA SSG-46 未列此藥物</small>":""));
+  html+=row("恢復哺乳（ICRP）","<strong>"+esc(d.bfC)+"</strong>"+(d.bfC==="不適用"?"":cite(4))+(d.bfI!==d.bfC&&d.bfC.indexOf("未規定")<0&&d.bfC!=="不適用"?'<span class="tag">兩來源不一致，並列</span>':""));
+  if(d.hydra)html+=row("多喝水／勤排尿","<strong>"+esc(d.hydra)+"</strong>"+cite(d.hydraCite)+"<br><small>限水病人依醫囑調整，不需灌水</small>");
  }else{
   var ca=childAct(d,kg),age=parseInt($("age").value,10),ageLabel=["1 歲","5 歲","10 歲","15 歲"][age];
   // 速讀五項（兒童同順序）：使用活度、有效劑量、避孕、哺乳、減少近距接觸
@@ -411,7 +412,7 @@ function cardHTML(d){
   html+='<div class="dhead2">明細</div>';
   if(ca){
    html+=row("計算方式","Class "+d.child[0]+"，基準 "+d.child[1]+" MBq × 體重倍數 "+multiple(d.child[0],kg).toFixed(2)+" ＝ "+fmt(ca.raw)+" MBq"+cite(14));
-   if(d.childNote)html+=row("備註",d.childNote+cite(14));
+   if(d.childNote)html+=row("備註",esc(d.childNote)+cite(14));
   }else{
    html+=row("建議使用活度","EANM 劑量卡未列此藥物，未規定"+cite(14));
   }
@@ -430,7 +431,7 @@ function filtered(){
 function renderCommon(){
  $("commonRow").innerHTML=COMMON.map(function(c){
   var on=groupMode==="nuc"&&!!openGroups[c];
-  return '<button class="chip'+(on?" on":"")+'" data-nuc="'+c+'" aria-expanded="'+on+'">'+c+"</button>";
+  return '<button class="chip'+(on?" on":"")+'" data-nuc="'+esc(c)+'" aria-expanded="'+on+'">'+esc(c)+"</button>";
  }).join("");
  Array.prototype.forEach.call(document.querySelectorAll("[data-nuc]"),function(b){
   b.onclick=function(){jumpToNuc(b.dataset.nuc)};
@@ -460,13 +461,13 @@ function render(){
   var drugs=groups[g].map(function(d){
    var isSel=sel===d.id;
    return '<div class="drug'+(isSel?" open":"")+'">'
-    +'<button class="dhead" data-drug="'+d.id+'" aria-expanded="'+isSel+'"><span class="dname">'+d.drug+'</span><span class="dexam">'+d.exam+'</span><span class="chev">'+(isSel?"▾":"▸")+'</span></button>'
+    +'<button class="dhead" data-drug="'+esc(d.id)+'" aria-expanded="'+isSel+'"><span class="dname">'+esc(d.drug)+'</span><span class="dexam">'+esc(d.exam)+'</span><span class="chev">'+(isSel?"▾":"▸")+'</span></button>'
     +(isSel?'<div class="card">'+cardHTML(d)+"</div>":"")
     +"</div>";
   }).join("");
-  var gLabel=groupMode==="nuc"?'<span class="gsym">'+g+'</span>':'<span class="gname">'+g+'</span>';
-  groupHTML[g]='<section class="group'+(open?" open":"")+(groupMode==="exam"?" exam":"")+'" data-group-section="'+g+'">'
-   +'<button class="ghead" data-group="'+g+'" aria-expanded="'+!!open+'">'+gLabel+'<span class="chev">▸</span></button>'
+  var gLabel=groupMode==="nuc"?'<span class="gsym">'+esc(g)+'</span>':'<span class="gname">'+esc(g)+'</span>';
+  groupHTML[g]='<section class="group'+(open?" open":"")+(groupMode==="exam"?" exam":"")+'" data-group-section="'+esc(g)+'">'
+   +'<button class="ghead" data-group="'+esc(g)+'" aria-expanded="'+!!open+'">'+gLabel+'<span class="chev">▸</span></button>'
    +'<div class="gbody">'+drugs+"</div></section>";
  });
  if(groupMode==="nuc"){
@@ -559,7 +560,8 @@ render();
   document.getElementById("authLogout").addEventListener("click",async function(){
     sync(null); if(db){try{await db.auth.signOut();}catch(e){}} });
   var sc=document.createElement("script");
-  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
+  sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous";
   sc.onload=async function(){ try{
     db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
     var r=await db.auth.getSession(); sync(r.data.session&&r.data.session.user);
