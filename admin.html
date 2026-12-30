@@ -78,16 +78,19 @@
 
   .grid{display:grid;grid-template-columns:1fr;gap:16px}
   .sec-exc{order:1}.sec-cal{order:2}.sec-fn{order:3}.sec-tl{order:4}
-  @media(min-width:860px){
+  @media(min-width:641px){
     .grid{grid-template-columns:1.15fr .85fr;align-items:start}
     .sec-exc{grid-area:1/1}.sec-cal{grid-area:1/2}
     /* 事件紀錄緊接每月總覽下方同一欄：熱力牆 → 重要事件 → 完整紀錄 */
     .sec-tl{grid-area:2/1}.sec-fn{grid-area:2/2}
   }
-  /* 平板單欄時日曆不撐滿整寬：格子維持舒適大小、整組置中對齊 */
-  @media(min-width:641px) and (max-width:859px){
-    .cal{max-width:500px;margin-inline:auto}
-    .sec-cal .heat-sum,.sec-cal .legend,.sec-cal .month-events{max-width:500px;margin-inline:auto}
+  /* 未登入：明細隱藏後不留左欄空白——需要處理改滿寬一列，每月總覽置中滿寬卡 */
+  @media(min-width:641px){
+    body.guest .grid{grid-template-columns:1fr}
+    body.guest .sec-exc{grid-area:1/1}
+    body.guest .sec-cal{grid-area:2/1;width:min(600px,100%);justify-self:center}
+    body.guest .sec-cal .cal,body.guest .sec-cal .heat-sum,
+    body.guest .sec-cal .legend{max-width:500px;margin-inline:auto}
   }
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -383,7 +386,9 @@
     .yw-seg{gap:2.5px}
     .yw-mlabel{font-size:10px}
     .yw button{border-radius:2.5px}
-    .star-nums .cell{flex:1 1 30%;padding:2px 10px}
+    .star-nums{display:grid;grid-template-columns:repeat(6,1fr);row-gap:12px}
+    .star-nums .cell{grid-column:span 2;padding:2px 10px;min-width:0}
+    .star-nums .cell:nth-child(4),.star-nums .cell:nth-child(5){grid-column:span 3}
     .star-nums .cell:nth-child(4){border-left:0;padding-left:2px}
     .star-nums .n{font-size:21px}
     .star-nums .u{font-size:12px;line-height:1.35}
@@ -394,6 +399,11 @@
   .mobile-tabbar{display:none}
   .my-sheet{display:none}
   @media(max-width:640px){
+    .topbar{flex-wrap:nowrap;gap:6px}
+    .topbar .spacer{display:none}
+    .topbar .pill{padding:7px 11px;font-size:13.5px;white-space:nowrap}
+    .topbar #authLoginBtn,.topbar #authLogout{margin-left:auto}
+    .topbar #authHi{display:none!important}
     .wrap{padding-bottom:calc(100px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .mobile-tabbar{
       display:grid;grid-template-columns:repeat(4,1fr);
@@ -426,7 +436,7 @@
 
   body.guest .sec-fn,body.guest .sec-tl,body.guest .month-events,
   body.guest #exc-list,body.guest #exc-ok,body.guest #exc-sel,
-  body.guest .star-detail{display:none!important}
+  body.guest .star-detail,body.guest .legend-exec{display:none!important}
   .login-wrap{display:none;position:fixed;inset:0;z-index:80;background:rgba(60,40,20,.45);
     align-items:center;justify-content:center;padding:16px}
   .login-wrap.open{display:flex}
@@ -492,7 +502,7 @@
       <span><i style="background:#2563eb;border-radius:50%"></i>正常紀錄 · 功能使用</span>
       <span><i style="background:#d92d20;border-radius:50%"></i>異常</span>
       <span><i style="background:#f2a900;border-radius:50%"></i>未確認 / 待測量</span>
-      <span><i style="background:#0b8a5f;border-radius:2px;height:4px;vertical-align:2px"></i>執行人連線</span>
+      <span class="legend-exec"><i style="background:#0b8a5f;border-radius:2px;height:4px;vertical-align:2px"></i>執行人連線</span>
     </div>
   </section>
 
@@ -1312,7 +1322,7 @@
     });
     return dots;
   }
-  function starRadius(c, L) { return L.scale * (19 + 3.3 * Math.sqrt(c.dots.length)); }
+  function starRadius(c, L) { return L.effScale * (15 + 4.0 * Math.sqrt(c.dots.length)); }
   var MACHINE_DEFS = [["nm","NM 530c",["NM","530c"]],["myo","MyoSPECT",["MyoSPECT"]],
     ["inf","Infinia Hawkeye",["Infinia"]],["sym","Symbia Intevo",["Symbia"]],
     ["omni","Omni Legend",["Omni","Legend"]]];
@@ -1460,10 +1470,10 @@
      12 球手機高 362 一屏看完，電腦同感覺散佈。 */
   var starLayouts = {
     wide:{w:1000,h:400,scale:1.32,execX:[105,295,490,685,880],execFont:15,cntFont:12,barY:36,barH:11,barUnit:24,
-      pos:{nm:[96,130],myo:[306,117],inf:[900,128],sym:[118,309],
-           omni:[610,330],waste:[812,171],quake:[300,345],
-           dose:[210,210],teach:[590,155],pdf:[430,296],drug:[760,264],
-           feedback:[414,185]}},
+      pos:{nm:[100,128],myo:[320,115],inf:[898,126],sym:[122,312],
+           omni:[648,332],waste:[810,192],quake:[336,348],
+           dose:[222,218],teach:[566,142],pdf:[452,308],drug:[788,278],
+           feedback:[472,208]}},
     narrow:{w:430,h:362,scale:.92,execX:[43,129,215,301,387],execFont:15,cntFont:11,barY:34,barH:9,barUnit:12,
       pos:{nm:[44,98],myo:[168,97],inf:[388,109],sym:[88,265],
            omni:[296,306],waste:[366,168],quake:[150,307],
@@ -1532,9 +1542,16 @@
 
   function renderStar(narrow) {
     var L = narrow ? starLayouts.narrow : starLayouts.wide;
+    // 整體縮放依本月最大群集調整：次數少時球放大填滿畫布，次數多時收斂不重疊；
+    // 各球相對大小仍由同一半徑公式決定（0 次最小、越多越大）
+    var maxDots = Math.max.apply(null, starClusters.map(function(c){ return c.dots.length; }).concat([1]));
+    var rawMax = L.scale * (15 + 4.0 * Math.sqrt(maxDots));
+    var targetMax = narrow ? 40 : 62;
+    L.effScale = L.scale * Math.max(.82, Math.min(1.3, targetMax / rawMax));
     var seed = 42;
     function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-    var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人連線">';
+    var vbY = GUEST ? (narrow ? 30 : 38) : 0; // 未登入無執行人橫條，裁掉上方空白填滿畫布
+    var out = '<svg class="star-svg" viewBox="0 ' + vbY + " " + L.w + " " + (L.h - vbY) + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多' + (GUEST ? "" : "，綠線為執行人連線") + '">';
     // 背景灰色小點（照範例圖的 session 灰點，散佈在群集後方）
     for (var i = 0; i < 130; i++) {
       out += '<circle cx="' + (rnd() * L.w).toFixed(0) + '" cy="' +
