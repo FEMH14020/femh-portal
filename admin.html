@@ -86,7 +86,7 @@
   @media(min-width:641px){
     body.guest .grid{grid-template-columns:1fr}
     body.guest .sec-exc{grid-area:1/1}
-    body.guest .sec-cal{grid-area:2/1;width:min(600px,100%);justify-self:center}
+    body.guest .sec-cal{grid-area:1/1;width:min(600px,100%);justify-self:center}
     body.guest .sec-cal .cal,body.guest .sec-cal .heat-sum,
     body.guest .sec-cal .legend{max-width:500px;margin-inline:auto}
   }
@@ -457,7 +457,8 @@
 
   body.guest .sec-fn,body.guest .sec-tl,body.guest .month-events,
   body.guest #exc-list,body.guest #exc-ok,body.guest #exc-sel,
-  body.guest .star-detail{display:none!important}
+  body.guest .star-detail,body.guest .star-nums,body.guest .sec-exc,
+  body.guest .heat-sum{display:none!important}
   .login-wrap{display:none;position:fixed;inset:0;z-index:80;background:rgba(60,40,20,.45);
     align-items:center;justify-content:center;padding:16px}
   .login-wrap.open{display:flex}
@@ -1381,9 +1382,9 @@
         if (gi.s === "warn") warnD++;
       }
       var execRows = ov.executors || [];
-      var execNames = ["陳雅凰","賴佳玟","黃兆駿","李柏葦","張哲瑋"];
+      var execNames = ["放射師 A","放射師 B","放射師 C","放射師 D","放射師 E"]; // 未登入代號（後端 RPC 匿名化，固定對應）
       execRows.forEach(function(r){
-        if (r && r.name && execNames.indexOf(r.name) < 0) execNames.push(r.name);
+        if (r && r.name && /^放射師 [A-Z]$/.test(r.name) && execNames.indexOf(r.name) < 0) execNames.push(r.name);
       });
       starClusters = MACHINE_DEFS.map(function(def, mi){
         var c = mc[mi] || {}, dots = [], i;
@@ -1398,7 +1399,7 @@
               dots[di].who = r.name;
           });
         return {id:def[0], name:def[1], lines:def[2], dots:dots,
-          sub:machineSub(Number(c.pass)||0,Number(c.bad)||0,work), detail:""};
+          sub:"", detail:""}; // 未登入不顯示統計數字
       });
       var mk = function(id, name, lines, n, kind){
         var dots = []; for (var i = 0; i < n; i++) dots.push({s:kind, who:"", label:name});
@@ -1409,7 +1410,7 @@
         Math.max((Number(ov.waste_bags_month) || 0) - wasteWait, 0), "waste");
       for (var wi = 0; wi < wasteWait; wi++)
         wasteCluster.dots.push({s:"warn", who:"", label:"放射性廢棄物 · 待測量"});
-      wasteCluster.sub = "本月 " + (Number(ov.waste_bags_month) || 0) + " 包";
+      wasteCluster.sub = "";
       starClusters.push(wasteCluster);
       var quakeRecent = ov.quake_recent || [];
       var quakeDotsN = (Number(ov.quake_month) || 0) > 0 ? Number(ov.quake_month)
@@ -1417,9 +1418,9 @@
       var quakeCluster = mk("quake","地震回報",["地震"], quakeDotsN, "quake");
       quakeCluster.dots.forEach(function(dot, qi){
         if ((ov.quake_month || 0) === 0 && quakeRecent[qi])
-          dot.label = quakeRecent[qi].md + " 地震巡檢六項正常";
+          dot.label = "地震回報";
       });
-      quakeCluster.sub = "本月 " + (Number(ov.quake_month) || 0) + " 筆";
+      quakeCluster.sub = "";
       starClusters.push(quakeCluster);
       var usageBySub = {};
       (ov.usage_by_sub || []).forEach(function(r){
@@ -1434,8 +1435,9 @@
         var partTotal = parts.reduce(function(a,x){return a+x[1];},0);
         var dots = partTotal === total ? usageDots(parts)
           : usageDots([[def[1], total]]);
+        dots.forEach(function(d){ d.label = def[1]; }); // 未登入小球提示不帶次數
         starClusters.push({id:def[0], name:def[1], lines:def[2], dots:dots,
-          sub:featureLabel(def[0], total), detail:""});
+          sub:"", detail:""});
       });
       var execDays = {};
       (ov.executor_days || []).forEach(function(r){
@@ -1730,7 +1732,7 @@
     starExecs.forEach(function(ex, ei){
       var bw = Math.min(ex.count * L.barUnit, L.w*0.16, execSpacing * .92), x = execXs[ei];
       out += '<g class="exec" tabindex="0" role="button" aria-pressed="false" data-exec="' + esc(ex.name) +
-        '" aria-label="' + esc(ex.name) + "，本月 QC 執行 " + (Number(ex.count)||0) + ' 天">' +
+        '" aria-label="' + esc(ex.name) + (GUEST ? '"' : "，本月 QC 執行 " + (Number(ex.count)||0) + ' 天"') + '>' +
         '<text x="' + x + '" y="26" font-size="' + L.execFont + '" text-anchor="middle">' + esc(ex.name) + "</text>" +
         '<rect class="bar" x="' + (x - bw / 2) + '" y="' + L.barY + '" width="' + bw +
         '" height="' + L.barH + '" rx="' + (L.barH / 2) + '"/></g>';
@@ -1754,7 +1756,7 @@
       var textH = lines.length * fs * 1.24;
       var tx = cx, ty = cy; // 名稱在圓內中央，大小球排在名稱周圍
       out += '<g class="cluster" tabindex="0" role="button" aria-pressed="false" data-cluster="' + esc(c.id) +
-        '" aria-label="' + esc(c.name) + "，" + esc(c.sub) + '。點選只顯示需要處理，再點取消">' +
+        '" aria-label="' + esc(c.name) + (GUEST || !c.sub ? '"' : "，" + esc(c.sub) + '。點選只顯示需要處理，再點取消"') + '>' +
         '<circle class="disc" cx="' + cx + '" cy="' + cy + '" r="' + R + '"/>';
       // 每顆球大小不一；異常/待處理球略放大確保醒目，先放
       var baseDr = Math.min(R * .19, R * .57 / Math.sqrt(n));
