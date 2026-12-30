@@ -54,7 +54,6 @@ textarea{min-height:76px;resize:vertical}
 .btn.wide{width:100%;padding:16px;font-size:17px}
 
 /* ── 登入 ── */
-#loginCard h2{margin-bottom:22px}#loginCard label[for="email"]{margin-top:0}#loginCard label[for="password"]{margin-top:24px}
 .login-actions{display:grid;gap:10px;margin-top:20px}
 .login-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:480px){.login-row{grid-template-columns:1fr}}
@@ -190,7 +189,6 @@ textarea{min-height:76px;resize:vertical}
 .hero .pic{height:248px;margin-top:36px}
 .auth-chip{top:28px;height:36px;align-items:stretch}
 .auth-chip .hi,.auth-chip button{display:inline-flex;align-items:center;height:36px;padding:0 14px;box-sizing:border-box}
-@media(min-width:641px){.hero .pic{margin-top:52px}}
 @media(max-width:640px){
   .hero-inner{height:auto;padding:24px 18px 30px;gap:20px}
   .hero .kicker{height:16px;line-height:16px}
@@ -220,13 +218,14 @@ textarea{min-height:76px;resize:vertical}
   <section id="loginCard" class="card">
     <h2>登入</h2>
     <label for="email">帳號</label>
-    <input id="email" type="email" autocomplete="email">
+    <input id="email" type="email" autocomplete="username">
     <label for="password">密碼</label>
     <input id="password" type="password" autocomplete="current-password">
     <div class="login-actions">
       <button type="button" class="btn wide" id="loginBtn">登入</button>
     </div>
     <div class="msg" id="loginMsg"></div>
+    <p class="note">帳號由管理者建立。請勿在此輸入病人姓名、病歷號等病人資料。</p>
   </section>
 
   <section id="app" class="hidden">
@@ -334,7 +333,6 @@ textarea{min-height:76px;resize:vertical}
 const $ = id => document.getElementById(id);
 const SUPABASE_URL = "https://hsunaclcuhwccgoslsdr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
-let profile = null, profileUid = null;
 const EQUIP_ANOMALY = ["無法開機","顯示錯誤訊息","操作功能異常"];
 const ITEMS = [
   {name:"GE NM 530", anomalies:EQUIP_ANOMALY},
@@ -387,13 +385,13 @@ function showApp(){
   $("authChip").classList.toggle("hidden", !inside);
   $("app").classList.toggle("hidden", !inside);
   if(inside){
-    $("userEmail").textContent = "Hi, " + ((profile&&profile.display_name)||"");
+    $("userEmail").textContent = "Hi, " + selReporter;
     loadReports();
     show("home");
   }
 }
 $("logoutBtn").onclick = async () => {
-  user = null; profile = null; profileUid = null; selReporter = "";
+  user = null; selReporter = "";
   if(db){ try{ await db.auth.signOut(); }catch(e){} }
   showApp();
 };
@@ -829,7 +827,7 @@ async function loadReports(){
   reports = data; renderHome();
 }
 
-/* 登入（只限五位放射師） */
+/* 登入（授權名單） */
 function needDb(){
   if(db) return true;
   $("loginMsg").className = "msg";
@@ -843,19 +841,14 @@ $("loginBtn").onclick = async () => {
   const {error} = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
   $("loginMsg").textContent = error ? "登入失敗：" + error.message : "";
 };
-async function loadProfile(u){
-  if(!db||!u) return null;
-  if(profileUid===u.id) return profile;
-  const {data,error} = await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
-  if(error) throw error;
-  profile=data; profileUid=u.id; return profile;
-}
 async function guardUser(){
-  try{ await loadProfile(user); }
-  catch(e){ user=null; profile=null; profileUid=null; try{ await db.auth.signOut(); }catch(_e){} showApp();
-    $("loginMsg").className="msg"; $("loginMsg").textContent="授權資料尚未建立，請先執行後端 SQL。"; return; }
-  if(!profile){ user=null; profile=null; profileUid=null; try{ await db.auth.signOut(); }catch(e){} showApp();
-    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在放射師名單內，已登出。"; return; }
+  let profile=null;
+  try{
+    const r=await db.from("authorized_users").select("display_name").eq("active",true).maybeSingle();
+    if(!r.error) profile=r.data;
+  }catch(e){}
+  if(!profile||!profile.display_name){ user=null; selReporter=""; try{ await db.auth.signOut(); }catch(e){} showApp();
+    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在授權名單內，已登出。"; return; }
   selReporter=profile.display_name; showApp();
 }
 let sbLoading = false;
@@ -874,7 +867,7 @@ function loadSupabase(){
       db.auth.onAuthStateChange(async (_e, session) => {
         user = session?.user || null;
         if(user){ await guardUser(); }
-        else { profile=null; profileUid=null; selReporter=""; showApp(); }
+        else showApp();
       });
     }catch(e){ db = null; }
   };

@@ -546,11 +546,16 @@ render();
 <script>
 /* 劑量查詢訪客可用；已登入時橫幅右上顯示 Hi, 姓名＋登出 */
 (function(){
-  var ALLOWED={"femh52054@femh.org.tw":"陳雅凰","femh86751@femh.org.tw":"賴佳玟","femh90474@femh.org.tw":"黃兆駿","femh90681@femh.org.tw":"李柏葦","femh95696@femh.org.tw":"張哲瑋","femh89198@femh.org.tw":"主任"};
-  var chip=document.getElementById("authChip"),db=null;
-  function sync(user){ var name=user&&ALLOWED[(user.email||"").toLowerCase()];
-    if(name){document.getElementById("authHi").textContent="Hi, "+name;chip.style.display="flex";}
-    else chip.style.display="none"; }
+  var chip=document.getElementById("authChip"),db=null,seq=0;
+  async function sync(user){ var my=++seq;
+    if(!user||!db){chip.style.display="none";return;}
+    try{
+      var r=await db.from("authorized_users").select("display_name").eq("active",true).maybeSingle();
+      if(my!==seq)return;
+      var name=!r.error&&r.data&&r.data.display_name;
+      if(name){document.getElementById("authHi").textContent="Hi, "+name;chip.style.display="flex";}
+      else chip.style.display="none";
+    }catch(e){ if(my===seq)chip.style.display="none"; } }
   document.getElementById("authLogout").addEventListener("click",async function(){
     sync(null); if(db){try{await db.auth.signOut();}catch(e){}} });
   var sc=document.createElement("script");

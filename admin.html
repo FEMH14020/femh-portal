@@ -45,6 +45,7 @@
     font-size:15px;font-weight:500;box-shadow:0 1px 2px rgba(74,55,32,.05);
   }
   .topbar .spacer{flex:1}
+  .pill[hidden]{display:none!important}
 
   /* title: magazine masthead — double rules, small dept line, oversized serif name */
   .head{
@@ -423,9 +424,16 @@
     .my-sheet.open{display:block}
   }
 
-  body.locked .wrap,body.locked .mobile-tabbar,body.locked .my-sheet{display:none}
-  body:not(.locked) .login-wrap{display:none}
-  .login-wrap{max-width:420px;margin:8vh auto;padding:16px}
+  body.guest .sec-fn,body.guest .sec-tl,body.guest .month-events,
+  body.guest #exc-list,body.guest #exc-ok,body.guest #exc-sel,
+  body.guest .star-detail{display:none!important}
+  .login-wrap{display:none;position:fixed;inset:0;z-index:80;background:rgba(60,40,20,.45);
+    align-items:center;justify-content:center;padding:16px}
+  .login-wrap.open{display:flex}
+  .login-wrap .login-card{width:100%;max-width:420px;position:relative}
+  .login-close{position:absolute;top:10px;right:12px;width:auto!important;min-height:36px!important;
+    margin:0!important;padding:4px 12px;background:#fff!important;color:var(--sub)!important;
+    border:1px solid var(--line)!important;font-size:14px!important}
   .login-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 24px;box-shadow:var(--shadow)}
   .login-card h1{font-size:24px;margin:4px 0 18px}
   .login-card label{display:block;font-size:13px;color:var(--sub);margin:12px 0 5px}
@@ -440,8 +448,9 @@
   button.pill{font:inherit;cursor:pointer}
 </style>
 </head>
-<body class="locked">
-<div class="login-wrap" id="loginWrap"><div class="login-card">
+<body class="guest">
+<div class="login-wrap" id="loginWrap" role="dialog" aria-modal="true" aria-label="登入"><div class="login-card">
+<button type="button" class="login-close" id="loginClose">關閉</button>
 <div style="color:var(--orange);font-weight:700;letter-spacing:.14em;font-size:12px">亞東紀念醫院 核子醫學科</div>
 <h1>核醫科數位管理</h1>
 <label for="loginEmail">帳號</label><input id="loginEmail" type="email" autocomplete="username">
@@ -452,9 +461,10 @@
 <div class="wrap" id="top">
 
   <div class="topbar">
-    <a class="pill" href="./#radiographer" target="_top">放射師網站</a><a class="pill" href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">教學網站</a>
+    <a class="pill" href="./#radiographer" target="_top">放射師網站</a><a class="pill" href="https://femh14020.github.io/nm-teach/" target="_top" data-count-teach="1">教學網站</a><a class="pill" href="./#student" target="_top">實習學生</a>
     <span class="spacer"></span>
-    <span class="pill" id="authHi">Hi</span><button type="button" class="pill" id="authLogout">登出</button>
+    <button type="button" class="pill" id="authLoginBtn">登入</button>
+    <span class="pill" id="authHi" hidden>Hi</span><button type="button" class="pill" id="authLogout" hidden>登出</button>
   </div>
 
   <div class="head">
@@ -715,6 +725,7 @@
     "2027-03-01":1,"2027-04-05":1,"2027-04-06":1,"2027-04-30":1,"2027-06-09":1,"2027-09-15":1,
     "2027-09-28":1,"2027-10-11":1,"2027-10-25":1,"2027-12-24":1,"2027-12-31":1};
   var REAL = {qc:[], waste:[], quake:[], usage:[]};
+  var GUEST = true, GUEST_OV = null, GUEST_DAYS = {};
   var ME = {id:null, name:"", admin:false};
   var QC_LATEST = {}; // "YYYY-MM-DD" -> row（最高 version）
   function isoOf(y,m,d){ return y + "-" + pad2(m) + "-" + pad2(d); }
@@ -729,6 +740,13 @@
   var viewY = TODAY_Y, viewM = TODAY_M, days = {};
   function dayInfo(y, m, d) {
     var dow = new Date(y, m - 1, d).getDay(), key = isoOf(y, m, d);
+    if (GUEST) {
+      if (new Date(y, m - 1, d) > new Date(TODAY_Y, TODAY_M - 1, TODAY)) return {s:"future"};
+      var gs = GUEST_DAYS[key];
+      if (gs) return {s:gs, who:"", note:""};
+      if (dow === 0 || dow === 6 || HOLIDAYS[key] || key < "2026-12-01") return {s:"off"};
+      return {s:"warn", who:"", note:""};
+    }
     var row = QC_LATEST[key];
     if (new Date(y, m - 1, d) > new Date(TODAY_Y, TODAY_M - 1, TODAY)) return {s:"future"};
     if (row && qcHoliday(row)) return {s:"off", who:row.confirmed_by || "", row:row};
@@ -849,7 +867,7 @@
       if (info.s === "off" || info.s === "future") continue;
       if (!latest && info.s !== "warn") latest = d;
       var v = info.s === "pass" ? "合格 5/5"
-            : info.s === "bad" ? info.note.replace("；當日復歸", "") : "—";
+            : info.s === "bad" ? (info.note || "異常").replace("；當日復歸", "") : "—";
       var tg = info.s === "pass" ? '<span class="tag green"><i></i>已確認</span>'
              : info.s === "bad" ? '<span class="tag red"><i></i>異常</span>'
              : '<span class="tag amber"><i></i>未確認</span>';
@@ -1050,6 +1068,14 @@
   function pendingCountFor(id){ return excItemsFor(id).length; }
 
   function renderExc() {
+    if (GUEST) {
+      var n = (GUEST_OV && GUEST_OV.pending_count) || 0;
+      excCount.textContent = n + " 件";
+      excCount.classList.toggle("ok", n === 0);
+      document.getElementById("exc-sel").hidden = true;
+      excList.hidden = true; excList.innerHTML = ""; excOk.hidden = true;
+      return;
+    }
     var items = excItemsFor(excFilterId);
     excCount.textContent = items.length + " 件"; // 件數跟著篩選同步
     excCount.classList.toggle("ok", items.length === 0);
@@ -1296,6 +1322,41 @@
   var starClusters = [], starExecs = [], execExtra = {};
   function buildStarData() {
     var dim = new Date(TODAY_Y, TODAY_M, 0).getDate();
+    if (GUEST) {
+      var ov = GUEST_OV || {}, mc = ov.machines || [];
+      var warnD = 0, work = 0, badD = 0;
+      for (var gd = 1; gd <= Math.min(dim, TODAY); gd++) {
+        var gi = dayInfo(TODAY_Y, TODAY_M, gd);
+        if (gi.s === "pass" || gi.s === "bad" || gi.s === "warn") work++;
+        if (gi.s === "bad") badD++;
+        if (gi.s === "warn") warnD++;
+      }
+      starClusters = MACHINE_DEFS.map(function(def, mi){
+        var c = mc[mi] || {}, dots = [], i;
+        for (i = 0; i < (c.pass || 0); i++) dots.push({s:"pass", who:"", label:def[1]});
+        for (i = 0; i < (c.bad || 0); i++) dots.push({s:"bad", who:"", label:def[1]});
+        for (i = 0; i < warnD; i++) dots.push({s:"warn", who:"", label:def[1]});
+        return {id:def[0], name:def[1], lines:def[2], dots:dots, sub:"", detail:""};
+      });
+      var mk = function(id, name, lines, n, kind){
+        var dots = []; for (var i = 0; i < n; i++) dots.push({s:kind, who:"", label:name});
+        return {id:id, name:name, lines:lines, dots:dots, sub:"", detail:""};
+      };
+      starClusters.push(mk("waste","放射性廢棄物",["廢棄物"], ov.waste_bags_month || 0, "waste"));
+      starClusters.push(mk("quake","地震回報",["地震"], ov.quake_month || 0, "quake"));
+      FEATURE_DEFS.forEach(function(def){
+        starClusters.push(mk(def[0], def[1], def[2],
+          (ov.usage && ov.usage[def[0]]) || 0, "pass"));
+      });
+      starExecs = [0,1,2,3,4].map(function(){ return {name:"", dates:[], count:0}; });
+      execExtra = {};
+      document.getElementById("num-records").textContent = ov.records_month || 0;
+      document.getElementById("num-work").textContent = work;
+      document.getElementById("num-bad").textContent = badD;
+      document.getElementById("num-warn").textContent = warnD;
+      document.getElementById("num-usage").textContent = ov.usage_total || 0;
+      return;
+    }
     starClusters = MACHINE_DEFS.map(function(def, mi){
       var dots = [], pass = 0, bad = 0, warn = 0;
       for (var d = 1; d <= Math.min(dim, TODAY); d++) {
@@ -1484,6 +1545,7 @@
     // 連線：照範例圖成束流下——該執行人在該群集有幾筆紀錄就幾條細線，
     // 起點沿上方橫條寬度散開、終點沿群集上緣散開，匯成一束流到球上
     starExecs.forEach(function(ex, ei){
+      if (!ex.name) return; // 未登入無執行人連線
       var barW = Math.min(ex.count * L.barUnit, L.w*0.16);
       starClusters.forEach(function(c){
         var n = c.dots.filter(function(d){ return d.who === ex.name; }).length;
@@ -1663,7 +1725,17 @@
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); starActivate(e.target); }
   });
 
+  window.__setGuest = function(ov) {
+    GUEST = true; GUEST_OV = ov || null; GUEST_DAYS = {};
+    ((ov && ov.days) || []).forEach(function(x){ GUEST_DAYS[x.d] = x.s; });
+    document.body.classList.add("guest");
+    records = [];
+    buildStarData();
+    renderCal(); renderYear(); renderExc(); renderTimeline("all");
+    renderStar(window.innerWidth < 640); reapplyStarSelection();
+  };
   window.__setReal = function(data, me) {
+    GUEST = false; document.body.classList.remove("guest");
     REAL = data; ME = me; QC_LATEST = {};
     REAL.qc.forEach(function(row){
       var cur = QC_LATEST[row.record_date];
@@ -1719,6 +1791,7 @@
   var mySheet = document.getElementById("my-sheet");
   myTab.addEventListener("click", function(e){
     e.stopPropagation();
+    if (!window.__isAuthorized) { if (window.__openLogin) window.__openLogin(); return; }
     var open = mySheet.classList.toggle("open");
     myTab.setAttribute("aria-expanded", open ? "true" : "false");
   });
@@ -1737,7 +1810,25 @@ var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
 var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
 var db=null,currentUser=null,profile=null;
 function msg(t){document.getElementById("loginMsg").textContent=t||"";}
-function showLogin(t){document.body.classList.add("locked");msg(t);}
+window.__isAuthorized=false;
+window.__openLogin=function(){msg("");document.getElementById("loginWrap").classList.add("open");
+  document.getElementById("loginEmail").focus();};
+function closeLogin(){document.getElementById("loginWrap").classList.remove("open");}
+function setAuthUI(){
+  var on=!!profile;
+  window.__isAuthorized=on;
+  document.getElementById("authLoginBtn").hidden=on;
+  document.getElementById("authHi").hidden=!on;
+  document.getElementById("authLogout").hidden=!on;
+  if(on){document.getElementById("authHi").textContent="Hi, "+profile.display_name;
+    document.getElementById("my-sheet").textContent="Hi, "+profile.display_name;}
+}
+async function loadGuest(){
+  setAuthUI();
+  var ov=null;
+  try{var r=await db.rpc("admin_public_overview");if(!r.error)ov=r.data;}catch(e){}
+  window.__setGuest(ov);
+}
 async function loadAll(){
   var tables=["qc_daily_records","waste_reports","earthquake_reports","usage_events"];
   var out={qc:[],waste:[],quake:[],usage:[]},keys=["qc","waste","quake","usage"];
@@ -1749,24 +1840,21 @@ async function loadAll(){
       r.data=r.data.concat(q.data||[]);
       if(!q.data||q.data.length<1000)break;
     }
-    if(r.error){
-      if(tables[i]==="usage_events"){out.usage=[];continue;} // SQL 未跑前先顯示其他紀錄
-      msg("讀取失敗："+r.error.message);return;
-    }
+    if(r.error){out[keys[i]]=[];continue;} // 讀不到就空狀態呈現，不擋內容
     out[keys[i]]=r.data||[];
   }
-  document.body.classList.remove("locked");
-  var name=profile.display_name;
-  document.getElementById("authHi").textContent="Hi, "+name;
-  document.getElementById("my-sheet").textContent="Hi, "+name;
-  window.__setReal(out,{id:currentUser.id,name:name,admin:name==="黃兆駿"});
+  setAuthUI();
+  window.__setReal(out,{id:currentUser.id,name:profile.display_name,
+    admin:profile.display_name==="黃兆駿"});
 }
 async function guard(){
   var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
-  if(r.error||!r.data){await db.auth.signOut();showLogin("此帳號不在放射師名單內。");return;}
-  profile=r.data;loadAll();
+  if(r.error||!r.data){await db.auth.signOut();currentUser=null;profile=null;
+    msg("此帳號不在放射師名單內。");loadGuest();return;}
+  profile=r.data;closeLogin();loadAll();
 }
 window.__deleteRecord=async function(table,id,label){
+  if(!profile||!currentUser)return;
   if(!confirm("確定刪除「"+label+"」？刪除後統計即時同步，此動作無法復原。"))return;
   var lg=await db.from("deleted_log").insert({table_name:table,record_id:String(id),
     label:label,deleted_by:currentUser.id,deleted_by_name:profile.display_name});
@@ -1785,21 +1873,26 @@ document.getElementById("loginBtn").addEventListener("click",async function(){
 });
 document.getElementById("authLogout").addEventListener("click",async function(){
   if(db)try{await db.auth.signOut();}catch(e){}
-  showLogin();
+  currentUser=null;profile=null;loadGuest();
 });
+document.getElementById("authLoginBtn").addEventListener("click",window.__openLogin);
+document.getElementById("loginClose").addEventListener("click",closeLogin);
+document.getElementById("loginWrap").addEventListener("click",function(e){
+  if(e.target===this)closeLogin();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeLogin();});
 var sc=document.createElement("script");
 sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 sc.onload=async function(){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   var r=await db.auth.getSession();
   currentUser=r.data.session&&r.data.session.user;
-  if(currentUser)guard();else showLogin();
+  if(currentUser)guard();else loadGuest();
   db.auth.onAuthStateChange(function(_e,session){
-    currentUser=session&&session.user;
-    if(currentUser)guard();
+    var u=session&&session.user;
+    if(u&&(!currentUser||u.id!==currentUser.id)){currentUser=u;guard();}
   });
 };
-sc.onerror=function(){showLogin("登入元件載入失敗，請檢查網路後重新整理。");};
+sc.onerror=function(){msg("登入元件載入失敗，請檢查網路後重新整理。");};
 document.head.appendChild(sc);
 })();
 
