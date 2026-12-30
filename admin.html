@@ -92,6 +92,27 @@
     body.guest .sec-cal .cal,body.guest .sec-cal .heat-sum,
     body.guest .sec-cal .legend{max-width:500px;margin-inline:auto}
   }
+  /* 電腦版每月總覽左右兩欄：熱力牆（日曆＋統計＋圖例）左、重要事件右，
+     不上下堆疊留大片空白；平板/手機維持上下排列。年度總覽不動。 */
+  @media(min-width:1025px){
+    .wrap{max-width:1180px}
+    .grid{grid-template-columns:.8fr 1.2fr}
+    .sec-cal{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+      column-gap:26px;align-items:start}
+    .sec-cal > h2{grid-column:1/-1}
+    .sec-cal .cal,.sec-cal .heat-sum,.sec-cal .legend{grid-column:1}
+    .sec-cal .month-events{grid-column:2;grid-row:2/span 3;margin-top:0;
+      border-top:0;border-left:1px solid var(--line-soft);padding:2px 0 0 26px}
+    /* 未登入重要事件隱藏：熱力牆置中加寬，不留右欄空白 */
+    body.guest .sec-cal{display:block;width:min(760px,100%)}
+    body.guest .sec-cal .cal,body.guest .sec-cal .heat-sum,
+    body.guest .sec-cal .legend{max-width:560px}
+    /* 最近紀錄（左）與事件紀錄（右）同列等高：右卡內容往下加、
+       預留未來新增空間，不短一截；左卡滑動區隨高度伸展 */
+    .sec-tl,.sec-fn{align-self:stretch}
+    .sec-tl{display:flex;flex-direction:column;min-height:0}
+    .sec-tl .tl-scroll{flex:1 1 0;min-height:420px;max-height:none}
+  }
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:20px 22px;box-shadow:var(--shadow-card)}
@@ -499,10 +520,10 @@
       <div class="cell"><div class="n" id="num-usage">0</div><div class="u">本站功能使用（次）</div></div>
     </div>
     <div class="legend">
-      <span><i style="background:#2563eb;border-radius:50%"></i>正常紀錄 · 功能使用</span>
+      <span><i style="background:#2563eb;border-radius:50%"></i>使用紀錄</span>
       <span><i style="background:#d92d20;border-radius:50%"></i>異常</span>
-      <span><i style="background:#f2a900;border-radius:50%"></i>未確認 / 待測量</span>
-      <span class="legend-exec"><i style="background:#0b8a5f;border-radius:2px;height:4px;vertical-align:2px"></i>執行人連線</span>
+      <span><i style="background:#f2a900;border-radius:50%"></i>未完成</span>
+      <span class="legend-exec"><i style="background:#0b8a5f;border-radius:2px;height:4px;vertical-align:2px"></i>執行人</span>
     </div>
   </section>
 
@@ -797,28 +818,21 @@
         st:r.status || "normal", id:r.id, owner:r.created_by}; })
       .sort(function(a,b){ return b.d - a.d; });
   }
-  // 重要事件：異常、未確認、廢棄物待測量、地震回報、月度里程碑，依日期排序
+  // 重要事件：異常、未確認、廢棄物待測量、地震回報，依日期排序
   function monthEventsList() {
     var evs = [];
     for (var d = 1; d <= calDim; d++) {
       if (days[d].s === "bad")
-        evs.push({d:d, kind:"bad", label:"異常", text:days[d].note, who:days[d].who});
+        evs.push({d:d, kind:"bad", label:"異常", text:(days[d].note || "").replace("，其餘合格", ""), who:days[d].who});
       else if (days[d].s === "warn")
         evs.push({d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
     }
     wasteRecords().filter(function(r){ return r.st === "wait"; }).forEach(function(r){
       evs.push({d:r.d, kind:"waste", label:"廢棄物",
         text:"放射性廢棄物 " + r.n + " 包待測量，尚未填劑量率", who:r.who}); });
-    quakeRecords().forEach(function(r){ evs.push({d:r.d, kind:"quake", label:"地震",
-      text:"地震回報" + (r.st === "tracking" ? " · 追蹤中" : " · 巡檢六項正常"), who:r.who}); });
-    var work = calCounts.pass + calCounts.bad + calCounts.warn;
-    var isCurrent = viewY === TODAY_Y && viewM === TODAY_M;
-    evs.push({d:isCurrent ? TODAY : calDim, kind:"mile", label:"里程碑",
-      text:(isCurrent ? "截至今日" : "") + "工作天 " + work + " 天・異常 " + calCounts.bad +
-        " 天・未確認 " + calCounts.warn + " 天"});
-    evs.sort(function(a, b){
-      return a.d - b.d || (a.kind === "mile" ? 1 : 0) - (b.kind === "mile" ? 1 : 0);
-    });
+    quakeRecords().filter(function(r){ return r.st === "tracking"; }).forEach(function(r){ evs.push({d:r.d, kind:"quake", label:"地震",
+      text:"地震回報 · 追蹤中", who:r.who}); });
+    evs.sort(function(a, b){ return a.d - b.d; });
     return evs;
   }
   function evRow(e) {
@@ -832,16 +846,15 @@
   // 未選日期：整月重要事件；點某一天：只呈現該日重要事件（無事件顯示該日狀態）
   function renderMonthEvents() {
     if (calSelDay === null) {
-      eventsEl.innerHTML = "<h3>重要事件</h3><ul class=\"ev-list\">" +
-        monthEventsList().map(evRow).join("") + "</ul>";
+      var all = monthEventsList();
+      eventsEl.innerHTML = "<h3>重要事件</h3>" + (all.length
+        ? "<ul class=\"ev-list\">" + all.map(evRow).join("") + "</ul>"
+        : '<div class="yw-day-status">無異常事件</div>');
       return;
     }
-    var d = calSelDay, info = days[d], tag, status;
-    if (info.s === "pass")      { tag = '<span class="tag green"><i></i>合格 5/5</span>'; status = "每日影像品質紀錄 · 五台合格"; }
-    else if (info.s === "bad")  { tag = '<span class="tag red"><i></i>異常</span>';       status = info.note; }
-    else if (info.s === "warn") { tag = '<span class="tag amber"><i></i>未確認</span>';   status = info.note; }
-    else if (info.s === "off")  { tag = '<span class="tag grey">假日</span>';             status = "休假日，不需確認"; }
-    else                        { tag = '<span class="tag grey">未到</span>';             status = "尚未到"; }
+    var d = calSelDay, info = days[d], tag = "", status = "無異常事件";
+    if (info.s === "bad")       { tag = '<span class="tag red"><i></i>異常</span>';     status = (info.note || "").replace("，其餘合格", ""); }
+    else if (info.s === "warn") { tag = '<span class="tag amber"><i></i>未確認</span>'; status = info.note; }
     var isToday = viewY === TODAY_Y && viewM === TODAY_M && d === TODAY;
     var dayEvs = monthEventsList().filter(function(e){ return e.d === d; });
     eventsEl.innerHTML =
@@ -850,8 +863,7 @@
         '<button type="button" class="yw-clear" data-cal-clear>取消</button></div>' +
       (dayEvs.length
         ? '<ul class="ev-list">' + dayEvs.map(evRow).join("") + "</ul>"
-        : '<div class="yw-day-status">' + status +
-            (info.who ? ' <span class="who">' + info.who + "</span>" : "") + "</div>");
+        : '<div class="yw-day-status">' + status + "</div>");
   }
 
   /* 事件紀錄：筆數 / 最近 / 展開明細跟著每月總覽換月；選取日高亮、其餘淡化 */
@@ -1203,7 +1215,7 @@
   var ywNext = document.getElementById("yw-next");
   var yearView = TODAY_Y, ywData = {}, ywCounts = {pass:0, bad:0, warn:0}, ywSelKey = null;
 
-  // 年度重要事件：異常、未確認、廢棄物待測量、地震回報、年度里程碑，依日期排序
+  // 年度重要事件：異常、未確認、廢棄物待測量、地震回報，依日期排序
   function yearEvents() {
     var evs = [];
     for (var m = 1; m <= 12; m++) {
@@ -1211,7 +1223,7 @@
       for (var d = 1; d <= dim; d++) {
         var info = ywData[m + "-" + d];
         if (info.s === "bad")
-          evs.push({m:m, d:d, kind:"bad", label:"異常", text:info.note, who:info.who});
+          evs.push({m:m, d:d, kind:"bad", label:"異常", text:(info.note || "").replace("，其餘合格", ""), who:info.who});
         else if (info.s === "warn")
           evs.push({m:m, d:d, kind:"warn", label:"未確認", text:"每日影像品質紀錄未確認，待補確認"});
       }
@@ -1223,20 +1235,12 @@
       });
       REAL.quake.forEach(function(r){
         var ds = localDateStr(r.occurred_at);
-        if (+ds.slice(0,4) === yearView && +ds.slice(5,7) === m)
+        if (r.status === "tracking" && +ds.slice(0,4) === yearView && +ds.slice(5,7) === m)
           evs.push({m:m, d:+ds.slice(8,10), kind:"quake", label:"地震",
-            text:"地震回報" + (r.status === "tracking" ? " · 追蹤中" : " · 巡檢六項正常"),
-            who:r.reporter_name || ""});
+            text:"地震回報 · 追蹤中", who:r.reporter_name || ""});
       });
     }
-    var work = ywCounts.pass + ywCounts.bad + ywCounts.warn;
-    var mile = yearView === TODAY_Y ? {m:TODAY_M, d:TODAY} : {m:12, d:31};
-    evs.push({m:mile.m, d:mile.d, kind:"mile", label:"里程碑",
-      text:(yearView === TODAY_Y ? "截至今日" : "全年") + "工作天 " + work +
-        " 天・異常 " + ywCounts.bad + " 天・未確認 " + ywCounts.warn + " 天"});
-    evs.sort(function(a, b){
-      return a.m - b.m || a.d - b.d || (a.kind === "mile" ? 1 : 0) - (b.kind === "mile" ? 1 : 0);
-    });
+    evs.sort(function(a, b){ return a.m - b.m || a.d - b.d; });
     return evs;
   }
   function evRowHtml(e) {
@@ -1249,17 +1253,16 @@
   }
   // 未選日期：年度統整（統計列在上方）＋年度重要事件清單
   function renderYearSummary() {
-    ywEventsEl.innerHTML = "<h3>年度重要事件</h3><ul class=\"ev-list\">" +
-      yearEvents().map(evRowHtml).join("") + "</ul>";
+    var all = yearEvents();
+    ywEventsEl.innerHTML = "<h3>年度重要事件</h3>" + (all.length
+      ? "<ul class=\"ev-list\">" + all.map(evRowHtml).join("") + "</ul>"
+      : '<div class="yw-day-status">無異常事件</div>');
   }
   // 點某一天：只顯示該天重要事件；無事件顯示該日狀態一句
   function renderYearDay(key) {
-    var i2 = ywData[key], tag2, status;
-    if (i2.s === "pass")      { tag2 = '<span class="tag green"><i></i>合格 5/5</span>'; status = "每日影像品質紀錄 · 五台合格"; }
-    else if (i2.s === "bad")  { tag2 = '<span class="tag red"><i></i>異常</span>';       status = i2.note; }
-    else if (i2.s === "warn") { tag2 = '<span class="tag amber"><i></i>未確認</span>';   status = i2.note; }
-    else if (i2.s === "off")  { tag2 = '<span class="tag grey">假日</span>';             status = "休假日，不需確認"; }
-    else                      { tag2 = '<span class="tag grey">未到</span>';             status = "尚未到"; }
+    var i2 = ywData[key], tag2 = "", status = "無異常事件";
+    if (i2.s === "bad")       { tag2 = '<span class="tag red"><i></i>異常</span>';     status = (i2.note || "").replace("，其餘合格", ""); }
+    else if (i2.s === "warn") { tag2 = '<span class="tag amber"><i></i>未確認</span>'; status = i2.note; }
     var isToday = yearView === TODAY_Y && i2.m === TODAY_M && i2.d === TODAY;
     var dayEvs = yearEvents().filter(function(e){ return e.m === i2.m && e.d === i2.d; });
     ywEventsEl.innerHTML =
@@ -1268,8 +1271,7 @@
         '<button type="button" class="yw-clear" data-yw-clear>取消</button></div>' +
       (dayEvs.length
         ? '<ul class="ev-list">' + dayEvs.map(evRowHtml).join("") + "</ul>"
-        : '<div class="yw-day-status">' + status +
-            (i2.who ? ' <span class="who">' + i2.who + "</span>" : "") + "</div>");
+        : '<div class="yw-day-status">' + status + "</div>");
   }
   function selectYw(key) {
     ywSelKey = (ywSelKey === key) ? null : key; // 再點同一天取消選取
@@ -1739,7 +1741,7 @@
     L.effScale = L.scale * Math.max(.82, Math.min(narrow ? 1.08 : 1.3, targetMax / rawMax));
     var seed = 42;
     function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-    var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人連線">';
+    var out = '<svg class="star-svg" viewBox="0 0 ' + L.w + " " + L.h + '" role="group" aria-label="紀錄星圖：儀器紀錄與本站功能使用次數泡泡群集，功能球越大使用次數越多，綠線為執行人">';
     // 背景灰色小點（照範例圖的 session 灰點，散佈在群集後方）
     for (var i = 0; i < 130; i++) {
       out += '<circle cx="' + (rnd() * L.w).toFixed(0) + '" cy="' +
@@ -1934,8 +1936,17 @@
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); starActivate(e.target); }
   });
 
+  // 事件紀錄群組預設全收折：登入/未登入切換時重置，使用者點了才展開
+  // （點熱力牆日期自動展開該日群組的功能保留，見 selectCalDay）
+  function closeFnGroups() {
+    document.querySelectorAll(".fn-body.open").forEach(function(p){ p.classList.remove("open"); });
+    document.querySelectorAll(".fn-head[aria-expanded='true']").forEach(function(b){
+      b.setAttribute("aria-expanded", "false");
+    });
+  }
   window.__setGuest = function(ov) {
     GUEST = true; GUEST_OV = ov || null; GUEST_DAYS = {};
+    closeFnGroups();
     ((ov && ov.days) || []).forEach(function(x){ GUEST_DAYS[x.d] = x.s; });
     document.body.classList.add("guest");
     records = [];
@@ -1945,6 +1956,7 @@
   };
   window.__setReal = function(data, me) {
     GUEST = false; document.body.classList.remove("guest");
+    closeFnGroups();
     REAL = data; ME = me; QC_LATEST = {};
     REAL.qc.forEach(function(row){
       var cur = QC_LATEST[row.record_date];
