@@ -1900,6 +1900,9 @@
   }
   window.__setGuest = function(ov) {
     GUEST = true; GUEST_OV = ov || null; GUEST_DAYS = {};
+    /* B02 登出/切訪客即清明細，避免登入資料殘留在記憶體與畫面 */
+    REAL = {qc:[], waste:[], quake:[], usage:[]};
+    ME = {id:null, name:"", admin:false}; QC_LATEST = {};
     closeFnGroups();
     ((ov && ov.days) || []).forEach(function(x){ GUEST_DAYS[x.d] = x.s; });
     document.body.classList.add("guest");
@@ -1988,6 +1991,7 @@
 var SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
 var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
 var db=null,currentUser=null,profile=null;
+var authSeq=0, guardingUid=null; /* B03/B04 序號防 race：舊請求回來不覆蓋新狀態 */
 function msg(t){document.getElementById("loginMsg").textContent=t||"";}
 window.__isAuthorized=false;
 window.__openLogin=function(){msg("");document.getElementById("loginWrap").classList.add("open");
@@ -2001,20 +2005,28 @@ function setAuthUI(){
   document.getElementById("authLogout").hidden=!on;
   if(on){document.getElementById("authHi").textContent="Hi, "+profile.display_name;
     document.getElementById("my-sheet").textContent="Hi, "+profile.display_name;}
+  else document.getElementById("my-sheet").textContent="";
+}
+function clearToGuest(){ /* B01/B09 立即清明細回訪客，不等網路回應 */
+  profile=null; setAuthUI(); window.__setGuest(null);
 }
 async function loadGuest(){
+  var my=++authSeq;
   setAuthUI();
   var ov=null;
   try{var r=await db.rpc("admin_public_overview");if(!r.error)ov=r.data;}catch(e){}
+  if(my!==authSeq||profile)return; /* 已登入或有更新的請求，丟棄舊結果 */
   window.__setGuest(ov);
 }
 async function loadAll(){
+  var my=++authSeq, uid=currentUser&&currentUser.id;
   var tables=["qc_daily_records","waste_reports","earthquake_reports","usage_events"];
   var out={qc:[],waste:[],quake:[],usage:[]},keys=["qc","waste","quake","usage"];
   for(var i=0;i<tables.length;i++){
     var r={data:[],error:null};
     for(var pg=0;;pg++){
       var q=await db.from(tables[i]).select("*").order("created_at",{ascending:false}).range(pg*1000,pg*1000+999);
+      if(my!==authSeq||!currentUser||currentUser.id!==uid)return; /* 登出/換帳號後丟棄 */
       if(q.error){r=q;break;}
       r.data=r.data.concat(q.data||[]);
       if(!q.data||q.data.length<1000)break;
@@ -2022,20 +2034,59 @@ async function loadAll(){
     if(r.error){out[keys[i]]=[];continue;} // 讀不到就空狀態呈現，不擋內容
     out[keys[i]]=r.data||[];
   }
+  if(my!==authSeq||!currentUser||currentUser.id!==uid||!profile)return;
   setAuthUI();
   window.__setReal(out,{id:currentUser.id,name:profile.display_name,
     admin:profile.is_admin===true});
 }
+async function fetchProfile(){
+  return db.from("authorized_users").select("display_name,role,is_admin").eq("active",true).maybeSingle();
+}
 async function guard(){
-  var r=await db.from("authorized_users").select("display_name,role,is_admin").eq("active",true).maybeSingle();
-  if(r.error||!r.data){await db.auth.signOut();currentUser=null;profile=null;
-    msg("此帳號不在放射師名單內。");loadGuest();return;}
+  if(!currentUser)return;
+  var uid=currentUser.id;
+  if(guardingUid===uid)return; /* getSession 與 INITIAL_SESSION 重複觸發只跑一次 */
+  guardingUid=uid;
+  var my=++authSeq;
+  var r;
+  try{ r=await fetchProfile(); }
+  catch(e){ r={error:e,data:null}; }
+  finally{ if(guardingUid===uid)guardingUid=null; }
+  if(my!==authSeq||!currentUser||currentUser.id!==uid)return;
+  if(r.error){ /* B05 查詢錯誤（網路/後端）與不在名單分開：不登出、不清 session */
+    clearToGuest();
+    msg("授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。");
+    loadGuest(); return;
+  }
+  if(!r.data){ /* 不在名單：清明細並登出 */
+    clearToGuest(); currentUser=null;
+    msg("此帳號不在放射師名單內。");
+    try{await db.auth.signOut();}catch(e){}
+    if(!currentUser&&!profile)loadGuest();
+    return;
+  }
   profile=r.data;closeLogin();loadAll();
+}
+/* B06 TOKEN_REFRESHED：重查 profile（名單異動即時生效），但不重載明細、不重繪清草稿 */
+async function refreshProfile(){
+  if(!currentUser)return;
+  var uid=currentUser.id, hadProfile=!!profile;
+  var r;
+  try{ r=await fetchProfile(); }catch(e){ return; } /* 錯誤保留現況，不登出不清畫面 */
+  if(r.error||!currentUser||currentUser.id!==uid)return;
+  if(!r.data){ /* 已被移出名單：清明細並登出 */
+    authSeq++; clearToGuest(); currentUser=null;
+    msg("此帳號不在放射師名單內。");
+    try{await db.auth.signOut();}catch(e){}
+    loadGuest(); return;
+  }
+  profile=r.data; setAuthUI();
+  if(!hadProfile){closeLogin();loadAll();} /* 先前確認失敗、現在成功才載入 */
 }
 window.__deleteRecord=async function(table,id,label){
   if(!profile||!currentUser)return;
   if(!confirm("確定刪除「"+label+"」？刪除後統計即時同步，此動作無法復原。"))return;
-  /* 刪除紀錄由後端 trigger 自動寫入 deleted_log（security-followup.sql），前端不先寫、避免重複/偽造 */
+  /* 刪除紀錄由後端 trigger 自動寫入 deleted_log，前端不先寫、避免重複/偽造 */
   var r=await db.from(table).delete().eq("id",id).select("id");
   if(r.error){alert("刪除失敗："+r.error.message);return;}
   if(!r.data||!r.data.length){alert("刪除未生效：此紀錄不是你新增的，或已被刪除。");loadAll();return;}
@@ -2049,8 +2100,10 @@ document.getElementById("loginBtn").addEventListener("click",async function(){
   if(r.error)msg("登入失敗："+r.error.message);
 });
 document.getElementById("authLogout").addEventListener("click",async function(){
+  authSeq++; currentUser=null; guardingUid=null;
+  document.getElementById("loginPw").value="";
+  clearToGuest(); loadGuest(); /* 先清明細再登出，畫面不殘留 */
   if(db)try{await db.auth.signOut();}catch(e){}
-  currentUser=null;profile=null;loadGuest();
 });
 document.getElementById("authLoginBtn").addEventListener("click",window.__openLogin);
 document.getElementById("loginClose").addEventListener("click",closeLogin);
@@ -2065,9 +2118,19 @@ sc.onload=async function(){
   var r=await db.auth.getSession();
   currentUser=r.data.session&&r.data.session.user;
   if(currentUser)guard();else loadGuest();
-  db.auth.onAuthStateChange(function(_e,session){
+  db.auth.onAuthStateChange(function(ev,session){
     var u=session&&session.user;
-    if(u&&(!currentUser||u.id!==currentUser.id)){currentUser=u;guard();}
+    if(ev==="SIGNED_OUT"||!u){ /* B01 其他分頁登出/session 失效也要清明細回 guest */
+      if(currentUser||profile){authSeq++;currentUser=null;guardingUid=null;
+        document.getElementById("loginPw").value="";
+        clearToGuest();loadGuest();}
+      return;
+    }
+    if(ev==="TOKEN_REFRESHED"||ev==="USER_UPDATED"){
+      if(currentUser&&u.id===currentUser.id){currentUser=u;refreshProfile();return;}
+    }
+    if(!currentUser||u.id!==currentUser.id){currentUser=u;profile=null;guard();}
+    else if(!profile&&guardingUid!==u.id)guard();
   });
 };
 sc.onerror=function(){msg("登入元件載入失敗，請檢查網路後重新整理。");};

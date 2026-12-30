@@ -354,6 +354,8 @@ const fmt = iso => new Date(iso).toLocaleString("zh-TW",{year:"numeric",month:"2
 const fmtDay = iso => new Date(iso).toLocaleDateString("zh-TW",{month:"numeric",day:"numeric"});
 
 let db = null, user = null, reports = [];
+let profile = null, profileUid = null;
+let authSeq = 0, guardingUid = null; /* B03/B04 序號防 race */
 let selIntensity = "", selReporter = "";
 let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
 let curFilter = "all";
@@ -379,8 +381,15 @@ $("ctaNew").onclick = () => show("new");
 $("goAllHistory").onclick = () => show("history");
 $("cancelNew").onclick = () => show("home");
 
+function clearData(){ /* B09 登出清紀錄與草稿 */
+  reports = []; selReporter = ""; profile = null; profileUid = null;
+  resetForm(); renderHome(); renderHistory(); renderTracking();
+  $("pdfContent").innerHTML = ""; $("printArea").innerHTML = "";
+  closePdfPreview();
+  const pw = $("password"); if(pw) pw.value = "";
+}
 function showApp(){
-  const inside = !!user;
+  const inside = !!user && !!profile;
   $("loginCard").classList.toggle("hidden", inside);
   $("authChip").classList.toggle("hidden", !inside);
   $("app").classList.toggle("hidden", !inside);
@@ -391,9 +400,9 @@ function showApp(){
   }
 }
 $("logoutBtn").onclick = async () => {
-  user = null; selReporter = "";
+  authSeq++; user = null; guardingUid = null;
+  clearData(); showApp(); /* 先清資料再登出 */
   if(db){ try{ await db.auth.signOut(); }catch(e){} }
-  showApp();
 };
 
 /* ══ 新增通報表單 ══ */
@@ -500,7 +509,8 @@ function toggleDetail(prefix,id){
     ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
     <div class="acts">
       <button type="button" class="btn ghost small" data-act="print" data-id="${esc(r.id)}">📄 PDF</button>
-      <button type="button" class="btn ghost small" data-act="remove" data-id="${esc(r.id)}">刪除</button>
+      ${(profile && (profile.is_admin === true || (user && r.created_by === user.id)))
+        ? `<button type="button" class="btn ghost small" data-act="remove" data-id="${esc(r.id)}">刪除</button>` : ""}
     </div>`;
   box.classList.remove("hidden");
 };
@@ -564,15 +574,23 @@ async function closeItem(id,name){
   const r = reports.find(x => x.id === id); if(!r) return;
   const inspection = {...r.inspection};
   inspection[name] = {...normItem(inspection[name]), closed:true, closed_at:new Date().toISOString()};
-  const {error} = await db.from("earthquake_reports")
+  const {data, error} = await db.from("earthquake_reports")
     .update({inspection, status:openItems({...r,inspection}).length ? "tracking" : "resolved", updated_at:new Date().toISOString()})
-    .eq("id", id);
+    .eq("id", id).select("id");
   if(error){ alert("結案失敗：" + error.message); return; }
+  if(!data || !data.length){ alert("結案未生效：僅紀錄本人或管理者可修改。"); await loadReports(); renderTracking(); return; }
   await loadReports(); renderTracking();
 };
 async function removeReport(id){
+  const r = reports.find(x => x.id === id);
+  if(!r || !user || !profile) return;
+  if(!(profile.is_admin === true || r.created_by === user.id)){
+    alert("僅紀錄本人或管理者可刪除。"); return;
+  }
   if(!confirm("確定刪除這筆紀錄？")) return;
-  await db.from("earthquake_reports").delete().eq("id", id);
+  const {data, error} = await db.from("earthquake_reports").delete().eq("id", id).select("id");
+  if(error){ alert("刪除失敗：" + error.message); return; }
+  if(!data || !data.length){ alert("刪除未生效：此紀錄不是你新增的，或已被刪除。"); }
   await loadReports(); renderHistory();
 };
 
@@ -834,8 +852,10 @@ $("viewNew").onsubmit = async e => {
 /* ══ 資料載入 ══ */
 async function loadReports(){
   if(!db){ reports = []; renderHome(); return; }
+  const my = ++authSeq, uid = user && user.id;
   const {data, error} = await db.from("earthquake_reports")
     .select("*").order("occurred_at",{ascending:false}).limit(200);
+  if(my !== authSeq || !user || user.id !== uid || !profile) return; /* 登出/換帳號丟棄 */
   if(error){
     reports = []; renderHome();
     $("homeList").innerHTML = `<p class="note">${/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
@@ -860,15 +880,52 @@ $("loginBtn").onclick = async () => {
   const {error} = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
   $("loginMsg").textContent = error ? "登入失敗：" + error.message : "";
 };
+async function fetchProfile(){
+  return db.from("authorized_users").select("display_name,is_admin").eq("active",true).maybeSingle();
+}
+async function signOutClear(msgText){
+  authSeq++; user = null; guardingUid = null;
+  clearData(); showApp();
+  if(msgText){ $("loginMsg").className="msg"; $("loginMsg").textContent=msgText; }
+  if(db){ try{ await db.auth.signOut(); }catch(e){} }
+}
 async function guardUser(){
-  let profile=null;
-  try{
-    const r=await db.from("authorized_users").select("display_name").eq("active",true).maybeSingle();
-    if(!r.error) profile=r.data;
-  }catch(e){}
-  if(!profile||!profile.display_name){ user=null; selReporter=""; try{ await db.auth.signOut(); }catch(e){} showApp();
-    $("loginMsg").className="msg"; $("loginMsg").textContent="此帳號不在授權名單內，已登出。"; return; }
-  selReporter=profile.display_name; showApp();
+  if(!user) return;
+  const uid = user.id;
+  if(profileUid === uid && profile) return;
+  if(guardingUid === uid) return;
+  guardingUid = uid;
+  const my = ++authSeq;
+  let r;
+  try{ r = await fetchProfile(); }
+  catch(e){ r = {error:e, data:null}; }
+  finally{ if(guardingUid === uid) guardingUid = null; }
+  if(my !== authSeq || !user || user.id !== uid) return;
+  if(r.error){ /* B05 查詢錯誤不登出 */
+    profile = null; profileUid = null; clearData(); showApp();
+    $("loginMsg").className="msg";
+    $("loginMsg").textContent="授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。";
+    return;
+  }
+  if(!r.data || !r.data.display_name){
+    await signOutClear("此帳號不在授權名單內，已登出。"); return;
+  }
+  profile = r.data; profileUid = uid; selReporter = profile.display_name;
+  showApp();
+}
+/* B06/B13 TOKEN_REFRESHED 重查 profile，不重載紀錄、不跳回首頁、不清草稿 */
+async function refreshProfile(){
+  if(!user) return;
+  const uid = user.id, hadProfile = !!profile;
+  let r;
+  try{ r = await fetchProfile(); }catch(e){ return; }
+  if(r.error || !user || user.id !== uid) return; /* 錯誤保留現況 */
+  if(!r.data || !r.data.display_name){
+    await signOutClear("此帳號不在授權名單內，已登出。"); return;
+  }
+  profile = r.data; profileUid = uid; selReporter = profile.display_name;
+  if(hadProfile) $("userEmail").textContent = "Hi, " + selReporter;
+  else showApp();
 }
 let sbLoading = false;
 function loadSupabase(){
@@ -883,11 +940,19 @@ function loadSupabase(){
       db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const {data} = await db.auth.getSession();
       user = data.session?.user || null;
-      if(user){ await guardUser(); }
-      db.auth.onAuthStateChange(async (_e, session) => {
-        user = session?.user || null;
-        if(user){ await guardUser(); }
-        else showApp();
+      if(user){ await guardUser(); } else showApp();
+      db.auth.onAuthStateChange(async (ev, session) => {
+        const u = session?.user || null;
+        if(ev === "SIGNED_OUT" || !u){
+          if(user || profile){ authSeq++; user = null; guardingUid = null; clearData(); showApp(); }
+          return;
+        }
+        if((ev === "TOKEN_REFRESHED" || ev === "USER_UPDATED") && user && u.id === user.id){
+          user = u; refreshProfile(); return;
+        }
+        if(!user || u.id !== user.id){
+          user = u; profile = null; profileUid = null; clearData(); await guardUser();
+        }else if(!profile) await guardUser();
       });
     }catch(e){ db = null; }
   };

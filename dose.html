@@ -586,9 +586,11 @@ function count(feature,sub){
     if(lastCount[key]&&now-lastCount[key]<3000)return; /* 連點/重複觸發只計一次 */
     lastCount[key]=now;
     /* 改走後端 RPC record_usage：白名單＋頻率限制在後端，created_by 由後端依登入身分決定。
-       已登入帶本人 token（未過期才帶），未登入用 publishable key 匿名計數；失敗靜默、不影響功能。 */
+       只記登入者：無登入 token（或已過期）直接不送；後端亦驗授權名單，匿名回 false 不寫入。
+       失敗靜默、不影響功能。 */
+    var tok=token(); if(!tok)return;
     fetch(URL_+"/rest/v1/rpc/record_usage",{method:"POST",keepalive:true,
-      headers:{apikey:KEY,Authorization:"Bearer "+(token()||KEY),
+      headers:{apikey:KEY,Authorization:"Bearer "+tok,
         "Content-Type":"application/json"},
       body:JSON.stringify({p_feature:feature,p_sub_item:sub})}).catch(function(){});
   }catch(e){}

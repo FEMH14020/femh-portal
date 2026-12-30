@@ -1388,23 +1388,35 @@ document.addEventListener("error", function(ev){
   </div>
 <script>
 (function(){
-  var profile=null,profileUid=null;
+  var profile=null,profileUid=null,currentUser=null;
+  var authSeq=0,guardingUid=null; /* B03/B04/B07 序號防 race */
   var area=document.getElementById("authArea"),modal=document.getElementById("loginModal"),db=null;
-  async function loadProfile(user){
-    if(!db||!user) return null;
-    if(profileUid===user.id) return profile;
-    var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
-    if(r.error) throw r.error;
-    profile=r.data; profileUid=user.id; return profile;
-  }
   var linksLoaded=false;
+  var LINK_KEYS={schedule:1,roster:1,drug_fdg:1,drug_gms:1,drug_ra223:1,i131:1}; /* B11 key 白名單 */
+  function clearInternalLinks(){ /* B07 登出即清 href */
+    linksLoaded=false;
+    document.querySelectorAll("[data-internal-link]").forEach(function(a){
+      a.setAttribute("href","#"); a.removeAttribute("target"); a.removeAttribute("rel");
+    });
+  }
+  function clearAuth(){ profile=null; profileUid=null; clearInternalLinks();
+    var pw=document.getElementById("portalPassword"); if(pw)pw.value=""; }
+  async function fetchProfile(){
+    return db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
+  }
   async function loadInternalLinks(){
-    if(!db||linksLoaded) return;
+    if(!db||linksLoaded||!profile||!currentUser) return;
+    var my=authSeq,uid=currentUser.id; /* 不遞增：與 guard 同一世代，登出遞增即失效 */
     var r=await db.from("internal_links").select("key,url");
+    if(my!==authSeq||!currentUser||currentUser.id!==uid||!profile) return; /* 載入中登出/換帳號丟棄 */
     if(r.error||!r.data) return;
     r.data.forEach(function(row){
+      if(!LINK_KEYS[row.key])return; /* B11 未知 key 不套用（也避免 selector 注入） */
+      var url;
+      try{ url=new URL(row.url); }catch(e){ return; }
+      if(url.protocol!=="https:")return; /* B11 只允許 https，擋 javascript:/data: 等 */
       document.querySelectorAll('[data-internal-link="'+row.key+'"]').forEach(function(a){
-        a.setAttribute("href",row.url);a.setAttribute("target","_blank");a.setAttribute("rel","noopener");
+        a.setAttribute("href",url.href);a.setAttribute("target","_blank");a.setAttribute("rel","noopener");
       });
     });
     linksLoaded=true;
@@ -1419,12 +1431,61 @@ document.addEventListener("error", function(ev){
     if(name){
       var hi=document.createElement("span");hi.className="auth-hi";hi.textContent="Hi, "+name;area.appendChild(hi);
       var out=document.createElement("button");out.className="auth-btn";out.type="button";out.textContent="登出";
-      out.onclick=async function(){profile=null;profileUid=null;render(null);if(db){try{await db.auth.signOut();}catch(e){}}};
+      out.onclick=async function(){
+        authSeq++; currentUser=null; guardingUid=null;
+        clearAuth(); render(null); /* 先清連結與身分再登出 */
+        if(db){try{await db.auth.signOut();}catch(e){}}};
       area.appendChild(out);
     }else{
       var btn=document.createElement("button");btn.className="auth-btn";btn.type="button";btn.textContent="登入";
       btn.onclick=function(){modal.classList.add("show");document.getElementById("portalEmail").focus();};
       area.appendChild(btn);
+    }
+  }
+  async function guard(user){
+    if(!user)return;
+    currentUser=user;
+    var uid=user.id;
+    if(profileUid===uid&&profile){render(user);loadInternalLinks();return;}
+    if(guardingUid===uid)return;
+    guardingUid=uid;
+    var my=++authSeq, r;
+    try{ r=await fetchProfile(); }
+    catch(e){ r={error:e,data:null}; }
+    finally{ if(guardingUid===uid)guardingUid=null; }
+    if(my!==authSeq||!currentUser||currentUser.id!==uid)return;
+    if(r.error){ /* B05 查詢錯誤不登出 */
+      clearAuth(); render(null);
+      document.getElementById("portalLoginMsg").textContent=
+        "授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。";
+      return;
+    }
+    if(!r.data){
+      authSeq++; currentUser=null; clearAuth(); render(null);
+      document.getElementById("portalLoginMsg").textContent="此帳號不在放射師名單內。";
+      if(db){try{await db.auth.signOut();}catch(e){}}
+      return;
+    }
+    profile=r.data; profileUid=uid;
+    render(user); loadInternalLinks();
+    document.getElementById("portalLoginMsg").textContent=""; modal.classList.remove("show");
+  }
+  /* B06 TOKEN_REFRESHED 重查 profile；已載入連結不重載，名單異動即清 */
+  async function refreshProfile(user){
+    if(!user||!currentUser||user.id!==currentUser.id)return;
+    var uid=user.id, hadProfile=!!profile, r;
+    try{ r=await fetchProfile(); }catch(e){ return; }
+    if(r.error||!currentUser||currentUser.id!==uid)return; /* 錯誤保留現況 */
+    if(!r.data){
+      authSeq++; currentUser=null; clearAuth(); render(null);
+      if(db){try{await db.auth.signOut();}catch(e){}}
+      return;
+    }
+    profile=r.data; profileUid=uid;
+    if(!hadProfile){render(user);loadInternalLinks();}
+    else{
+      var hi=area.querySelector(".auth-hi");
+      if(hi)hi.textContent="Hi, "+profile.display_name; else render(user);
     }
   }
   document.getElementById("portalLoginCancel").onclick=function(){modal.classList.remove("show");};
@@ -1435,11 +1496,9 @@ document.addEventListener("error", function(ev){
     msg.textContent="登入中…";
     var r=await db.auth.signInWithPassword({email:document.getElementById("portalEmail").value.trim(),password:document.getElementById("portalPassword").value});
     if(r.error){msg.textContent="登入失敗："+r.error.message;return;}
-    try{ profile=null;profileUid=null; await loadProfile(r.data.user); }
-    catch(e){ await db.auth.signOut(); msg.textContent="授權資料尚未建立，請先執行後端 SQL。"; return; }
-    if(!profile){await db.auth.signOut();msg.textContent="此帳號不在放射師名單內。";return;}
-    render(r.data.user);loadInternalLinks();
-    msg.textContent="";modal.classList.remove("show");
+    /* 後續由 onAuthStateChange 的 guard 處理（含錯誤分開/不在名單登出）；
+       若事件已先處理完，guard 會因 profile 已載入直接返回 */
+    if(r.data&&r.data.user)guard(r.data.user);
   };
   var sc=document.createElement("script");
   sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
@@ -1447,12 +1506,19 @@ document.addEventListener("error", function(ev){
   sc.onload=async function(){try{
     db=window.supabase.createClient("https://hsunaclcuhwccgoslsdr.supabase.co","sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y");
     var r=await db.auth.getSession();var u=r.data.session&&r.data.session.user;
-    if(u){try{await loadProfile(u);}catch(e){profile=null;profileUid=null;}}
-    render(u);if(u&&profile)loadInternalLinks();
-    db.auth.onAuthStateChange(async function(_e,session){var u2=session&&session.user;
-      if(u2){try{await loadProfile(u2);}catch(e){profile=null;profileUid=null;}}
-      else{profile=null;profileUid=null;linksLoaded=false;document.querySelectorAll('[data-internal-link]').forEach(function(a){a.setAttribute('href','#');a.removeAttribute('target');});}
-      render(u2);if(u2&&profile)loadInternalLinks();});
+    if(u)guard(u);else render(null);
+    db.auth.onAuthStateChange(function(ev,session){var u2=session&&session.user;
+      if(ev==="SIGNED_OUT"||!u2){
+        if(currentUser||profile){authSeq++;currentUser=null;guardingUid=null;clearAuth();render(null);}
+        return;
+      }
+      if((ev==="TOKEN_REFRESHED"||ev==="USER_UPDATED")&&currentUser&&u2.id===currentUser.id){
+        currentUser=u2;refreshProfile(u2);return;
+      }
+      if(!currentUser||u2.id!==currentUser.id){
+        authSeq++;clearAuth();guard(u2);
+      }else if(!profile)guard(u2);
+    });
   }catch(e){}};
   document.head.appendChild(sc);
 })();
@@ -1499,9 +1565,11 @@ function count(feature,sub){
     if(lastCount[key]&&now-lastCount[key]<3000)return; /* 連點/重複觸發只計一次 */
     lastCount[key]=now;
     /* 改走後端 RPC record_usage：白名單＋頻率限制在後端，created_by 由後端依登入身分決定。
-       已登入帶本人 token（未過期才帶），未登入用 publishable key 匿名計數；失敗靜默、不影響功能。 */
+       只記登入者：無登入 token（或已過期）直接不送；後端亦驗授權名單，匿名回 false 不寫入。
+       失敗靜默、不影響功能。 */
+    var tok=token(); if(!tok)return;
     fetch(URL_+"/rest/v1/rpc/record_usage",{method:"POST",keepalive:true,
-      headers:{apikey:KEY,Authorization:"Bearer "+(token()||KEY),
+      headers:{apikey:KEY,Authorization:"Bearer "+tok,
         "Content-Type":"application/json"},
       body:JSON.stringify({p_feature:feature,p_sub_item:sub})}).catch(function(){});
   }catch(e){}

@@ -611,24 +611,71 @@ body{background:#F7F3EC;color:#3B2A20}
   var SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
   var profile=null,profileUid=null;
   var db=null,currentUser=null;
-  async function loadProfile(user){
-    if(!db||!user) return null;
-    if(profileUid===user.id) return profile;
-    var r=await db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
-    if(r.error) throw r.error;
-    profile=r.data; profileUid=user.id; return profile;
+  var authSeq=0,guardingUid=null; /* B03/B04 序號防 race */
+  async function fetchProfile(){
+    return db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle();
   }
   function syncAuthChip(){ var c=document.getElementById("authChip"); var name=currentUser&&profile&&profile.display_name; if(name){document.getElementById("authHi").textContent="Hi, "+name;c.classList.remove("hidden");}else c.classList.add("hidden"); }
-  document.getElementById("authLogout").addEventListener("click",async function(){ currentUser=null; profile=null;profileUid=null; syncAuthChip(); if(db){try{await db.auth.signOut();}catch(e){}} showLogin(); });
+  function clearData(){ /* B09 登出清草稿與預覽（records/render 等定義在下方，呼叫時已初始化） */
+    records=[]; nextId=1; mailDraftHref="#";
+    document.querySelectorAll(".dose-input").forEach(function(i){i.value="";});
+    document.getElementById("sheet").innerHTML="";
+    document.getElementById("pdfModal").classList.add("hidden");
+    document.getElementById("reportStatus").textContent="";
+    formMsg.textContent=""; formMsg.classList.remove("show");
+    var pw=document.getElementById("loginPassword"); if(pw)pw.value="";
+    var now2=new Date();
+    fillDate.value=now2.getFullYear()+"-"+pad(now2.getMonth()+1)+"-"+pad(now2.getDate());
+    if(typeof setOpen==="function")setOpen(null);
+    if(typeof render==="function")render();
+  }
   function showLogin(msg){ syncAuthChip(); document.getElementById("loginCard").classList.remove("hidden"); document.getElementById("formView").classList.add("hidden"); document.getElementById("formBar").classList.add("hidden"); if(msg){var m=document.getElementById("loginMsg");m.textContent=msg;m.classList.add("show");} }
   function showForm(){ syncAuthChip(); document.getElementById("loginCard").classList.add("hidden"); document.getElementById("formView").classList.remove("hidden"); document.getElementById("formBar").classList.remove("hidden"); var name=profile&&profile.display_name; if(name && profile.role==="radiographer") document.getElementById("measurer").value=name; }
+  async function signOutClear(msgText){
+    authSeq++; currentUser=null; profile=null; profileUid=null; guardingUid=null;
+    clearData(); showLogin(msgText);
+    if(db){try{await db.auth.signOut();}catch(e){}}
+  }
   async function guard(){
-    try{ await loadProfile(currentUser); }
-    catch(e){ currentUser=null; profile=null;profileUid=null; if(db) await db.auth.signOut(); showLogin("授權資料尚未建立，請先執行後端 SQL。"); return; }
-    if(!profile){ currentUser=null; profile=null;profileUid=null; if(db) await db.auth.signOut(); showLogin("此帳號不在放射師名單內。"); return; }
+    if(!currentUser)return;
+    var uid=currentUser.id;
+    if(profileUid===uid&&profile)return;
+    if(guardingUid===uid)return;
+    guardingUid=uid;
+    var my=++authSeq, r;
+    try{ r=await fetchProfile(); }
+    catch(e){ r={error:e,data:null}; }
+    finally{ if(guardingUid===uid)guardingUid=null; }
+    if(my!==authSeq||!currentUser||currentUser.id!==uid)return;
+    if(r.error){ /* B05 查詢錯誤不登出 */
+      profile=null; profileUid=null; clearData();
+      showLogin("授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。");
+      return;
+    }
+    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    profile=r.data; profileUid=uid;
     showForm();
   }
-  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"; sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); db.auth.onAuthStateChange(async function(_e,session){ currentUser=session&&session.user; if(currentUser) guard(); else {profile=null;profileUid=null;showLogin();} }); }; document.head.appendChild(sc); })();
+  /* B06/B13 TOKEN_REFRESHED 重查 profile，不重繪表單、不清草稿 */
+  async function refreshProfile(){
+    if(!currentUser)return;
+    var uid=currentUser.id, hadProfile=!!profile, r;
+    try{ r=await fetchProfile(); }catch(e){ return; }
+    if(r.error||!currentUser||currentUser.id!==uid)return;
+    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    profile=r.data; profileUid=uid; syncAuthChip();
+    if(!hadProfile)showForm();
+  }
+  document.getElementById("authLogout").addEventListener("click",async function(){
+    authSeq++; currentUser=null; profile=null; profileUid=null; guardingUid=null;
+    clearData(); showLogin();
+    if(db){try{await db.auth.signOut();}catch(e){}} });
+  (function loadSb(){ var sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"; sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena"; sc.crossOrigin="anonymous"; sc.onload=async function(){ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); var r=await db.auth.getSession(); currentUser=r.data.session&&r.data.session.user; if(currentUser) guard(); else showLogin(); db.auth.onAuthStateChange(function(ev,session){ var u=session&&session.user;
+    if(ev==="SIGNED_OUT"||!u){ if(currentUser||profile){authSeq++;currentUser=null;profile=null;profileUid=null;guardingUid=null;clearData();showLogin();} return; }
+    if((ev==="TOKEN_REFRESHED"||ev==="USER_UPDATED")&&currentUser&&u.id===currentUser.id){currentUser=u;refreshProfile();return;}
+    if(!currentUser||u.id!==currentUser.id){currentUser=u;profile=null;profileUid=null;clearData();guard();}
+    else if(!profile)guard();
+  }); }; document.head.appendChild(sc); })();
   document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });
   async function blobBase64(blob){ var buf=new Uint8Array(await blob.arrayBuffer()); var bin=""; for(var i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
 
