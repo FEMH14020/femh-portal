@@ -810,7 +810,7 @@ document.addEventListener("error", function(ev){
       </div>
 
       <footer class="inner-foot">
-        <span>© 2026 亞東紀念醫院 核子醫學科</span>
+        <span>© <span class="foot-year">2026</span> 亞東紀念醫院 核子醫學科</span>
         <span>本網站僅供科內使用</span>
         <span>內容由 AI 協助彙整，可能有誤，請以正式資料為主</span>
       </footer>
@@ -881,7 +881,7 @@ document.addEventListener("error", function(ev){
       </div>
 
       <footer class="inner-foot">
-        <span>© 2026 亞東紀念醫院 核子醫學科</span>
+        <span>© <span class="foot-year">2026</span> 亞東紀念醫院 核子醫學科</span>
         <span>本網站僅供科內使用</span>
         <span>內容由 AI 協助彙整，可能有誤，請以正式資料為主</span>
       </footer>
@@ -1623,5 +1623,6 @@ if(page===""||page==="index.html"){
 }
 })();
 </script>
+<script>document.querySelectorAll(".foot-year").forEach(function(el){el.textContent=new Date().getFullYear();});</script>
 </body>
 </html>
