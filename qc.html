@@ -358,7 +358,7 @@
   .topbar a.back{border:1px solid #e3d5c2;background:#fff;color:#7c2d12;text-decoration:none}
   .auth-chip{display:flex;gap:8px;align-items:center}
   .auth-chip .hi{background:#fff;border:1px solid #e3d5c2;color:#3B2A20}
-  .auth-chip button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font:inherit}
+  .auth-chip button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:400;line-height:1}
   .login-card{max-width:888px;margin:16px auto 28px;background:#fff;border:1px solid #EADFD2;border-radius:24px;box-shadow:0 10px 28px rgba(90,50,20,.08);padding:22px;width:calc(100% - 32px);box-sizing:border-box}
   .login-card h2{margin:0 0 22px;font-size:24px}
   .login-card label{display:block;font-weight:400;margin:16px 0 8px}
@@ -368,7 +368,11 @@
   #loginBtn{width:100%;min-height:57px;margin-top:14px;border:0;border-radius:999px;background:#B4232A;color:#fff;font:inherit;font-size:17px;font-weight:400;cursor:pointer}
   .form-msg{color:#b42318;font-size:14px;line-height:1.7}
 </style>
-</head>
+<style id="topbar-align-fix">/* 最上方按鈕對齊下方卡片左右寬度：topbar 與 wrap 同寬880/左右16，手機12；字級照 QC 規格統一 13.5px/400（登出鍵不得用 font:inherit 蓋掉） */
+.topbar{max-width:880px;padding:18px 16px 0}
+.topbar a.back,.auth-chip .hi,.auth-chip button{font-size:13.5px;font-weight:400;line-height:1}
+@media(max-width:860px){.topbar{padding:18px 12px 0}}
+</style></head>
 <body>
 <div class="topbar">
   <a class="back" href="index.html#radiographer">← 返回</a>

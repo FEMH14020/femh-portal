@@ -198,7 +198,7 @@ body{background:#F5F0E6;color:#2b2118;font-weight:300}
 .topbar .back,.topbar .hi,.topbar button{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:400;box-sizing:border-box;white-space:nowrap}
 .topbar .back{border:1px solid #e3d5c2;background:#fff;color:#7c2d12;text-decoration:none}
 .topbar .hi{margin-left:auto;background:#fff;border:1px solid #e3d5c2;color:#3B2A20}
-.topbar button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font:inherit}
+.topbar button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:400;line-height:1}
 .topbar .back{color:#7c2d12}
 .topbar .hi{color:#3B2A20}
 .topbar button{font-size:13.5px}
@@ -653,7 +653,12 @@ main.wrap textarea{min-height:48px}
 .item-body select{width:100%;height:46px;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:var(--paper);font-family:inherit;color:var(--ink);box-sizing:border-box}
 .d-insp{flex:none;font-size:12.5px;color:#7a6a5c;white-space:nowrap}
 </style>
-</head>
+<style id="topbar-align-fix">/* 最上方按鈕對齊下方卡片左右寬度：外層與 main 同寬880/左右16，手機12，topbar 左右 padding 0；字級照 QC 規格統一 13.5px/400 */
+div.wrap{max-width:880px;padding:18px 16px 0}
+.topbar{padding-left:0;padding-right:0}
+.topbar .back,.topbar .hi,.topbar button{font-size:13.5px;font-weight:400;line-height:1}
+@media(max-width:860px){div.wrap{padding:18px 12px 0}}
+</style></head>
 <body>
 <div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
 
