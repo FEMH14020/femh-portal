@@ -414,9 +414,16 @@ outline:2px solid var(--orange);outline-offset:2px}
 </style>
 <style id="qc-architecture-align">
 /* 架構照 qc.html：今日狀態 → 預設填寫 → 儲存 → 匯出／事件統計 → 歷史紀錄 → 巡檢內容；色系 icon 仿管理頁 */
-main.wrap{display:flex;flex-direction:column;gap:12px;padding-bottom:56px}
-main.wrap .card{margin-bottom:0}
-#viewNew{display:flex;flex-direction:column;gap:12px}
+main.wrap{display:flex;flex-direction:column;gap:16px;padding-bottom:56px}
+main.wrap .card{margin-bottom:0;padding:14px 16px}
+main.wrap details.card{padding:0}
+.row input,.row select,main.wrap textarea{min-height:46px;padding:9px 12px;border-radius:12px;font-size:16px}
+#viewHistory .filters{margin-bottom:10px}
+#viewHistory .empty{padding:20px 16px}
+#viewHistory .empty .big{font-size:28px;margin-bottom:4px}
+#app{display:flex;flex-direction:column;gap:16px}
+#app.hidden{display:none}
+#viewNew{display:flex;flex-direction:column;gap:16px}
 .today-bar{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 8px}
 .today-label{flex:none;font-size:12px;letter-spacing:.14em;color:#9a3412;background:#fdf0e4;border-radius:999px;padding:4px 9px 4px 11px;white-space:nowrap}
 .today-date{flex:none;font-size:15px;white-space:nowrap}
@@ -429,7 +436,7 @@ main.wrap .card{margin-bottom:0}
 .submit-row .confirm-btn{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-size:17px;box-shadow:0 8px 18px rgba(194,65,12,.25);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
 .submit-row .confirm-btn:disabled{opacity:.6;cursor:wait}
 .submit-row .cancel-btn{min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:16px;color:var(--sub);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
-.secondary-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.secondary-grid{display:grid;grid-template-columns:1fr;gap:16px}
 .secondary-card{padding:14px 16px}
 .stats-label,.export-label{font-weight:700;font-size:15px;margin:0}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -461,9 +468,10 @@ main.wrap .card{margin-bottom:0}
 .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(28px + env(safe-area-inset-bottom,0px));background:#2b2118;color:#fff;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;transition:opacity .25s,transform .25s;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:860px){
-  main.wrap{gap:10px;padding-bottom:40px}
-  #viewNew{gap:10px}
-  .secondary-grid{grid-template-columns:1fr;gap:10px}
+  main.wrap{gap:12px;padding-bottom:40px}
+  #app{gap:12px}
+  #viewNew{gap:12px}
+  .secondary-grid{grid-template-columns:1fr;gap:12px}
   .secondary-card{padding:12px 14px}
   .today-date{font-size:14.5px}.today-detail{font-size:13px}
   .submit-row .cancel-btn{min-width:104px;padding:0 12px}
@@ -588,7 +596,7 @@ details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
     <!-- 5. 歷史紀錄 -->
     <section id="viewHistory" class="card">
       <h2>歷史紀錄</h2>
-      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄年份篩選"></div>
+      <div class="filters" id="filters" style="margin-top:10px" role="group" aria-label="紀錄年份篩選"></div>
       <div id="historyList"></div>
     </section>
 
