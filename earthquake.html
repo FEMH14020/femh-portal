@@ -268,9 +268,22 @@ details.card[open] summary::after{content:"▴"}
 .detail .acts{display:flex;gap:8px;margin-top:10px}
 .badge{font-size:12px;font-weight:400}
 .b-normal{background:#E3F2E7;color:#137547}.b-abnormal{background:#b42318;color:#fff;font-weight:600}
-.filters{gap:6px;margin-bottom:10px}
-.chip{border:1px solid #ead9c2;padding:6px 14px;font-size:13px;font-weight:400}
+.filters{gap:6px;margin-bottom:8px}
+.filters-time{margin-bottom:12px}
+.chip{border:1px solid #ead9c2;padding:8px 18px;font-size:14px;font-weight:400;min-height:40px}
 .chip.on{background:#C2410C;border-color:#C2410C;color:#fff}
+/* 歷史紀錄時間軸：左側圓點連線、日期、標題、執行人（照管理頁最近紀錄樣式） */
+.tl{position:relative;margin-left:7px;padding-left:22px}
+.tl::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:#ead9c2}
+.tl-item{position:relative;padding:9px 0;cursor:pointer}
+.tl-item::before{content:"";position:absolute;left:-27px;top:15px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #2f5d8a}
+.tl-item.abnormal::before{border-color:#b42318;background:#fff7f5}
+.tl-when{color:#8a6d4f;font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.tl-what{font-size:15px;margin-top:1px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-what .bad-t{color:#b42318;font-weight:600}
+.tl-who{color:#8a6d4f;font-size:12.5px;margin-top:1px}
+.tl-who .tl-meta{margin-left:8px}
+.tl-item .detail{cursor:default}
 .btn{background:#C2410C;border-radius:999px;padding:10px 20px;font-weight:600}
 .btn.ghost{background:#fff;color:#C2410C;border:1px solid #C2410C}
 .btn.small{padding:6px 14px;font-size:13px}
@@ -352,7 +365,6 @@ input{padding:9px 10px;border-radius:10px}
     </header>
 
     <nav class="nav">
-      <button type="button" id="navHome" class="on">首頁</button>
       <button type="button" id="navHistory">歷史紀錄</button>
     </nav>
 
@@ -428,7 +440,8 @@ input{padding:9px 10px;border-radius:10px}
     <!-- 歷史紀錄 -->
     <section id="viewHistory" class="card hidden">
       <h2>歷史紀錄</h2>
-      <div class="filters" id="filters" style="margin-top:14px"></div>
+      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄分類篩選"></div>
+      <div class="filters filters-time" id="timeFilters" role="group" aria-label="紀錄時間篩選"></div>
       <div id="historyList"></div>
     </section>
 
@@ -468,6 +481,7 @@ const ITEMS = [
 const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
 const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
 const FILTERS = [["all","全部"],["normal","正常"],["abnormal","異常"]];
+const RANGES = [["month","本月"],["year","今年"]];
 /* 舊版曾把回報人姓名存 localStorage（eqReporter），已不用；載入時清掉殘留 */
 try{ localStorage.removeItem("eqReporter"); }catch(e){}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -479,28 +493,29 @@ let profile = null, profileUid = null;
 let authSeq = 0, guardingUid = null; /* B03/B04 序號防 race */
 let selIntensity = "", selReporter = "";
 let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
-let curFilter = "all";
+let curFilter = "all", curRange = "month";
 
 
 
 /* ══ 畫面切換 ══ */
 const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory"};
-const NAVS  = {home:"navHome", history:"navHistory"};
+let curView = "home";
 function show(view){
+  curView = view;
   Object.entries(VIEWS).forEach(([k,id]) => $(id).classList.toggle("hidden", k !== view));
-  Object.entries(NAVS).forEach(([k,id]) => $(id).classList.toggle("on", k === view));
+  $("navHistory").classList.toggle("on", view === "history");
   if(view === "home") renderHome();
   if(view === "history") renderHistory();
   try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){}
 }
-$("navHome").onclick = () => show("home");
-$("navHistory").onclick = () => show("history");
+$("navHistory").onclick = () => show(curView === "history" ? "home" : "history");
 $("ctaNew").onclick = () => show("new");
 $("goAllHistory").onclick = () => show("history");
 $("cancelNew").onclick = () => show("home");
 
 function clearData(){ /* B09 登出清紀錄與草稿 */
   reports = []; selReporter = ""; profile = null; profileUid = null;
+  curFilter = "all"; curRange = "month";
   resetForm(); renderHome(); renderHistory();
   $("pdfContent").innerHTML = ""; $("printArea").innerHTML = "";
   closePdfPreview();
@@ -655,20 +670,50 @@ function renderHome(){
     ? reports.slice(0,5).map(r => recCard(r,"home")).join("")
     : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
 }
+function tlCard(r){
+  const [cls] = statusOf(r);
+  const badN = ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v=>v.result==="異常").length;
+  const d = new Date(r.occurred_at);
+  const when = isNaN(d) ? fmt(r.occurred_at)
+    : (d.getMonth()+1) + "/" + d.getDate() + " " +
+      String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  const meta = [r.intensity || r.magnitude || "", r.inspection_level || ""].filter(Boolean).join("｜");
+  return `<article class="tl-item ${cls}" data-act="toggle" data-prefix="hist" data-id="${esc(r.id)}">
+    <div class="tl-when">${esc(when)}</div>
+    <div class="tl-what">地震回報 · ${badN
+      ? `<span class="bad-t">異常 ${badN} 項</span>` : "巡檢六項正常"}</div>
+    <div class="tl-who">${esc(r.reporter_name)}${meta ? `<span class="tl-meta">${esc(meta)}</span>` : ""}</div>
+    <div id="detail-hist-${esc(r.id)}" class="detail hidden"></div>
+  </article>`;
+}
 function renderFilters(){
   $("filters").innerHTML = FILTERS.map(([k,label]) =>
-    `<button type="button" class="chip${curFilter===k?" on":""}" data-act="set-filter" data-key="${esc(k)}">${esc(label)}</button>`).join("");
+    `<button type="button" class="chip${curFilter===k?" on":""}" data-act="set-filter" data-key="${esc(k)}" aria-pressed="${curFilter===k}">${esc(label)}</button>`).join("");
+  $("timeFilters").innerHTML = RANGES.map(([k,label]) =>
+    `<button type="button" class="chip${curRange===k?" on":""}" data-act="set-range" data-key="${esc(k)}" aria-pressed="${curRange===k}">${esc(label)}</button>`).join("");
 }
 $("filters").addEventListener("click", e => {
   const b = e.target.closest("[data-act='set-filter']"); if(!b) return;
   curFilter = b.dataset.key; renderHistory();
 });
+$("timeFilters").addEventListener("click", e => {
+  const b = e.target.closest("[data-act='set-range']"); if(!b) return;
+  curRange = b.dataset.key; renderHistory();
+});
 function renderHistory(){
   renderFilters();
-  const list = curFilter === "all" ? reports : reports.filter(r => statusOf(r)[0] === curFilter);
+  const now = new Date();
+  const list = reports.filter(r => {
+    if(curFilter !== "all" && statusOf(r)[0] !== curFilter) return false;
+    const d = new Date(r.occurred_at);
+    if(isNaN(d)) return false;
+    return curRange === "year"
+      ? d.getFullYear() === now.getFullYear()
+      : d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
   $("historyList").innerHTML = list.length
-    ? list.map(r => recCard(r,"hist")).join("")
-    : `<div class="empty"><div class="big">🗂️</div>沒有符合的紀錄</div>`;
+    ? `<div class="tl">${list.map(r => tlCard(r)).join("")}</div>`
+    : `<div class="empty"><div class="big">🗂️</div>${curRange === "year" ? "今年" : "本月"}沒有符合的紀錄</div>`;
 }
 async function removeReport(id){
   const r = reports.find(x => x.id === id);
