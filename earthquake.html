@@ -334,11 +334,6 @@ input{padding:9px 10px;border-radius:10px}
 
     <!-- 首頁 -->
     <section id="viewHome">
-      <div class="stats">
-        <div class="stat"><div class="lab">異常事項</div><div class="num gold" id="statPending">–</div><div class="sub">累計異常項目</div></div>
-        <div class="stat"><div class="lab">通報總數</div><div class="num" id="statTotal">–</div><div class="sub">累計通報筆數</div></div>
-        <div class="stat"><div class="lab">最近通報</div><div class="num" id="statLast" style="font-size:clamp(19px,3.6vw,27px);padding-top:8px">–</div><div class="sub" id="statLastSub"></div></div>
-      </div>
       <button type="button" class="cta" id="ctaNew">
         <span class="plus">＋</span>
         <span><span class="t">新增通報</span><div class="s">地震發生後，逐項巡檢設備並回報</div></span>
@@ -366,7 +361,7 @@ input{padding:9px 10px;border-radius:10px}
         </div>
       </div>
 
-      <div class="card"><h2>設備巡檢 <span class="sum" id="sumPill"></span><button type="button" class="allok" id="allOkBtn">全部正常</button></h2>
+      <div class="card"><h2>設備巡檢 <span class="sum" id="sumPill"></span></h2>
         <div class="items" id="items"></div>
       </div>
 
@@ -472,7 +467,6 @@ $("navHistory").onclick = () => show("history");
 $("ctaNew").onclick = () => show("new");
 $("goAllHistory").onclick = () => show("history");
 $("cancelNew").onclick = () => show("home");
-$("allOkBtn").onclick = () => { itemState.forEach(s2=>s2.result="正常"); renderItems(); };
 
 function clearData(){ /* B09 登出清紀錄與草稿 */
   reports = []; selReporter = ""; profile = null; profileUid = null;
@@ -527,7 +521,7 @@ function renderItems(){
     </div>`;
   }).join("");
   const badN = itemState.filter(s => s.result === "異常").length;
-  $("sumPill").textContent = badN ? `異常 ${badN} 項` : "全部正常";
+  $("sumPill").textContent = badN ? `異常 ${badN} 項` : "";
 }
 $("items").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
@@ -626,11 +620,6 @@ function listClick(e){
 ["homeList","historyList"].forEach(id => $(id).addEventListener("click", listClick));
 
 function renderHome(){
-  const pending = reports.reduce((n,r) => n + ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v=>v.result==="異常").length, 0);
-  $("statPending").textContent = pending;
-  $("statTotal").textContent = reports.length;
-  $("statLast").textContent = reports.length ? fmtDay(reports[0].occurred_at) : "—";
-  $("statLastSub").textContent = reports.length ? [reports[0].reporter_name, reports[0].intensity].filter(Boolean).join("｜") : "";
   $("homeList").innerHTML = reports.length
     ? reports.slice(0,4).map(r => recCard(r,"home")).join("")
     : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
