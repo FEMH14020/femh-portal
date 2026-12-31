@@ -436,8 +436,9 @@ main.wrap details.card{padding:0}
 .submit-row .confirm-btn{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-size:17px;box-shadow:0 8px 18px rgba(194,65,12,.25);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
 .submit-row .confirm-btn:disabled{opacity:.6;cursor:wait}
 .submit-row .cancel-btn{min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:16px;color:var(--sub);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
-.secondary-grid{display:grid;grid-template-columns:1fr;gap:16px}
+.secondary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
 .secondary-card{padding:14px 16px}
+.secondary-grid .secondary-card[aria-label="事件統計"]{display:flex;flex-direction:column;justify-content:center}
 .stats-label,.export-label{font-weight:700;font-size:15px;margin:0}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .range-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--grey-soft);border-radius:10px;padding:3px}
@@ -471,7 +472,7 @@ main.wrap details.card{padding:0}
   main.wrap{gap:12px;padding-bottom:40px}
   #app{gap:12px}
   #viewNew{gap:12px}
-  .secondary-grid{grid-template-columns:1fr;gap:12px}
+  .secondary-grid{grid-template-columns:1fr;gap:10px}
   .secondary-card{padding:12px 14px}
   .today-date{font-size:14.5px}.today-detail{font-size:13px}
   .submit-row .cancel-btn{min-width:104px;padding:0 12px}
@@ -563,21 +564,8 @@ details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
       </div>
     </form>
 
-    <!-- 4. 匯出紀錄＋事件統計（事件統計在匯出紀錄下方） -->
+    <!-- 4. 事件統計（左）＋匯出紀錄（右），電腦並排、手機上下，照 qc.html -->
     <div class="secondary-grid">
-      <aside class="card secondary-card" aria-label="匯出紀錄">
-        <div class="card-top"><p class="export-label">匯出紀錄</p></div>
-        <div class="export-month">
-          <button type="button" class="nav-btn" id="exportPrev" aria-label="匯出上一個月">‹</button>
-          <span class="month-title" id="exportMonth" aria-live="polite">—</span>
-          <button type="button" class="nav-btn" id="exportNext" aria-label="匯出下一個月">›</button>
-        </div>
-        <p class="export-summary" id="exportSummary"></p>
-        <div class="export-btns">
-          <button type="button" class="export-btn" id="exportExcel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Excel</button>
-          <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
-        </div>
-      </aside>
       <section class="card secondary-card" aria-label="事件統計">
         <div class="card-top"><p class="stats-label">事件統計</p>
           <div class="range-seg" role="group" aria-label="統計範圍">
@@ -591,6 +579,19 @@ details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
           <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
         </div>
       </section>
+      <aside class="card secondary-card" aria-label="匯出紀錄">
+        <div class="card-top"><p class="export-label">匯出紀錄</p></div>
+        <div class="export-month">
+          <button type="button" class="nav-btn" id="exportPrev" aria-label="匯出上一個月">‹</button>
+          <span class="month-title" id="exportMonth" aria-live="polite">—</span>
+          <button type="button" class="nav-btn" id="exportNext" aria-label="匯出下一個月">›</button>
+        </div>
+        <p class="export-summary" id="exportSummary"></p>
+        <div class="export-btns">
+          <button type="button" class="export-btn" id="exportExcel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Excel</button>
+          <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
+        </div>
+      </aside>
     </div>
 
     <!-- 5. 歷史紀錄 -->
