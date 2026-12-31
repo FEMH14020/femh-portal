@@ -536,6 +536,123 @@ main.wrap textarea{min-height:48px}
   .info-card .people{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 }
 </style>
+<style id="mobile-qc-preview">
+/* 手機欄位照 QC：欄高46、內距9/12、字級16、label13、卡片內距12/14、標題16.5、人員一列 */
+@media(max-width:860px){
+  .info-card .row{margin-top:10px;gap:8px}
+  .info-card .row label{font-size:13px}
+  .info-card .row input,.info-card .row select{height:46px;min-height:46px;padding:9px 12px;font-size:16px}
+  .info-card .seg{height:46px;padding:4px;gap:4px}
+  .info-card .seg button{min-height:36px;font-size:14px}
+  .info-card .people{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .info-card .people .row{margin-top:0;gap:6px;min-width:0}
+  .info-card .people label{font-size:12.5px}
+  .info-card .people input,.info-card .people select{padding:9px 8px;font-size:15px;min-width:0}
+  main.wrap textarea{min-height:48px;padding:9px 12px;font-size:16px}
+  .filebox{min-height:46px;padding:9px 12px}
+  .submit-row .confirm-btn,.submit-row .cancel-btn{min-height:52px}
+  .submit-row .confirm-btn{font-size:16.5px}
+}
+</style>
+<style id="info-align">
+/* 地震資訊對齊（照 qc.html 數值）：label 13px、欄高46、內距9/12、圓角12、邊框1.5、列距10（手機）/12（電腦） */
+@media(max-width:860px){
+  .info-card{display:grid;gap:10px}
+  .info-card h2{margin:0}
+  .info-card>.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center;margin:0}
+  .info-card .row label{width:76px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+  .info-card .row input,.info-card .row select,.info-card .seg{width:100%;height:46px;min-height:46px;box-sizing:border-box}
+  .info-card .row input,.info-card .row select{padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px}
+  .info-card .seg{padding:4px;gap:4px;border-radius:12px;align-items:center}
+  .info-card .seg button{height:36px;min-height:36px;font-size:14px}
+  .info-card .level-badge{margin:0 0 0 84px}
+  .info-card .people{display:grid;grid-template-columns:76px minmax(0,1fr) 76px minmax(0,1fr);gap:8px;align-items:center;margin:0}
+  .info-card .people .row{display:contents}
+  .info-card .people label{width:76px;font-size:13px}
+  .info-card .people input,.info-card .people select{padding:9px 8px;font-size:15px;min-width:0}
+}
+@media(max-width:380px){
+  .info-card>.row{grid-template-columns:64px minmax(0,1fr);gap:6px}
+  .info-card .row label,.info-card .people label{width:64px;font-size:12.5px;letter-spacing:0}
+  .info-card .level-badge{margin-left:70px}
+  .info-card .people{grid-template-columns:64px minmax(0,1fr) 64px minmax(0,1fr);gap:6px}
+}
+@media(min-width:861px){
+  .info-card{gap:12px}
+  .info-card .row label{font-size:13px}
+  .info-card .row input,.info-card .row select,.info-card .seg{height:46px;min-height:46px;box-sizing:border-box}
+}
+@media(min-width:641px) and (max-width:860px){
+  .info-card{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .info-card h2{grid-column:1/-1;margin:0}
+  .info-card>.row{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;min-width:0}
+  .info-card .row label{width:auto}
+  .info-card .level-badge{grid-column:1/-1;margin:0}
+  .info-card .people{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+  .info-card .people .row{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;min-width:0}
+  .info-card .people label{width:auto}
+}
+</style>
+
+<style id="preview-overflow-fix">
+/* 預覽修正：發生時間欄不溢出、巡檢層級移到設備巡檢標題旁、對齊照 QC 數值
+   QC：label13px、欄高46、內距9/12、圓角12、邊框1.5、卡片內距12/14(手機)16(電腦)、列距10/12 */
+.info-card,.info-card .row,.info-card .people{min-width:0}
+.info-card input,.info-card select,.info-card .seg{min-width:0;max-width:100%;box-sizing:border-box}
+.info-card input[type="datetime-local"]{width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}
+.info-card .seg button{min-width:0;white-space:normal}
+.level-badge{display:none;margin:0!important;font-size:13.5px;font-weight:600;color:#C2410C;background:none;padding:0;white-space:nowrap}
+.level-badge.show{display:inline-flex;align-items:center}
+@media(max-width:860px){
+  .info-card>.row{grid-template-columns:76px minmax(0,1fr)}
+  .info-card .people{grid-template-columns:76px minmax(0,1fr) 76px minmax(0,1fr)}
+}
+@media(max-width:380px){
+  .info-card>.row{grid-template-columns:64px minmax(0,1fr)}
+  .info-card .people{grid-template-columns:64px minmax(0,1fr) 64px minmax(0,1fr)}
+}
+@media(min-width:641px) and (max-width:860px){
+  .info-card .people{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .info-card .people .row{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0}
+  .info-card .people label{width:auto}
+  .info-card .people input,.info-card .people select{width:100%}
+}
+</style>
+
+<style id="equip-qc-style">
+/* 設備巡檢比照 qc.html .machine 實測數值：邊框1.5 #e7dcc9、圓角13、間距8、底#fffdf8；
+   head 高54/手機52、內距9/12(手機8/10)、gap9/8；名稱16/500(手機15.5)；
+   膠囊13px 內距5/10(手機4/8) 圓角999 綠#15803d底#e8f5ec、異常700 紅#b42318底#fdecea；
+   箭頭22px stroke2.4 色#9a3412；展開 body 內距2/12/12 上邊線；seg 照QC */
+.items{display:block}
+.item{display:block;padding:0;border:1.5px solid #e7dcc9;border-radius:13px;margin-top:8px;background:#fffdf8;overflow:hidden}
+.item:first-child{margin-top:8px}
+.item.bad{border-color:#f0b8b2;background:#fff9f8}
+.item-head{width:100%;min-height:54px;border:0;background:transparent;color:#2b2118;display:flex;align-items:center;gap:9px;padding:9px 12px;text-align:left;cursor:pointer;font:inherit}
+.item-head:hover{background:#fdf0e4}
+.item-name{flex:1;min-width:0;font-size:16px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.item .result-badge{flex:none;font-weight:400;font-size:13px;padding:5px 10px;border-radius:999px;background:#e8f5ec;color:#15803d;white-space:nowrap}
+.item.bad .result-badge{font-weight:700;background:#fdecea;color:#b42318}
+.item-toggle{flex:none;display:flex;color:#9a3412}
+.item-toggle svg{display:block;transition:transform .18s}
+.item.open .item-toggle svg{transform:rotate(180deg)}
+.item-body{padding:2px 12px 12px;border-top:1px solid #e7dcc9}
+.item-body[hidden]{display:none}
+.item-body .field-label{display:block;font-size:13px;font-weight:400;color:#7a6a5c;margin:10px 0 5px;letter-spacing:.04em}
+.item .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3ecdd;border-radius:12px;padding:5px;width:auto}
+.item .seg button{min-height:42px;border:0;border-radius:9px;background:transparent;font-weight:400;font-size:15px;color:#7a6a5c;padding:0;cursor:pointer}
+.item .seg button.on-ok{background:#fff;color:#15803d;box-shadow:0 2px 8px rgba(120,72,20,.14)}
+.item .seg button.on-bad{background:#fff;color:#b42318;font-weight:700;box-shadow:0 2px 8px rgba(120,72,20,.14)}
+.item .anoms{padding:10px 0 0;width:auto}
+@media(max-width:860px){
+  .item-head{min-height:52px;padding:8px 10px;gap:8px}
+  .item-name{font-size:15.5px}
+  .item .result-badge{padding:4px 8px}
+}
+@media(prefers-reduced-motion:reduce){.item-toggle svg{transition:none}}
+.item-body select{width:100%;height:46px;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:var(--paper);font-family:inherit;color:var(--ink);box-sizing:border-box}
+.d-insp{flex:none;font-size:12.5px;color:#7a6a5c;white-space:nowrap}
+</style>
 </head>
 <body>
 <div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
@@ -580,14 +697,9 @@ main.wrap textarea{min-height:48px}
             <button type="button" id="int0">4級～未達5弱</button>
             <button type="button" id="int1">5弱級以上</button>
           </div></div>
-        <div class="level-badge" id="levelBadge"></div>
-        <div class="people">
-        <div class="row"><label for="reporterName">通報人員</label><input id="reporterName" readonly value=""></div>
-        <div class="row"><label for="inspector">巡檢人員</label><select id="inspector"><option>黃兆駿</option><option>陳雅凰</option><option>賴佳玟</option><option>李柏葦</option><option>張哲瑋</option></select></div>
-        </div>
       </div>
 
-      <div class="card"><h2>設備巡檢 <span class="sum" id="sumPill"></span></h2>
+      <div class="card"><h2>設備巡檢 <span class="level-badge" id="levelBadge"></span><span class="sum" id="sumPill"></span></h2>
         <div class="items" id="items"></div>
       </div>
 
@@ -692,6 +804,7 @@ const ITEMS = [
   {name:"Siemens Intevo", anomalies:EQUIP_ANOMALY},
   {name:"輻射廢水儲存槽", anomalies:["劑量率異常","疑似管路滲漏"]}
 ];
+const PEOPLE = ["黃兆駿","陳雅凰","賴佳玟","李柏葦","張哲瑋"];
 const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
 const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
 /* 歷史紀錄篩選：只有全部與年份 */
@@ -705,7 +818,7 @@ let db = null, user = null, reports = [];
 let profile = null, profileUid = null;
 let authSeq = 0, guardingUid = null; /* B03/B04 序號防 race */
 let selIntensity = "", selReporter = "";
-let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
+let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0], inspector:""})); /* inspector 空=預設通報人員 */
 let curYear = "all";
 let curStatRange = "month";
 let exportDate = new Date(); exportDate.setDate(1);
@@ -737,8 +850,6 @@ function showApp(){
   $("app").classList.toggle("hidden", !inside);
   if(inside){
     $("userEmail").textContent = "Hi, " + selReporter;
-    $("reporterName").value = selReporter;
-    if([...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
     renderAll();
     loadReports();
   }
@@ -761,26 +872,41 @@ function renderIntensity(){
 INTENSITIES.forEach((v,i) => { $("int"+i).onclick = () => { selIntensity = v; renderIntensity(); }; });
 
 
+let openItemIdx = new Set();
 function renderItems(){
   $("items").innerHTML = ITEMS.map((it,i) => {
-    const st = itemState[i], bad = st.result === "異常";
-    return `<div class="item${bad?" bad":""}">
-      <h3>${esc(it.name)}</h3>
-      <div class="seg">
-        <button type="button" class="${bad?"":"on-ok"}" data-act="set-result" data-idx="${i}" data-val="正常">正常</button>
-        <button type="button" class="${bad?"on-bad":""}" data-act="set-result" data-idx="${i}" data-val="異常">異常</button>
+    const st = itemState[i], bad = st.result === "異常", open = openItemIdx.has(i);
+    return `<article class="item${bad?" bad":""}${open?" open":""}">
+      <button type="button" class="item-head" data-act="toggle-item" data-idx="${i}" aria-expanded="${open}" aria-label="${esc(it.name)}，${st.result}，${open?"收起":"展開修改"}">
+        <span class="item-name">${esc(it.name)}</span>
+        <span class="result-badge">${st.result}</span>
+        <span class="item-toggle" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+      <div class="item-body"${open?"":" hidden"}>
+        <span class="field-label">巡檢結果</span>
+        <div class="seg" role="group" aria-label="${esc(it.name)} 巡檢結果">
+          <button type="button" class="${bad?"":"on-ok"}" data-act="set-result" data-idx="${i}" data-val="正常" aria-pressed="${!bad}">正常</button>
+          <button type="button" class="${bad?"on-bad":""}" data-act="set-result" data-idx="${i}" data-val="異常" aria-pressed="${bad}">異常</button>
+        </div>
+        ${bad ? `<div class="anoms">${it.anomalies.map(a =>
+          `<button type="button" class="anom${st.anomaly===a?" on":""}" data-act="set-anomaly" data-idx="${i}" data-val="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}
+        <label class="field-label" for="insp-${i}">巡檢人員</label>
+        <select id="insp-${i}" data-act="set-inspector" data-idx="${i}" aria-label="${esc(it.name)} 巡檢人員">${PEOPLE.map(n=>`<option${n===(st.inspector||selReporter||"黃兆駿")?" selected":""}>${esc(n)}</option>`).join("")}</select>
       </div>
-      ${bad ? `<div class="anoms">${it.anomalies.map(a =>
-        `<button type="button" class="anom${st.anomaly===a?" on":""}" data-act="set-anomaly" data-idx="${i}" data-val="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}
-    </div>`;
+    </article>`;
   }).join("");
   const badN = itemState.filter(s => s.result === "異常").length;
   $("sumPill").textContent = badN ? `異常 ${badN} 項` : "";
 }
+$("items").addEventListener("change", e => {
+  const sel = e.target.closest('[data-act="set-inspector"]'); if(!sel) return;
+  itemState[+sel.dataset.idx].inspector = sel.value;
+});
 $("items").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
   const i = +b.dataset.idx;
-  if(b.dataset.act === "set-result"){ itemState[i].result = b.dataset.val; renderItems(); }
+  if(b.dataset.act === "toggle-item"){ openItemIdx.has(i) ? openItemIdx.delete(i) : openItemIdx.add(i); renderItems(); }
+  else if(b.dataset.act === "set-result"){ itemState[i].result = b.dataset.val; if(b.dataset.val==="異常") openItemIdx.add(i); renderItems(); }
   else if(b.dataset.act === "set-anomaly"){ itemState[i].anomaly = b.dataset.val; renderItems(); }
 });
 
@@ -792,28 +918,28 @@ $("attachments").onchange = e => {
 function currentForm(){
   const inspection = {};
   ITEMS.forEach((it,i) => {
-    const st = itemState[i];
-    inspection[it.name] = st.result === "異常" ? {result:"異常", anomaly:st.anomaly} : {result:"正常"};
+    const st = itemState[i], insp = st.inspector || selReporter;
+    inspection[it.name] = st.result === "異常" ? {result:"異常", anomaly:st.anomaly, inspector:insp} : {result:"正常", inspector:insp};
   });
-  inspection._inspector = $("inspector").value;
+  const inspSummary = [...new Set(ITEMS.map((it,i) => itemState[i].inspector || selReporter).filter(Boolean))].join("、");
+  inspection._inspector = inspSummary;
   const t = new Date($("occurredAt").value);
   return {
     occurred_at:(isNaN(t) ? new Date() : t).toISOString(),
     intensity:selIntensity,
     inspection_level:LEVEL[selIntensity] || "",
     reporter_name:selReporter,
-    inspector_name:$("inspector").value,
+    inspector_name:inspSummary,
     supplement:$("supplement").value.trim(),
     inspection
   };
 }
 function resetForm(){
   selIntensity = ""; renderIntensity();
-  itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]})); renderItems();
+  itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0], inspector:""})); openItemIdx.clear(); renderItems();
   $("supplement").value = ""; $("attachments").value = "";
   $("attachNote").textContent = "加入照片或檔案";
   $("occurredAt").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  if(selReporter && [...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
 }
 
 /* ══ 紀錄呈現 ══ */
@@ -835,7 +961,6 @@ function recCard(r, prefix){
       <span class="rec-title">${fmt(r.occurred_at)}</span>
       <span class="badge b-${cls}">${label}${badN?" "+badN+" 項":""}</span>
       <span class="rec-meta">${esc(r.intensity || r.magnitude || "")}${r.inspection_level ? "｜" + esc(r.inspection_level) : ""}</span>
-      <span class="rec-who">${esc(r.reporter_name)}</span>
       <span class="rec-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m6 9 6 6 6-6'/></svg></span>
     </div>
     <div id="detail-${esc(prefix)}-${esc(r.id)}" class="detail hidden"></div>
@@ -849,10 +974,9 @@ function toggleDetail(prefix,id){
   const rows = ITEMS.map(it => {
     const v = normItem((r.inspection || {})[it.name]);
     const bad = v.result === "異常";
-    return `<div class="d-row"><span class="d-name">${esc(it.name)}</span>${bad && v.anomaly ? `<span class="d-anom">${esc(v.anomaly)}</span>` : ""}<span class="d-pill ${bad?"bad":"ok"}">${esc(v.result)}</span></div>`;
+    return `<div class="d-row"><span class="d-name">${esc(it.name)}</span>${bad && v.anomaly ? `<span class="d-anom">${esc(v.anomaly)}</span>` : ""}<span class="d-insp">${esc(v.inspector || inspectorOf(r))}</span><span class="d-pill ${bad?"bad":"ok"}">${esc(v.result)}</span></div>`;
   }).join("");
   box.innerHTML = rows + `
-    <p class="meta">通報人員：${esc(r.reporter_name)}｜巡檢人員：${esc(inspectorOf(r))}</p>
     ${r.supplement ? `<p>補充說明：${esc(r.supplement)}</p>` : ""}
     ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
     <div class="acts">
@@ -936,7 +1060,7 @@ function tlCard(r){
     <div class="tl-when">${esc(when)}</div>
     <div class="tl-what">地震回報 · ${badN
       ? `<span class="bad-t">異常 ${badN} 項</span>` : "巡檢六項正常"}</div>
-    <div class="tl-who">${esc(r.reporter_name)}${meta ? `<span class="tl-meta">${esc(meta)}</span>` : ""}</div>
+    <div class="tl-who">${esc(meta)}</div>
     <div id="detail-hist-${esc(r.id)}" class="detail hidden"></div>
   </article>`;
 }
