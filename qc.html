@@ -294,6 +294,14 @@
   .pdf-actions .share{min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:400;font-size:16.5px}
   .pdf-actions .download{min-height:54px;border-radius:14px;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-weight:400;font-size:16.5px}
   .pdf-actions .close{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:400}
+  .reviewer-sheet{width:min(420px,100%);margin:auto}
+  .reviewer-list{display:grid;gap:10px;margin-top:14px}
+  .reviewer-list button{min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:400;font-size:16.5px}
+  .reviewer-list button:active{border-color:var(--orange);color:var(--orange)}
+  .reviewer-list button.selected{border-color:var(--orange);background:#fdf0e6;color:var(--orange);font-weight:700}
+  .reviewer-confirm{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-weight:400;font-size:16.5px}
+  .reviewer-confirm:disabled{opacity:.45}
+  .reviewer-cancel{width:100%;min-height:54px;margin-top:10px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:400}
   .toast{
     position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:#2b2118;color:#fff;font-weight:400;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;
@@ -583,6 +591,16 @@
       <button class="cancel" id="modalCancel">返回修改</button>
       <button class="ok" id="modalOk">✅ 確認儲存</button>
     </div>
+  </div>
+</div>
+
+<!-- PDF 匯出前選擇覆核人員 -->
+<div class="pdf-modal hidden" id="reviewerModal" role="dialog" aria-modal="true" aria-label="選擇覆核人員">
+  <div class="pdf-sheet reviewer-sheet">
+    <h2>覆核人員（可選二位）</h2>
+    <div class="reviewer-list" id="reviewerList"></div>
+    <button type="button" class="reviewer-confirm" id="reviewerConfirm" disabled>產生 PDF</button>
+    <button type="button" class="reviewer-cancel" id="reviewerCancel">取消</button>
   </div>
 </div>
 
@@ -1520,7 +1538,7 @@
     return out;
   }
 
-  function drawExportPages(exp){
+  function drawExportPages(exp, reviewer){
     var SCALE = 3, PW = 842, PH = 595, M = 36, CW = PW - M*2;
     var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
     var mc = document.createElement("canvas").getContext("2d");
@@ -1717,8 +1735,19 @@
         }
       });
       ctx.fillStyle = "#8a7a68"; ctx.font = "400 9px "+FONT;
+      ctx.textAlign = "center";
+      ctx.fillText("第 "+(pi+1)+" 頁 / 共 "+pages.length+" 頁", PW/2, PH-M+14);
       ctx.textAlign = "right";
-      ctx.fillText("第 "+(pi+1)+" 頁 / 共 "+pages.length+" 頁", PW-M, PH-M+14);
+      ctx.fillText("W14020-03-001 2025-02-18", PW-M, PH-M+14);
+      if (pi===pages.length-1){
+        ctx.fillStyle = "#2b2118"; ctx.font = "400 11px "+FONT;
+        ctx.textAlign = "left";
+        var reviewerText = "覆核人員："+(reviewer||"");
+        ctx.fillText(reviewerText, M, PH-M+14);
+        var sigX = M + ctx.measureText(reviewerText).width + 10;
+        ctx.strokeStyle = "#8a7a68"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(sigX, PH-M+16); ctx.lineTo(sigX+110, PH-M+16); ctx.stroke();
+      }
       return new Promise(function(resolve){
         canvas.toBlob(function(blob){
           blob.arrayBuffer().then(function(buf){
@@ -1760,7 +1789,7 @@
     if (abnormal.length) lines.push("異常紀錄：", abnormal.join("\n"));
     return lines.join("\n");
   }
-  function makeExportFile(format){
+  function makeExportFile(format, reviewer){
     var exp = currentExport();
     var base = "影像品質管理-"+exp.year+"-"+pad(exp.month+1);
     if (format==="excel"){
@@ -1770,7 +1799,7 @@
     }
     var ready = (document.fonts && document.fonts.ready)
       ? document.fonts.ready : Promise.resolve();
-    return ready.then(function(){ return drawExportPages(exp); }).then(function(pages){
+    return ready.then(function(){ return drawExportPages(exp, reviewer); }).then(function(pages){
       var blob = new Blob([buildPdf(pages, 842, 595)], {type:"application/pdf"});
       return {exp:exp, blob:blob, mime:"application/pdf", filename:base+".pdf", kind:"PDF",
               pageJpegs:pages.map(function(pg){ return pg.jpeg; })};
@@ -1859,10 +1888,10 @@
   document.getElementById("pdfModal").addEventListener("click", function(e){
     if (e.target===this) closePdfPreview();
   });
-  function startExport(format){
+  function startExport(format, reviewer){
     el.exportExcel.disabled = true;
     el.exportPdf.disabled = true;
-    makeExportFile(format).then(function(item){
+    makeExportFile(format, reviewer).then(function(item){
       if (format==="pdf"){ openPdfPreview(item); return; }
       return shareExportItem(item);
     }).catch(function(){
@@ -1880,7 +1909,40 @@
     exportMonthDate = addMonths(exportMonthDate,1); renderExport();
   });
   el.exportExcel.addEventListener("click", function(){ startExport("excel"); });
-  el.exportPdf.addEventListener("click", function(){ startExport("pdf"); });
+  var reviewerModal = document.getElementById("reviewerModal");
+  var reviewerList = document.getElementById("reviewerList");
+  var selectedReviewers = [];
+  var reviewerConfirm = document.getElementById("reviewerConfirm");
+  STAFF.forEach(function(name){
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = name;
+    btn.addEventListener("click", function(){
+      var idx = selectedReviewers.indexOf(name);
+      if (idx>=0){ selectedReviewers.splice(idx,1); btn.classList.remove("selected"); }
+      else if (selectedReviewers.length<2){
+        selectedReviewers.push(name); btn.classList.add("selected");
+      } else { toast("覆核人員最多選二位"); return; }
+      reviewerConfirm.disabled = selectedReviewers.length===0;
+    });
+    reviewerList.appendChild(btn);
+  });
+  reviewerConfirm.addEventListener("click", function(){
+    if (!selectedReviewers.length) return;
+    reviewerModal.classList.add("hidden");
+    startExport("pdf", selectedReviewers.join("、"));
+  });
+  document.getElementById("reviewerCancel").addEventListener("click", function(){
+    reviewerModal.classList.add("hidden");
+  });
+  reviewerModal.addEventListener("click", function(e){
+    if (e.target===this) reviewerModal.classList.add("hidden");
+  });
+  el.exportPdf.addEventListener("click", function(){
+    selectedReviewers = [];
+    reviewerList.querySelectorAll("button").forEach(function(b){ b.classList.remove("selected"); });
+    reviewerConfirm.disabled = true;
+    reviewerModal.classList.remove("hidden");
+  });
 
   /* ---------- events ---------- */
   el.recordTime.addEventListener("input",function(e){ form().time = e.target.value || DEFAULT_TIME; });
