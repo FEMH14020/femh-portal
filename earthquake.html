@@ -495,6 +495,33 @@ details.card[open]>summary .qa-chevron{transform:rotate(180deg)}
 details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
 @media(max-width:860px){details.card>summary{padding:12px 14px}details.card .sop{padding:6px 14px 12px}}
 </style>
+<style id="qc-measured-align">
+/* qc.html 實測數值逐項套用：wrap 880/左右16/gap12、卡片圓角16內距16（表單卡14/16）、標題17、欄位46、按鈕54/48/44 */
+body{padding-bottom:28px}
+main.wrap{gap:12px;padding:18px 16px 8px}
+#app,#viewNew{gap:12px}
+main.wrap .card{padding:16px;box-shadow:0 6px 18px rgba(120,72,20,.08)}
+#viewNew .card,.secondary-card{padding:14px 16px}
+.card h2{margin:0}
+.card h2+*{margin-top:10px}
+.card-top{margin-bottom:8px}
+.range-seg button{padding:0 10px}
+.row input,.row select,main.wrap textarea{border:1.5px solid var(--line);border-radius:12px}
+main.wrap textarea{min-height:48px}
+.seg{padding:5px;gap:6px;border-radius:12px;background:#f3ecdd}
+.seg button{min-height:42px;border-radius:9px;font-size:15px;padding:0}
+.item{min-height:54px}
+.item h3{font-size:16px;font-weight:500}
+.filebox{border-radius:12px;min-height:46px}
+@media(max-width:860px){
+  main.wrap{gap:10px;padding:12px 12px 4px}
+  #app,#viewNew{gap:10px}
+  main.wrap .card,#viewNew .card,.secondary-card{padding:12px 14px}
+  .stat-row{gap:6px}
+  .item{min-height:52px;padding:8px 2px}
+  .item h3{font-size:15.5px}
+}
+</style>
 </head>
 <body>
 <div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
