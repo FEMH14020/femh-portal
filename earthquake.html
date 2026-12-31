@@ -337,9 +337,71 @@ input{padding:9px 10px;border-radius:10px}
   .auth-chip{top:24px;right:18px}
 }
 </style>
+<style id="admin-style-align">
+/* 工具表單美編仿管理頁 admin.html：暖米底、白卡、燒橘、時間軸圓點、膠囊篩選、線條 icon */
+:root{--bg:#F5F0E6;--card:#fff;--ink:#2b2118;--sub:#7a6a57;--faint:#a08e76;
+--orange:#C2410C;--orange-soft:#fbeadd;--line:#e7dbc6;--line-soft:#f1e7d3;
+--green:#15803d;--green-soft:#e2f2e6;--red:#b42318;--red-soft:#fbe7e4;
+--amber:#96620a;--amber-soft:#fdf0d3;--grey-soft:#f0e9da;--paper:#fbf7ee;
+--radius:20px;--radius-in:14px;
+--shadow-card:0 1px 2px rgba(74,55,32,.05),0 10px 28px rgba(74,55,32,.05);
+--shadow-float:0 8px 24px rgba(74,55,32,.14)}
+body{background:var(--bg);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+padding:20px 22px;box-shadow:var(--shadow-card);margin-bottom:16px}
+@media(max-width:640px){.card{padding:18px 16px}}
+.card h2{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.16em;margin:0 0 12px}
+.card h2 .sum{letter-spacing:.02em;color:var(--orange)}
+.sec-head h3{font-family:inherit;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.16em}
+.linkbtn{color:var(--orange);font-weight:500}
+.topbar .back,.topbar .hi{border-color:var(--line);box-shadow:0 1px 2px rgba(74,55,32,.05)}
+.topbar .back{display:inline-flex;align-items:center;gap:5px;color:var(--orange)}
+.topbar button{background:var(--orange);border-color:var(--orange)}
+.nav button{border-color:var(--line);color:var(--sub);background:var(--card);min-height:44px}
+.nav button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.cta{background:var(--orange);border-radius:var(--radius);box-shadow:var(--shadow-card)}
+.cta .plus{background:rgba(255,255,255,.18)}
+.cta .arr{display:grid;place-items:center}
+.filters{gap:8px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--sub);padding:4px 15px;
+font-size:14px;min-height:44px;transition:background .18s ease,color .18s ease,border-color .18s ease}
+@media(hover:hover){.chip:hover:not(.on){border-color:#eec9ab;color:var(--orange);background:var(--paper)}}
+.chip.on{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:500}
+.tl::before{background:var(--line)}
+.tl-when{color:var(--sub)} .tl-who{color:var(--sub)}
+.tl-item.abnormal::before{border-color:var(--red);background:var(--red-soft)}
+.tl-what .bad-t{color:var(--red)}
+.rec{border-color:var(--line);border-radius:var(--radius-in);background:var(--card)}
+.rec.bad{border-left-color:var(--red);background:#fff7f5}
+.badge.b-normal{background:var(--green-soft);color:var(--green)}
+.badge.b-abnormal{background:var(--red);color:#fff}
+.d-pill.ok{background:var(--green-soft);color:var(--green)}
+.d-pill.bad{background:var(--red);color:#fff}
+.row label{color:var(--sub)}
+.row input,.row select,textarea{border-color:var(--line);background:var(--paper);border-radius:var(--radius-in)}
+.seg{background:var(--grey-soft)} .seg button{color:var(--sub);min-height:40px}
+.seg button.on{background:var(--orange);color:#fff}
+.item{border-bottom-color:var(--line-soft)}
+.anom{border-color:#e8b4ac;background:#fff5f3;color:#8c2b1f;min-height:40px}
+.anom.on{background:var(--red);border-color:var(--red);color:#fff}
+.filebox{border-color:#d9c8a8;color:var(--sub);border-radius:var(--radius-in)}
+.filebox svg{flex:none;color:var(--orange)}
+details.card summary{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.16em}
+.sop{color:#5c4c3a} .sop b{color:var(--ink)}
+.level-row{border-bottom-color:var(--line-soft)} .level-row b{color:var(--orange)} .level-row span{color:var(--sub)}
+.fab .ghost{border-color:var(--line);color:var(--sub);box-shadow:var(--shadow-float);min-height:48px}
+.fab .save{background:var(--orange);box-shadow:0 6px 18px rgba(194,65,12,.35);min-height:48px;
+display:inline-flex;align-items:center;gap:7px}
+.btn{background:var(--orange)} .btn.ghost{background:#fff;color:var(--orange);border-color:var(--orange)}
+.btn.small{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.empty{color:var(--sub)} .empty .big{color:var(--faint);display:grid;place-items:center}
+.rec-chev{display:grid;place-items:center;color:var(--faint)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+outline:2px solid var(--orange);outline-offset:2px}
+</style>
 </head>
 <body>
-<div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer">← 返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
+<div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
 
 <main class="wrap">
   <!-- 登入 -->
@@ -371,12 +433,12 @@ input{padding:9px 10px;border-radius:10px}
     <!-- 首頁 -->
     <section id="viewHome">
       <button type="button" class="cta" id="ctaNew">
-        <span class="plus">＋</span>
+        <span class="plus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></span>
         <span><span class="t">新增通報</span><div class="s">地震發生後，逐項巡檢設備並回報</div></span>
-        <span class="arr">›</span>
+        <span class="arr"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m9.5 5.5 6 6.5-6 6.5'/></svg></span>
       </button>
       <div class="card">
-        <div class="sec-head"><h3>最近紀錄</h3><button type="button" class="linkbtn" id="goAllHistory">全部紀錄 ›</button></div>
+        <div class="sec-head"><h3>最近紀錄</h3><button type="button" class="linkbtn" id="goAllHistory">全部紀錄</button></div>
         <div id="homeList"></div>
       </div>
       <div class="card">
@@ -411,7 +473,7 @@ input{padding:9px 10px;border-radius:10px}
 
       <div class="card"><h2>補充與附件</h2>
         <textarea id="supplement" placeholder="異常處置、已通知人員等（選填）。請勿填病人姓名、病歷號等病人資料。"></textarea>
-        <label class="filebox" for="attachments"><span id="attachNote">＋ 加入照片或檔案</span><input id="attachments" type="file" multiple hidden></label>
+        <label class="filebox" for="attachments"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L14 9.2'/></svg><span id="attachNote">加入照片或檔案</span><input id="attachments" type="file" multiple hidden></label>
         <div class="msg" id="formMsg"></div>
       </div>
 
@@ -433,7 +495,7 @@ input{padding:9px 10px;border-radius:10px}
       <div class="fab">
         <button type="button" class="ghost" id="cancelNew">取消</button>
         <button type="button" class="ghost" id="previewBtn">產生 PDF</button>
-        <button type="submit" class="save" id="submitBtn">✓ 送出通報</button>
+        <button type="submit" class="save" id="submitBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m4.5 12.5 5 5 10-11'/></svg>送出通報</button>
       </div>
     </form>
 
@@ -578,7 +640,7 @@ $("items").addEventListener("click", e => {
 
 $("attachments").onchange = e => {
   const names = [...e.target.files].map(f => f.name);
-  $("attachNote").textContent = names.length ? names.join("、") : "＋ 加入照片或檔案";
+  $("attachNote").textContent = names.length ? names.join("、") : "加入照片或檔案";
 };
 
 function currentForm(){
@@ -603,7 +665,7 @@ function resetForm(){
   selIntensity = ""; renderIntensity();
   itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]})); renderItems();
   $("supplement").value = ""; $("attachments").value = "";
-  $("attachNote").textContent = "＋ 加入照片或檔案";
+  $("attachNote").textContent = "加入照片或檔案";
   $("occurredAt").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
   if(selReporter && [...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
 }
@@ -628,7 +690,7 @@ function recCard(r, prefix){
       <span class="badge b-${cls}">${label}${badN?" "+badN+" 項":""}</span>
       <span class="rec-meta">${esc(r.intensity || r.magnitude || "")}${r.inspection_level ? "｜" + esc(r.inspection_level) : ""}</span>
       <span class="rec-who">${esc(r.reporter_name)}</span>
-      <span class="rec-chev">▾</span>
+      <span class="rec-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m6 9 6 6 6-6'/></svg></span>
     </div>
     <div id="detail-${esc(prefix)}-${esc(r.id)}" class="detail hidden"></div>
   </article>`;
@@ -648,7 +710,7 @@ function toggleDetail(prefix,id){
     ${r.supplement ? `<p>補充說明：${esc(r.supplement)}</p>` : ""}
     ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
     <div class="acts">
-      <button type="button" class="btn ghost small" data-act="print" data-id="${esc(r.id)}">📄 PDF</button>
+      <button type="button" class="btn ghost small" data-act="print" data-id="${esc(r.id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M6 2.5h8L19 7.5v14H6z'/><path d='M14 2.5v5h5'/></svg>PDF</button>
       ${(profile && (profile.is_admin === true || (user && r.created_by === user.id)))
         ? `<button type="button" class="btn ghost small" data-act="remove" data-id="${esc(r.id)}">刪除</button>` : ""}
     </div>`;
@@ -668,7 +730,7 @@ function listClick(e){
 function renderHome(){
   $("homeList").innerHTML = reports.length
     ? reports.slice(0,5).map(r => recCard(r,"home")).join("")
-    : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
+    : `<div class="empty"><div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg></div>尚無紀錄</div>`;
 }
 function tlCard(r){
   const [cls] = statusOf(r);
@@ -713,7 +775,7 @@ function renderHistory(){
   });
   $("historyList").innerHTML = list.length
     ? `<div class="tl">${list.map(r => tlCard(r)).join("")}</div>`
-    : `<div class="empty"><div class="big">🗂️</div>${curRange === "year" ? "今年" : "本月"}沒有符合的紀錄</div>`;
+    : `<div class="empty"><div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg></div>${curRange === "year" ? "今年" : "本月"}沒有符合的紀錄</div>`;
 }
 async function removeReport(id){
   const r = reports.find(x => x.id === id);
