@@ -796,7 +796,7 @@
   function localDateStr(ts){ if(!ts) return ""; var t=new Date(ts); if(isNaN(t)) return String(ts).slice(0,10);
     return isoOf(t.getFullYear(), t.getMonth()+1, t.getDate()); }
   function inCurMonth(ds){ return ds && +ds.slice(0,4)===TODAY_Y && +ds.slice(5,7)===TODAY_M; }
-  function qcItems(row){ var r = row && row.machines; return Array.isArray(r) ? r : ((r && r.items) || []); }
+  function qcItems(row){ var r = row && row.machines; var items = Array.isArray(r) ? r : ((r && r.items) || []); return items.map(function(it){ return (it && (it.name === "I-131 Probe" || it.id === "i131probe")) ? Object.assign({}, it, {name:"Thyroid Probe"}) : it; }); }
   function qcHoliday(row){ var r = row && row.machines; return !Array.isArray(r) && !!(r && r.holiday); }
   var dowName = ["日","一","二","三","五","六"].length ? ["日","一","二","三","四","五","六"] : [];
   var viewY = TODAY_Y, viewM = TODAY_M, days = {};
@@ -899,7 +899,7 @@
   }
 
   /* 事件紀錄：筆數 / 最近 / 展開明細跟著每月總覽換月；選取日高亮、其餘淡化 */
-  var machineNames = ["NM 530c","MyoSPECT","Infinia Hawkeye","Symbia Intevo","Omni Legend"];
+  var machineNames = ["NM 530c","MyoSPECT","Infinia Hawkeye","Symbia Intevo","Omni Legend","Thyroid Probe"];
   function canDel(owner){ return ME.admin || (ME.id && owner === ME.id); }
   function delBtn(table, id, owner, label){
     return (id && canDel(owner))
@@ -942,7 +942,7 @@
     if (chipDay) {
       var crow = days[chipDay].row;
       if (crow)
-        chips = '<div class="machines" aria-label="' + viewM + " 月 " + chipDay + ' 日五台結果">' +
+        chips = '<div class="machines" aria-label="' + viewM + " 月 " + chipDay + ' 日六台結果">' +
           qcItems(crow).map(function(it){
             return "<span>" + esc(it.name) + (it.result === "abnormal" ? ' <b class="bad">異常</b>'
               : (it.result === "notdone" || it.result === "na") ? " <b>N/A</b>" : " <b>合格</b>") + "</span>";
