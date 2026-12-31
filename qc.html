@@ -953,8 +953,9 @@
     el.machinesDate.textContent = fmtShort(selected);
     var selRec = latestRecord(iso(selected));
     var editing = !!selRec && form().editing;
-    var selPass = 0, selAbnormal = 0;
+    var selPass = 0, selAbnormal = 0, selTotal = 0;
     form().machines.forEach(function(m){
+      if (m.result!=="notdone") selTotal++; /* N/A（Probe 未使用）不計入 */
       if (m.result==="pass") selPass++;
       if (m.result==="abnormal") selAbnormal++;
     });
@@ -963,7 +964,7 @@
     if (editing){
       selStatus = "修改中"; selClass = "editing";
       selDetail = form().holiday ? "休假日"
-        : selAbnormal ? "異常 "+selAbnormal+" 台" : "合格 "+selPass+"/"+MACHINES.length;
+        : selAbnormal ? "異常 "+selAbnormal+" 台" : "合格 "+selPass+"/"+selTotal;
     } else if (selRec && selRec.holiday){
       selStatus = "假日"; selClass = "holiday";
       selDetail = "休假日";
@@ -972,7 +973,7 @@
       selDetail = "異常 "+selAbnormal+" 台";
     } else if (selRec){
       selStatus = "已確認"; selClass = "pass";
-      selDetail = "合格 "+selPass+"/"+MACHINES.length;
+      selDetail = "合格 "+selPass+"/"+selTotal;
     } else if (selWeekend && form().holiday){
       selStatus = "假日"; selClass = "holiday";
       selDetail = "無需確認";
@@ -981,7 +982,7 @@
       selDetail = "休假日待儲存";
     } else {
       selStatus = "未確認"; selClass = "pending";
-      selDetail = "六台待確認";
+      selDetail = "待確認";
     }
     el.selectedStatus.textContent = selStatus;
     el.selectedStatus.className = "selected-status "+selClass;
@@ -1008,8 +1009,9 @@
     var todayEditing = !!todayRec && !!(todayForm && todayForm.editing);
     var todayMachines = todayForm ? todayForm.machines
       : todayRec ? todayRec.machines : null;
-    var todayPass = 0, todayAbnormal = 0;
+    var todayPass = 0, todayAbnormal = 0, todayTotal = 0;
     if (todayMachines) todayMachines.forEach(function(m){
+      if (m.result!=="notdone") todayTotal++;
       if (m.result==="pass") todayPass++;
       if (m.result==="abnormal") todayAbnormal++;
     });
@@ -1025,7 +1027,7 @@
         : todayAbnormal ? " abnormal" : " done");
     /* 未確認時不顯示合格台數（還沒確認，預設值不算數） */
     el.todayDetail.textContent = todayRec && !todayRec.holiday
-      ? "合格 "+todayPass+"/"+MACHINES.length : "";
+      ? "合格 "+todayPass+"/"+todayTotal : "";
     el.todayBar.setAttribute("aria-label",
       "今日狀態，"+fmtDate(today)+"，"+el.sumStatus.textContent
       + (el.todayDetail.textContent ? "，"+el.todayDetail.textContent : ""));
