@@ -150,11 +150,11 @@ textarea{min-height:76px;resize:vertical}
 @media print{@page{size:A4;margin:14mm}body>*{display:none!important}#printArea{display:block!important}}
 #printArea{display:none}
 /* ── PDF 文件（A4 專業版式，預覽與下載共用同一結構） ── */
-.pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,26,18,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
-.pdf-sheet{background:#EFE9DF;color:#222;width:min(820px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,33,24,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
+.pdf-sheet{background:#fff;color:#222;width:min(920px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .pdf-warn{background:#FFF1D6;color:#8A5A00;font-weight:700;border-radius:12px;padding:10px 14px;margin-bottom:12px}
-.pdf-actions{display:flex;gap:10px;flex-wrap:nowrap;margin-top:16px}
-.pdf-actions .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+.pdf-actions{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:10px;margin-top:14px}
+.pdf-actions .btn{min-height:54px;border-radius:14px;font-size:16.5px;min-width:0;padding-left:8px;padding-right:8px}
 body.pdf-open .fab{display:none}
 .doc{background:#fff;color:#1F1A17;aspect-ratio:210/297;padding:7% 8% 6%;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(60,35,15,.16);font-family:"Noto Sans TC",sans-serif}
 .doc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #B4232A;padding-bottom:14px}
@@ -728,8 +728,8 @@ main.wrap textarea{min-height:48px}
         </div>
         <p class="export-summary" id="exportSummary"></p>
         <div class="export-btns">
-          <button type="button" class="export-btn" id="exportExcel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Excel</button>
-          <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
+          <button type="button" class="export-btn" id="exportExcel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Excel</button>
+          <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
         </div>
       </aside>
       <section class="card secondary-card" aria-label="事件統計">
@@ -1137,7 +1137,9 @@ function printHTML(r){
 }
 /* 頁內預覽先顯示；存檔改產生真正的 PDF 檔（iPhone 分享面板／下載），不依賴 window.print */
 let pdfReport = null;
+let exportPdfItem = null; /* 匯出 PDF 預覽 {blob,filename,monthLabel}，比照 QC */
 function openPdfPreview(html, warn, report){
+  exportPdfItem = null;
   pdfReport = report || null;
   /* 預覽直接顯示與 PDF 本體同一張 A4 canvas 圖，等比縮小完整顯示，手機不跑版 */
   if(report){
@@ -1262,6 +1264,13 @@ function canvasToPdfBlob(canvas){
 
 $("pdfPrintBtn").onclick = async () => {
   const btn = $("pdfPrintBtn"), status = $("pdfStatus");
+  if(exportPdfItem){ /* QC 匯出：只走系統分享，不支援提示改下載，不自動下載 */
+    const file = new File([exportPdfItem.blob], exportPdfItem.filename, {type:"application/pdf"});
+    if(!(navigator.canShare && navigator.canShare({files:[file]}))){ toast("此裝置不支援分享，請改用下載"); return; }
+    try{ await navigator.share({files:[file],title:"地震安全通報紀錄（"+exportPdfItem.monthLabel+"）",text:"地震安全通報紀錄（"+exportPdfItem.monthLabel+"）\n"+exportPdfItem.summary}); toast("已分享 "+exportPdfItem.monthLabel+" PDF 紀錄"); }
+    catch(e){ if(!(e && e.name==="AbortError")) toast("分享失敗，請改用下載"); }
+    return;
+  }
   const r = pdfReport || currentForm();
   btn.disabled = true; btn.textContent = "產生 PDF 中…";
   try{
@@ -1295,6 +1304,7 @@ $("pdfPrintBtn").onclick = async () => {
   }
 };
 $("pdfDownloadBtn").onclick = async () => {
+  if(exportPdfItem){ downloadBlob(exportPdfItem.blob, exportPdfItem.filename); toast("已下載 "+exportPdfItem.filename); return; }
   const r = pdfReport || currentForm();
   try{
     const blob = await canvasToPdfBlob(reportCanvas(r));
@@ -1493,23 +1503,44 @@ async function canvasesToPdfBlob(canvases){
 function exportBaseName(){
   return "地震安全通報紀錄-"+exportDate.getFullYear()+"-"+String(exportDate.getMonth()+1).padStart(2,"0");
 }
-$("exportExcel").onclick=async()=>{
-  const btn=$("exportExcel");btn.disabled=true;
-  try{ toast(await shareOrDownload(buildXlsx(exportList()),exportBaseName()+".xlsx",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")); }
-  catch(e){ toast("Excel 匯出失敗，請再試一次"); }
-  finally{ btn.disabled=false; }
-};
-$("exportPdf").onclick=async()=>{
-  const btn=$("exportPdf");btn.disabled=true;
+/* 比照 QC startExport：兩鈕同時停用；Excel 直接分享（不支援改下載）；PDF 先逐頁預覽再分享／下載／關閉 */
+function exportMonthLabel(){ return exportDate.getFullYear()+" 年 "+(exportDate.getMonth()+1)+" 月"; }
+async function startExport(format){
+  $("exportExcel").disabled=true; $("exportPdf").disabled=true;
   try{
-    const list=exportList(), per=14, pages=[];
-    const total=Math.max(1,Math.ceil(list.length/per));
-    for(let i=0;i<total;i++) pages.push(exportPdfCanvas(list,list.slice(i*per,(i+1)*per),i+1,total));
-    toast(await shareOrDownload(await canvasesToPdfBlob(pages),exportBaseName()+".pdf","application/pdf"));
-  }catch(e){ toast("PDF 匯出失敗，請再試一次"); }
-  finally{ btn.disabled=false; }
-};
+    const list=exportList(), monthLabel=exportMonthLabel();
+    const bad=list.filter(r=>statusOf(r)[0]==="abnormal").length;
+    const summary="通報 "+list.length+" 筆 · 正常 "+(list.length-bad)+" 筆 · 異常 "+bad+" 筆";
+    if(format==="pdf"){
+      const per=14, pages=[], total=Math.max(1,Math.ceil(list.length/per));
+      for(let i=0;i<total;i++) pages.push(exportPdfCanvas(list,list.slice(i*per,(i+1)*per),i+1,total));
+      const blob=await canvasesToPdfBlob(pages), filename=exportBaseName()+".pdf";
+      exportPdfItem={blob,filename,monthLabel,summary}; pdfReport=null;
+      const wrap=document.createElement("div");
+      wrap.style.cssText="max-height:min(68vh,640px);overflow-y:auto;background:#f5f0e6;padding:8px;border:1px solid var(--line);border-radius:14px";
+      pages.forEach((cv,i)=>{ const img=document.createElement("img");
+        img.src=cv.toDataURL("image/jpeg",0.92); img.alt="PDF 第 "+(i+1)+" 頁";
+        img.style.cssText="width:100%;display:block;border-radius:8px;margin-bottom:8px;background:#fff";
+        if(i===pages.length-1) img.style.marginBottom="0"; wrap.appendChild(img); });
+      $("pdfContent").replaceChildren(wrap);
+      $("pdfWarn").textContent="地震安全通報紀錄（"+monthLabel+"）· "+filename+" · 共 "+pages.length+" 頁，向下滑看完整內容";
+      $("pdfWarn").classList.remove("hidden"); $("pdfStatus").textContent="";
+      $("pdfModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+      document.body.classList.add("pdf-open"); $("pdfModal").scrollTop=0;
+      return;
+    }
+    const blob=buildXlsx(list), filename=exportBaseName()+".xlsx";
+    const file=new File([blob],filename,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:"地震安全通報紀錄（"+monthLabel+"）",text:"地震安全通報紀錄（"+monthLabel+"）\n"+summary});
+        toast("已分享 "+monthLabel+" Excel 紀錄"); }
+      catch(e){ if(e && e.name==="AbortError") return; downloadBlob(blob,filename); toast("已下載 "+filename); }
+    }else{ downloadBlob(blob,filename); toast("已下載 "+filename); }
+  }catch(e){ toast("匯出失敗，請再試一次"); }
+  finally{ $("exportExcel").disabled=false; $("exportPdf").disabled=false; }
+}
+$("exportExcel").onclick=()=>startExport("excel");
+$("exportPdf").onclick=()=>startExport("pdf");
 
 /* ══ 資料載入 ══ */
 async function loadReports(){
