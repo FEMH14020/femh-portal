@@ -75,6 +75,25 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 .tl-time{font-size:12.5px;color:var(--muted)}.tl-title{font-size:15.5px;font-weight:500}
 .tl-title b{color:var(--red)}.tl-meta{font-size:13px;color:var(--muted)}
 .tl-detail{font-size:13.5px;color:var(--muted);padding:6px 0 2px}
+.tl-row{display:flex;align-items:center;gap:10px}.tl-main{flex:1;min-width:0}
+.edit-btn{flex:none;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--orange);background:#fff;color:var(--orange-dark);font-size:13.5px}
+.edit-btn.on{background:var(--orange);color:#fff}
+.editing-tag{font-size:12.5px;font-weight:400;color:var(--orange-dark);background:var(--orange-soft);border:1px solid #f0d3b8;border-radius:999px;padding:3px 10px}
+.photo-add{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:1.5px dashed #d8c3a5;border-radius:12px;background:#fffdf8;color:var(--orange-dark);font-size:15px;cursor:pointer}
+.photo-add svg{flex:none}.photo-hint{font-size:12.5px;color:var(--muted);margin:8px 2px 0}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.photo-grid:empty{display:none}
+.photo-thumb{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f6f1e7;aspect-ratio:4/3}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.photo-del{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(43,33,24,.72);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.photo-name{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(43,33,24,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lightbox{position:fixed;inset:0;background:rgba(20,14,8,.88);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+.lightbox.open{display:flex}.lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.lightbox button{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:20px}
+.pdf-page .pdf-photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.pdf-page .pdf-photos figure{margin:0}.pdf-page .pdf-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #e7dcc9;border-radius:8px;display:block}
+.pdf-page .pdf-photos figcaption{font-size:11px;color:#7a6a5c;text-align:center;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:860px){.photo-grid{grid-template-columns:repeat(3,1fr);gap:8px}}
 .info{padding:0;overflow:hidden}
 .info>summary{min-height:52px;padding:14px 16px;font-size:15px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .info>summary::-webkit-details-marker{display:none}
@@ -164,6 +183,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 </section>
 <main class="wrap hidden" id="app"></main>
 <div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox"><button type="button" id="lightboxClose" aria-label="關閉">×</button><img id="lightboxImg" alt="照片預覽"></div>
 <div class="modal" id="pdfModal"><div class="modal-box">
 <h2>PDF 預覽</h2><p class="modal-sub" id="pdfSub"></p>
 <div class="pdf-pages"><div class="pdf-page" id="pdfPage"></div></div>
@@ -186,6 +206,8 @@ const FORM_CONFIG={
  infoTitle:"管理說明（待確認）",
  infoBody:`<h3>巡檢內容</h3><ul>
  <li>暫存槽 1、暫存槽 2、暫存槽 3、暫存槽 4、臨時槽、檢測槽，預設正常，異常填寫異常說明、初步措施、原因分析、維修內容、復歸時間。</li></ul>
+ <h3>編輯紀錄</h3><ul><li>歷史紀錄按「編輯」可回去修改內容（本人或管理員），改完按「更新紀錄」存回同一筆，不新增一筆。</li></ul>
+ <h3>照片</h3><ul><li>最多 6 張，加入後自動縮小；存私人儲存區，未登入看不到，PDF 附照片。</li></ul>
  <h3>待確認</h3><ul>
  <li>檢查頻率。</li>
  <li>排放條件、取樣檢測與核准人員。</li>
@@ -195,10 +217,13 @@ const $=s=>document.querySelector(s);
 const icon=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON={doc:icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
  check:icon('<path d="M4 12.5 9.5 18 20 6.5"/>'),up:icon('<path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>'),
+ cam:icon('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
  chev:'<svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>'};
 let records=[]; // 正式版由後台 wastewater_reports 讀取，未登入擋
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let state={items:FORM_CONFIG.items.map(()=>({bad:false,who:FORM_CONFIG.reporter,note:"",measure:"",cause:"",repair:"",recovery:""})),statRange:"month",year:"all",month:new Date(),saved:false,dirty:false,histOpen:null,type:"異常通報",values:{occurredAt:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}};
+const blankItems=()=>FORM_CONFIG.items.map(()=>({bad:false,note:"",measure:"",cause:"",repair:"",recovery:""}));
+let state={items:blankItems(),statRange:"month",year:"all",month:new Date(),saved:false,dirty:false,histOpen:null,photos:[],editingId:null,editingPhotoPaths:[],type:"異常通報",values:{occurredAt:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}};
+const canEdit=r=>!!(currentUser&&profile&&(r.created_by===currentUser.id||profile.is_admin===true));
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
 function fmtDate(d){return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`}
 function render(){
@@ -222,7 +247,7 @@ function render(){
  <div class="page-head"><div class="org">${FORM_CONFIG.org}</div><h1>${FORM_CONFIG.title}</h1><div class="rule"></div></div>
  <div class="today-bar"><span class="today-label">今日</span><span class="today-date">${fmtDate(today)}</span>
   <span class="status-pill ${badToday?"abnormal":hasToday?"done":""}">${badToday?`異常 ${badToday} 筆`:hasToday?"已檢查":"無檢查紀錄"}</span></div>
- <section class="card form-card basic-card"><h2>基本資料</h2><div class="fields">
+ <section class="card form-card basic-card"><h2>基本資料${state.editingId?'<span class="editing-tag">編輯中</span>':""}</h2><div class="fields">
   ${FORM_CONFIG.fields.map(f=>{
    if(f.type==="seg")return `<div class="field"><label>${f.label}</label><div class="seg" style="grid-template-columns:repeat(${f.options.length},1fr)">${f.options.map(o=>`<button type="button" data-type="${o}" class="${state.type===o?"on":""}" ${(f.disabledOptions||[]).includes(o)?"disabled aria-disabled=\"true\"":""}>${o}</button>`).join("")}</div></div>`;
    if(f.type==="select")return `<div class="field"><label>${f.label}</label><select data-field="${f.key}">${FORM_CONFIG.people.map(p=>`<option ${p===(state.values[f.key]||FORM_CONFIG.reporter)?"selected":""}>${p}</option>`).join("")}</select></div>`;
@@ -244,18 +269,23 @@ function render(){
    </div></div>`}).join("")}
  </section>
  <section class="card form-card"><h2>補充與附件</h2><div class="fields" style="grid-template-columns:1fr">
-  <div class="field"><label>補充說明</label><textarea id="note" placeholder="選填">${esc(state.values.note||"")}</textarea></div></div></section>
- <div class="save-bar"><button class="cancel-btn" id="cancelBtn">取消</button>
+  <div class="field"><label>補充說明</label><textarea id="note" placeholder="選填">${esc(state.values.note||"")}</textarea></div></div>
+  <div style="margin-top:12px"><label class="photo-add" for="photos">${ICON.cam}加入照片${state.photos.length?`（${state.photos.length}/6）`:""}</label>
+  <input id="photos" type="file" accept="image/*" multiple hidden>
+  <p class="photo-hint">最多 6 張；點照片放大，右上 × 移除。儲存紀錄時一併上傳。</p>
+  <div class="photo-grid">${state.photos.map((ph,i)=>`<div class="photo-thumb"><img src="${esc(ph.url)}" alt="${esc(ph.name)}" data-photo-view="${i}"><button type="button" class="photo-del" data-photo-del="${i}" aria-label="移除照片">×</button><span class="photo-name">${esc(ph.name)}</span></div>`).join("")}</div></div></section>
+ <div class="save-bar"><button class="cancel-btn" id="cancelBtn">${state.editingId?"取消編輯":"取消"}</button>
   <button class="pdf-btn" id="pdfBtn" ${state.saved?"":"disabled"}>${ICON.doc}產生 PDF</button>
-  <button class="save-btn" id="saveBtn">${ICON.check}儲存紀錄</button></div>
+  <button class="save-btn" id="saveBtn">${ICON.check}${state.editingId?"更新紀錄":"儲存紀錄"}</button></div>
  <div class="secondary-grid">${FORM_CONFIG.exportFirst?exportCard+statsCard:statsCard+exportCard}</div>
  <section class="card"><h2>歷史紀錄</h2>
   <div class="filters"><button data-year="all" class="${state.year==="all"?"on":""}">全部</button>
   ${years.map(y=>`<button data-year="${y}" class="${state.year===y?"on":""}">${y} 年</button>`).join("")}</div>
-  <div class="timeline">${hist.map(r=>`<div class="tl-item ${r.bad?"abnormal":""}" data-hist="${esc(r.id)}">
+  <div class="timeline">${hist.map(r=>`<div class="tl-item ${r.bad?"abnormal":""}" data-hist="${esc(r.id)}"><div class="tl-row"><div class="tl-main">
    <div class="tl-time">${esc(r.at.slice(5,10).replace("-","/"))} ${esc(r.at.slice(11,16))}</div>
    <div class="tl-title">${esc(r.type||"異常通報")}・${r.bad?`<b>異常 ${r.bad} 項</b>`:"全部正常"}</div>
-   <div class="tl-meta">${esc(r.who)}</div>
+   <div class="tl-meta">${esc(r.who)}${(r.attachments||[]).length?`・照片 ${r.attachments.length} 張`:""}</div></div>
+   ${canEdit(r)?`<button type="button" class="edit-btn ${state.editingId===r.id?"on":""}" data-edit="${esc(r.id)}">${state.editingId===r.id?"編輯中":"編輯"}</button>`:""}</div>
    ${state.histOpen===r.id?`<div class="tl-detail">${(r.items||[]).map(it=>`${esc(it.name)}：${esc(it.result)}${it.result==="異常"?[it.note&&"異常說明："+esc(it.note),it.measure&&"初步措施："+esc(it.measure),it.cause&&"原因分析："+esc(it.cause),it.repair&&"維修內容："+esc(it.repair),it.recovery&&"復歸時間："+esc(String(it.recovery).replace("T"," "))].filter(Boolean).map(x=>"<br>　"+x).join(""):""}`).join("<br>")}${r.note?`<br>補充說明：${esc(r.note)}`:""}</div>`:""}
    </div>`).join("")||'<div class="tl-meta">無紀錄</div>'}</div></section>
  <details class="card info"><summary>${FORM_CONFIG.infoTitle}${ICON.chev}</summary>
@@ -276,8 +306,8 @@ function openPdf(mode){
    <h3>一、數量統計</h3><table><tbody>
    <tr><th>紀錄筆數</th><td class="num">${rs.length} 筆</td><th>正常</th><td class="num">${rs.filter(r=>!r.bad).length} 筆</td><th>異常</th><td class="num">${rs.filter(r=>r.bad).length} 筆</td></tr>
    </tbody></table>
-   <h3>二、紀錄明細</h3><table><thead><tr><th>紀錄時間</th><th>紀錄類型</th><th>結果</th><th>輻防人員</th></tr></thead><tbody>
-   ${rs.map(r=>`<tr><td>${esc(r.at.replace("T"," "))}</td><td>${esc(r.type)}</td><td>${r.bad?`異常 ${r.bad} 項`:"全部正常"}</td><td>${esc(r.who)}</td></tr>`).join("")||`<tr><td colspan="4">本月無紀錄</td></tr>`}
+   <h3>二、紀錄明細</h3><table><thead><tr><th>紀錄時間</th><th>紀錄類型</th><th>結果</th><th>輻防人員</th><th class="num">照片</th></tr></thead><tbody>
+   ${rs.map(r=>`<tr><td>${esc(r.at.replace("T"," "))}</td><td>${esc(r.type)}</td><td>${r.bad?`異常 ${r.bad} 項`:"全部正常"}</td><td>${esc(r.who)}</td><td class="num">${(r.attachments||[]).length} 張</td></tr>`).join("")||`<tr><td colspan="5">本月無紀錄</td></tr>`}
    </tbody></table>
    <div class="doc-foot"><span>核醫科數位管理平台</span><span class="pg">第 1 頁 / 共 1 頁</span><span>本表由系統產生</span></div>`;
  }else{
@@ -303,44 +333,121 @@ function openPdf(mode){
    <tr><th>復歸時間</th><td>${esc(it.recovery?String(it.recovery).replace("T"," "):"—")}</td></tr>
    </tbody></table>`).join(""):`<table><tbody><tr><td>本筆無異常。</td></tr></tbody></table>`}
    ${v.note?`<p class="note">補充說明：${esc(v.note)}</p>`:""}
+   ${state.photos.length?`<h3>三、照片（${state.photos.length} 張）</h3><div class="pdf-photos">${state.photos.map(ph=>`<figure><img src="${esc(ph.url)}" alt=""><figcaption>${esc(ph.name)}</figcaption></figure>`).join("")}</div>`:""}
    <div class="signs"><div class="sig">輻防人員：<b>${esc(who)}</b>（簽名）</div></div>
    <div class="doc-foot"><span>核醫科數位管理平台</span><span class="pg">第 1 頁 / 共 1 頁</span><span>本表由系統產生</span></div>`;
  }
  $("#pdfModal").classList.add("open");}
 function syncPdfBtn(){const b=$("#pdfBtn");if(b){b.disabled=!state.saved;b.title=state.saved?"產生 PDF":"請先儲存紀錄"}}
+async function addPhotos(files){
+ const imgs=files.filter(f=>f.type.startsWith("image/"));
+ if(imgs.length<files.length)toast("只能加入照片");
+ for(const f of imgs){
+  if(state.photos.length>=6){toast("最多 6 張照片");break}
+  if(f.size>20*1024*1024){toast("照片太大，未加入");continue}
+  try{
+   let bmp;
+   try{bmp=await createImageBitmap(f)}catch(e){
+    const u=URL.createObjectURL(f);
+    bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
+    bmp.width=bmp.naturalWidth;bmp.height=bmp.naturalHeight;
+   }
+   const scale=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+   const cv=document.createElement("canvas");
+   cv.width=Math.round(bmp.width*scale);cv.height=Math.round(bmp.height*scale);
+   cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+   const bin=atob(cv.toDataURL("image/jpeg",.82).split(",")[1]);
+   const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   const blob=new Blob([bytes],{type:"image/jpeg"});
+   state.photos.push({name:f.name.replace(/\.[^.]+$/,"")+".jpg",url:URL.createObjectURL(blob),blob});
+  }catch(e){toast("照片讀取失敗，未加入")}
+ }
+ state.dirty=true;state.saved=false;render();
+ if(state.photos.length)toast(`已加入照片，共 ${state.photos.length} 張`);
+}
+function clearFormPhotos(){state.photos.forEach(ph=>{if(ph.blob&&ph.url)URL.revokeObjectURL(ph.url)});state.photos=[]}
+function resetForm(){
+ clearFormPhotos();state.items=blankItems();state.type="異常通報";state.editingId=null;state.editingPhotoPaths=[];
+ state.values={occurredAt:nowLocal(),who:(profile&&FORM_CONFIG.people.includes(profile.display_name))?profile.display_name:FORM_CONFIG.reporter};
+ state.dirty=false;state.saved=false;
+}
 function bind(){
  const dirty=()=>{state.dirty=true;if(state.saved){state.saved=false;syncPdfBtn()}};
  document.querySelectorAll("[data-field]").forEach(el=>{el.oninput=el.onchange=()=>{state.values[el.dataset.field]=el.value;dirty()}});
  document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{state.type=b.dataset.type;state.dirty=true;state.saved=false;render()});
  const noteEl=$("#note"); if(noteEl)noteEl.oninput=()=>{state.values.note=noteEl.value;dirty()};
+ const photoEl=$("#photos"); if(photoEl)photoEl.onchange=async()=>{await addPhotos([...photoEl.files]);photoEl.value=""};
+ document.querySelectorAll("[data-photo-del]").forEach(b=>b.onclick=()=>{const[ph]=state.photos.splice(+b.dataset.photoDel,1);if(ph&&ph.blob)URL.revokeObjectURL(ph.url);state.dirty=true;state.saved=false;render();toast("已移除照片")});
+ document.querySelectorAll("[data-photo-view]").forEach(im=>im.onclick=()=>{$("#lightboxImg").src=state.photos[+im.dataset.photoView].url;$("#lightbox").classList.add("open")});
  [["note","note"],["measure","measure"],["cause","cause"],["repair","repair"],["recovery","recovery"]].forEach(([a,k])=>document.querySelectorAll(`[data-${a}]`).forEach(el=>el.oninput=el.onchange=()=>{state.items[+el.dataset[a]][k]=el.value;dirty()}));
  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const i=+b.dataset.open;state.items[i].open=!state.items[i].open;render()});
  document.querySelectorAll("[data-bad]").forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.bad.split(":");state.items[+i].bad=v==="1";state.items[+i].open=true;state.dirty=true;state.saved=false;render()});
  document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{state.statRange=b.dataset.range;render()});
  document.querySelectorAll("[data-year]").forEach(b=>b.onclick=()=>{state.year=b.dataset.year;render()});
  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{state.month.setMonth(state.month.getMonth()+ +b.dataset.m);render()});
- document.querySelectorAll("[data-hist]").forEach(el=>el.onclick=()=>{state.histOpen=state.histOpen===el.dataset.hist?null:el.dataset.hist;render()});
- $("#cancelBtn").onclick=()=>{state.items=FORM_CONFIG.items.map(()=>({bad:false,who:FORM_CONFIG.reporter,note:"",measure:"",cause:"",repair:"",recovery:""}));state.type="異常通報";state.values={occurredAt:nowLocal(),who:(profile&&FORM_CONFIG.people.includes(profile.display_name))?profile.display_name:FORM_CONFIG.reporter};state.dirty=false;state.saved=false;render();toast("已取消")};
- // 儲存才寫後台；成功才亮產生 PDF，避免產生 PDF 但未存入資料庫
+ document.querySelectorAll("[data-hist]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-edit]"))return;state.histOpen=state.histOpen===el.dataset.hist?null:el.dataset.hist;render()});
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{
+  const r=records.find(x=>x.id===b.dataset.edit);if(!r||!canEdit(r))return;
+  b.disabled=true;
+  let photos=[];
+  const atts=Array.isArray(r.attachments)?r.attachments:[];
+  if(atts.length){
+   const sr=await db.storage.from("wastewater-photos").createSignedUrls(atts.map(a=>a.path),3600);
+   if(sr.error){b.disabled=false;toast("照片載入失敗，請再試一次");return}
+   photos=atts.map((a,i)=>({name:a.name||"照片",path:a.path,url:(sr.data[i]&&sr.data[i].signedUrl)||"",fromRecord:true}));
+  }
+  clearFormPhotos();
+  state.editingId=r.id;state.editingPhotoPaths=atts.map(a=>a.path);state.photos=photos;
+  state.type=r.type||"異常通報";state.values={occurredAt:r.at,who:r.who,note:r.note||""};
+  const byName={};(r.items||[]).forEach(it=>byName[it.name]=it);
+  state.items=FORM_CONFIG.items.map(name=>{const it=byName[name]||{};const bad=it.result==="異常";
+   return{bad,open:bad,note:it.note||"",measure:it.measure||"",cause:it.cause||"",repair:it.repair||"",recovery:it.recovery||""}});
+  state.dirty=false;state.saved=false;render();window.scrollTo({top:0,behavior:"smooth"});toast("已載入紀錄，修改後按更新紀錄")});
+ $("#cancelBtn").onclick=()=>{const wasEditing=!!state.editingId;resetForm();render();toast(wasEditing?"已取消編輯":"已取消")};
+ // 儲存才寫後台；新增 insert、編輯 update 同一 id；照片先上傳私人儲存區，全部成功才寫紀錄
  $("#saveBtn").onclick=async()=>{
    if(!state.values.occurredAt){toast("請先填寫紀錄時間");return}
-   if(state.saved&&!state.dirty){toast("已儲存紀錄");return}
+   if(state.saved&&!state.dirty){toast(state.editingId?"已更新紀錄":"已儲存紀錄");return}
    if(!db||!currentUser||!profile){toast("尚未登入，請重新登入再儲存");return}
    const btn=$("#saveBtn");btn.disabled=true;
    const items=FORM_CONFIG.items.map((name,i)=>{const it=state.items[i];return{name,result:it.bad?"異常":"正常",
      note:it.bad?(it.note||""):"",measure:it.bad?(it.measure||""):"",cause:it.bad?(it.cause||""):"",
      repair:it.bad?(it.repair||""):"",recovery:it.bad?(it.recovery||""):""}});
+   const uploaded=[];
    try{
-     const ins=await db.from("wastewater_reports").insert({
-       recorded_at:new Date(state.values.occurredAt).toISOString(),
-       rpo:state.values.who||FORM_CONFIG.reporter,record_type:state.type,items,
-       abnormal_count:items.filter(x=>x.result==="異常").length,
-       note:state.values.note||"",created_by:currentUser.id});
-     if(ins.error)throw ins.error;
+     const d=new Date(state.values.occurredAt);
+     const attachments=[];
+     for(const ph of state.photos){
+       if(ph.path){attachments.push({name:ph.name,path:ph.path});continue}
+       const path=`${currentUser.id}/${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${crypto.randomUUID()}.jpg`;
+       const up=await db.storage.from("wastewater-photos").upload(path,ph.blob,{contentType:"image/jpeg"});
+       if(up.error)throw up.error;
+       uploaded.push(path);attachments.push({name:ph.name,path});
+     }
+     const payload={recorded_at:d.toISOString(),rpo:state.values.who||FORM_CONFIG.reporter,
+       record_type:state.type,items,abnormal_count:items.filter(x=>x.result==="異常").length,
+       note:state.values.note||"",attachments};
+     const wasEditing=!!state.editingId;let savedId=state.editingId;
+     if(state.editingId){
+       const up=await db.from("wastewater_reports").update(payload).eq("id",state.editingId).select("id").single();
+       if(up.error)throw up.error;
+     }else{
+       const ins=await db.from("wastewater_reports").insert({...payload,created_by:currentUser.id}).select("id").single();
+       if(ins.error)throw ins.error;
+       savedId=ins.data.id;
+     }
+     // 更新成功後，刪掉編輯時移除的舊照片（失敗不影響紀錄）
+     const removed=state.editingPhotoPaths.filter(path=>!attachments.some(a=>a.path===path));
+     if(removed.length)await db.storage.from("wastewater-photos").remove(removed).catch(()=>{});
+     state.editingId=savedId;state.editingPhotoPaths=attachments.map(a=>a.path);
+     state.photos=state.photos.map((ph,i)=>({name:attachments[i].name,path:attachments[i].path,url:ph.url,fromRecord:true}));
      state.dirty=false;state.saved=true;
      await loadRecords();
-     toast("已儲存紀錄");
-   }catch(e){toast("儲存失敗，請再試一次")}
+     toast(wasEditing?"已更新紀錄":"已儲存紀錄");
+   }catch(e){
+     if(uploaded.length)await db.storage.from("wastewater-photos").remove(uploaded).catch(()=>{});
+     toast("儲存失敗，請再試一次");
+   }
    finally{const b=$("#saveBtn");if(b)b.disabled=false}};
  $("#pdfBtn").onclick=()=>{if(state.saved)openPdf("single")};
  $("#exportPdf").onclick=()=>openPdf("export");
@@ -348,6 +455,8 @@ function bind(){
 }
 function nowLocal(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}
 $("#pdfClose").onclick=()=>$("#pdfModal").classList.remove("open");
+$("#lightboxClose").onclick=()=>$("#lightbox").classList.remove("open");
+$("#lightbox").onclick=e=>{if(e.target.id==="lightbox")$("#lightbox").classList.remove("open")};
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 async function shareOrDownload(blob,filename,mime){
  const file=new File([blob],filename,{type:mime});
@@ -437,15 +546,15 @@ function buildXlsx(rows,widths,sheetName){
 async function exportExcel(){
  const y=state.month.getFullYear(),m=state.month.getMonth()+1,key=`${y}-${String(m).padStart(2,"0")}`;
  const list=records.filter(r=>r.at.slice(0,7)===key).slice().sort((a,b)=>a.at<b.at?-1:1);
- const rows=[["紀錄時間","紀錄類型","輻防人員","槽體","結果","異常說明","初步措施","原因分析","維修內容","復歸時間","補充說明"]];
+ const rows=[["紀錄時間","紀錄類型","輻防人員","槽體","結果","異常說明","初步措施","原因分析","維修內容","復歸時間","補充說明","照片張數"]];
  list.forEach(r=>{
    const items=Array.isArray(r.items)&&r.items.length?r.items:[{name:"",result:""}];
    items.forEach(it=>rows.push([r.at.replace("T"," "),r.type,r.who,it.name||"",it.result||"",
-     it.note||"",it.measure||"",it.cause||"",it.repair||"",String(it.recovery||"").replace("T"," "),r.note||""]));
+     it.note||"",it.measure||"",it.cause||"",it.repair||"",String(it.recovery||"").replace("T"," "),r.note||"",(r.attachments||[]).length]));
  });
  const filename=`廢水槽管理紀錄-${key}.xlsx`;
  const b1=$("#exportExcel"),b2=$("#exportPdf");if(b1)b1.disabled=true;if(b2)b2.disabled=true;
- try{toast(await shareOrDownload(buildXlsx(rows,[17,12,12,12,9,24,24,24,24,17,24],"廢水槽紀錄"),filename,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}
+ try{toast(await shareOrDownload(buildXlsx(rows,[17,12,12,12,9,24,24,24,24,17,24,10],"廢水槽紀錄"),filename,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}
  catch(e){toast("匯出失敗，請再試一次")}
  finally{const e1=$("#exportExcel"),e2=$("#exportPdf");if(e1)e1.disabled=false;if(e2)e2.disabled=false}
 }
@@ -454,17 +563,14 @@ async function exportExcel(){
 const SUPABASE_URL="https://hsunaclcuhwccgoslsdr.supabase.co";
 const SUPABASE_KEY="sb_publishable_pnVRqlUuOoicq7oP34xcgw_4rcllK_y";
 let db=null,currentUser=null,profile=null,profileUid=null,authSeq=0,guardingUid=null;
-function fetchProfile(){return db.from("authorized_users").select("display_name,role").eq("active",true).maybeSingle()}
+function fetchProfile(){return db.from("authorized_users").select("display_name,role,is_admin").eq("active",true).maybeSingle()}
 function syncAuthChip(){
  const c=$("#authChip"),name=currentUser&&profile&&profile.display_name;
  if(name){$("#authHi").textContent="Hi, "+name;c.classList.remove("hidden")}
  else c.classList.add("hidden");
 }
 function clearData(){
- records=[];state.histOpen=null;
- state.items=FORM_CONFIG.items.map(()=>({bad:false,who:FORM_CONFIG.reporter,note:"",measure:"",cause:"",repair:"",recovery:""}));
- state.type="異常通報";state.values={occurredAt:nowLocal()};
- state.dirty=false;state.saved=false;
+ records=[];state.histOpen=null;resetForm();
  $("#pdfModal").classList.remove("open");
  const pw=$("#loginPassword");if(pw)pw.value="";
  render();
@@ -501,7 +607,7 @@ async function loadRecords(){
  if(r.error){records=[];render();toast("紀錄載入失敗，請重新整理再試");return}
  records=(r.data||[]).map(row=>({id:row.id,at:localAt(row.recorded_at),
    bad:row.abnormal_count||0,who:row.rpo||"",type:row.record_type||"異常通報",
-   items:Array.isArray(row.items)?row.items:[],note:row.note||"",created_by:row.created_by}));
+   items:Array.isArray(row.items)?row.items:[],note:row.note||"",attachments:Array.isArray(row.attachments)?row.attachments:[],created_by:row.created_by}));
  render();
 }
 async function guard(){
