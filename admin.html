@@ -136,6 +136,7 @@
   .ic.green{background:var(--green-soft);color:var(--green)}
   .ic.orange{background:var(--orange-soft);color:var(--orange)}
   .ic.grey{background:var(--grey-soft);color:var(--sub)}
+  .ic.blue{background:#e3ecfd;color:#2563eb}
   .exc .tx{flex:1;min-width:0}
   .exc .t{font-size:16px;font-variant-numeric:tabular-nums}
   .exc .t .bad{color:var(--red);font-weight:700}
@@ -206,10 +207,10 @@
   @media(hover:hover){.ev:hover{background:var(--paper)}}
   .ev .ed{color:var(--sub);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ev .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--faint)}
-  .ev.bad .dot{background:var(--red)} .ev.warn .dot,.ev.waste .dot{background:var(--warn-fill)}
+  .ev.bad .dot{background:var(--red)} .ev.warn .dot,.ev.waste .dot{background:var(--warn-fill)} .ev.wastewater .dot{background:var(--red)}
   .ev.quake .dot{background:var(--green)} .ev.mile .dot{background:var(--orange)}
   .ev .ek{font-weight:500;white-space:nowrap}
-  .ev.bad .ek{color:var(--red)} .ev.warn .ek,.ev.waste .ek{color:var(--amber)}
+  .ev.bad .ek{color:var(--red)} .ev.warn .ek,.ev.waste .ek{color:var(--amber)} .ev.wastewater .ek{color:var(--red)}
   .ev.quake .ek{color:var(--green)} .ev.mile .ek{color:var(--orange)}
   .ev .et{min-width:0;overflow-wrap:anywhere}
   .ev .who{color:var(--sub);font-size:12.5px}
@@ -291,6 +292,8 @@
   .tl-item.qc::before{border-color:var(--green)}
   .tl-item.bad::before{border-color:var(--red);background:var(--red-soft)}
   .tl-item.waste::before{border-color:var(--orange)}
+  .tl-item.wastewater::before{border-color:#2563eb}
+  .tl-item.wastewater.bad::before{border-color:var(--red)}
   .tl-item.quake::before{border-color:#2f5d8a}
   .tl-item .when{color:var(--sub);font-size:12px;letter-spacing:.04em;
     font-variant-numeric:tabular-nums}
@@ -617,7 +620,7 @@
             <span class="ic green" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
             <span>
               <span class="t" id="exc-ok-t">全部正常</span>
-              <span class="m" style="display:block" id="exc-ok-m">今日 QC 已確認 · 無異常未復歸 · 廢棄物與地震無待追蹤</span>
+              <span class="m" style="display:block" id="exc-ok-m">今日 QC 已確認 · 無異常未復歸 · 廢棄物、廢水槽與地震無待追蹤</span>
             </span>
           </div>
         </div>
@@ -655,6 +658,19 @@
             <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="fn-body" id="fn-waste"></div>
+        </div>
+
+        <div class="fn">
+          <button type="button" class="fn-head" aria-expanded="false" data-target="fn-wastewater">
+            <span class="ic blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c2.8 3.4 5.5 6.8 5.5 10.2a5.5 5.5 0 1 1-11 0C6.5 10.3 9.2 6.9 12 3.5Z"/></svg></span>
+            <span class="tx">
+              <span class="t">廢水槽管理紀錄</span>
+              <span class="m" style="display:block" id="fn-wastewater-m">載入中</span>
+            </span>
+            <span class="num"><span class="n" id="fn-wastewater-n">0</span><span class="u"> 筆</span></span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="fn-body" id="fn-wastewater"></div>
         </div>
 
         <div class="fn">
@@ -702,6 +718,7 @@
           <button type="button" data-filter="all" aria-pressed="true">全部</button>
           <button type="button" data-filter="qc" aria-pressed="false">影像品質</button>
           <button type="button" data-filter="waste" aria-pressed="false">廢棄物</button>
+          <button type="button" data-filter="wastewater" aria-pressed="false">廢水槽</button>
           <button type="button" data-filter="quake" aria-pressed="false">地震</button>
         </div>
         <div class="tl-scroll" id="timeline-scroll" tabindex="0" role="region" aria-label="最近紀錄清單，可上下滑動">
@@ -784,7 +801,7 @@
   var HOLIDAYS = {"2026-12-25":1,"2027-01-01":1,"2027-02-04":1,"2027-02-05":1,"2027-02-08":1,
     "2027-03-01":1,"2027-04-05":1,"2027-04-06":1,"2027-04-30":1,"2027-06-09":1,"2027-09-15":1,
     "2027-09-28":1,"2027-10-11":1,"2027-10-25":1,"2027-12-24":1,"2027-12-31":1};
-  var REAL = {qc:[], waste:[], quake:[], usage:[]};
+  var REAL = {qc:[], waste:[], wastewater:[], quake:[], usage:[]};
   var _cut = new Date(TODAY_Y, TODAY_M - 13, 1); // 近 13 個月（含本月）起點
   var GUEST_CUTOFF = _cut.getFullYear() + "-" + pad2(_cut.getMonth() + 1) + "-01";
   var GUEST = true, GUEST_OV = null, GUEST_DAYS = {};
@@ -850,7 +867,19 @@
         st:r.status || "normal", id:r.id, owner:r.created_by}; })
       .sort(function(a,b){ return b.d - a.d; });
   }
-  // 重要事件：異常、未確認、廢棄物待測量、地震回報，依日期排序
+  function wwItems(r){ return Array.isArray(r.items) ? r.items : []; }
+  function wwBadItems(r){ return wwItems(r).filter(function(it){ return it && it.result === "異常"; }); }
+  function wwOpenItems(r){ return wwBadItems(r).filter(function(it){ return !String(it.recovery || "").trim(); }); }
+  function wastewaterRecords() {
+    return (REAL.wastewater || []).filter(function(r){ return inMonth(localDateStr(r.recorded_at)); })
+      .map(function(r){ var ds = localDateStr(r.recorded_at);
+        return {d:+ds.slice(8,10), ds:ds, who:r.rpo || "", type:r.record_type || "",
+          bad:wwBadItems(r).length, open:wwOpenItems(r).length,
+          openNames:wwOpenItems(r).map(function(it){ return it.name; }),
+          id:r.id, owner:r.created_by}; })
+      .sort(function(a,b){ return b.d - a.d; });
+  }
+  // 重要事件：異常、未確認、廢棄物待測量、廢水槽異常未復歸、地震回報，依日期排序
   function monthEventsList() {
     var evs = [];
     for (var d = 1; d <= calDim; d++) {
@@ -862,6 +891,9 @@
     wasteRecords().filter(function(r){ return r.st === "wait"; }).forEach(function(r){
       evs.push({d:r.d, kind:"waste", label:"廢棄物",
         text:"放射性廢棄物 " + r.n + " 包待測量，尚未填劑量率", who:r.who}); });
+    wastewaterRecords().filter(function(r){ return r.open > 0; }).forEach(function(r){
+      evs.push({d:r.d, kind:"wastewater", label:"廢水槽",
+        text:"廢水槽 " + r.openNames.join("、") + " 異常未復歸", who:r.who}); });
     quakeRecords().filter(function(r){ return r.st === "tracking"; }).forEach(function(r){ evs.push({d:r.d, kind:"quake", label:"地震",
       text:"地震回報 · 追蹤中", who:r.who}); });
     evs.sort(function(a, b){ return a.d - b.d; });
@@ -968,6 +1000,26 @@
         }).join("")
       : '<div class="fn-empty">本月無登記</div>';
 
+    // 廢水槽管理紀錄
+    var ww = wastewaterRecords();
+    var wwOpenN = ww.reduce(function(a, r){ return a + r.open; }, 0);
+    document.getElementById("fn-wastewater-n").textContent = ww.length;
+    document.getElementById("fn-wastewater-m").textContent = ww.length
+      ? "最近 " + viewM + "/" + ww[0].d + " " + (ww[0].open ? ww[0].openNames.join("、") + " 異常未復歸" : ww[0].bad ? "異常已復歸" : "六槽正常") + " · " + ww[0].who
+      : "本月無紀錄";
+    document.getElementById("fn-wastewater").innerHTML = ww.length
+      ? ww.map(function(r){
+          return '<div class="row' + rowCls(r.d) + '" data-day="' + r.d + '"><span class="d">' + md(r.d) +
+            '</span><span class="v">' + esc(r.type || "異常通報") + " · " +
+            (r.open ? esc(r.openNames.join("、")) + " 異常未復歸" : r.bad ? "異常 " + r.bad + " 項已復歸" : "六槽正常") +
+            '</span><span class="who">' + esc(r.who) + "</span>" +
+            (r.open ? '<span class="tag red"><i></i>未復歸</span>'
+                    : r.bad ? '<span class="tag grey"><i></i>已復歸</span>'
+                    : '<span class="tag green"><i></i>正常</span>') +
+            delBtn("wastewater_reports", r.id, r.owner, md(r.d) + " 廢水槽紀錄") + "</div>";
+        }).join("")
+      : '<div class="fn-empty">本月無紀錄</div>';
+
     // 地震回報：本月無回報時照預覽呈現最近兩次巡檢
     var quake = quakeRecords();
     var quakeRecent = REAL.quake.slice().sort(function(a,b){
@@ -1018,6 +1070,7 @@
     if (calSelDay !== null) {
       if (days[calSelDay].s !== "off" && days[calSelDay].s !== "future") openFn("fn-qc");
       if (wasteRecords().some(function(r){ return r.d === calSelDay; })) openFn("fn-waste");
+      if (wastewaterRecords().some(function(r){ return r.d === calSelDay; })) openFn("fn-wastewater");
       if (quakeRecords().some(function(r){ return r.d === calSelDay; })) openFn("fn-quake");
     }
   }
@@ -1090,11 +1143,12 @@
   var excCount = document.getElementById("exc-count");
   var scenarioOk = false, excFilterId = null; // excFilterId=null：未點球，顯示全部
   var clusterNames = {nm:"NM 530c", myo:"MyoSPECT", inf:"Infinia Hawkeye", sym:"Symbia Intevo",
-    omni:"Omni Legend", waste:"放射性廢棄物", quake:"地震回報", dose:"輻射劑量查詢",
+    omni:"Omni Legend", waste:"放射性廢棄物", wastewater:"廢水槽管理", quake:"地震回報", dose:"輻射劑量查詢",
     pdf:"PDF 工具", drug:"藥物到貨確認", teach:"教學網站", feedback:"意見回饋"};
   var machineIds = ["nm","myo","inf","sym","omni"];
   var excIconClock = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   var excIconTrash = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
+  var excIconDrop = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c2.8 3.4 5.5 6.8 5.5 10.2a5.5 5.5 0 1 1-11 0C6.5 10.3 9.2 6.9 12 3.5Z"/></svg>';
   var excChev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
 
   // 每個球需要處理的事件（真實資料）：儀器看該台未確認（異常已復歸不列待處理），
@@ -1139,6 +1193,19 @@
             " 登記 · 尚未填劑量率",
           rows:[["登記日期", esc(r.cleanup_date)],["登記人", esc(r.measurer || "—")],
                 ["處理","回放射性廢棄物頁補測量"]]});
+    });
+    (REAL.wastewater || []).forEach(function(r){
+      var ds = localDateStr(r.recorded_at);
+      wwOpenItems(r).forEach(function(it){
+        if (id === null || id === "wastewater")
+          items.push({icon:excIconDrop, cls:"amber",
+            title:+ds.slice(5,7) + "/" + (+ds.slice(8,10)) + " " + esc(it.name) + ' <span class="warn">異常未復歸</span>',
+            meta:esc(it.note || "異常尚無復歸時間") + (r.rpo ? " · " + esc(r.rpo) : ""),
+            rows:[["日期", esc(ds)],["槽體", esc(it.name)],
+                  ["異常說明", esc(it.note || "—")],["初步措施", esc(it.measure || "—")],
+                  ["原因分析", esc(it.cause || "—")],["維修內容", esc(it.repair || "—")],
+                  ["處理","回廢水槽管理紀錄頁編輯補復歸時間"]]});
+      });
     });
     REAL.quake.filter(function(r){ return r.status === "tracking"; }).forEach(function(r){
       if (id === null || id === "quake")
@@ -1189,7 +1256,7 @@
       document.getElementById("exc-ok-t").textContent =
         excFilterId === null ? "全部正常" : "目前無需要處理";
       document.getElementById("exc-ok-m").textContent = excFilterId === null
-        ? "今日 QC 已確認 · 無異常未復歸 · 廢棄物與地震無待追蹤"
+        ? "今日 QC 已確認 · 無異常未復歸 · 廢棄物、廢水槽與地震無待追蹤"
         : clusterNames[excFilterId] + "目前沒有待處理事件";
     }
   }
@@ -1264,6 +1331,13 @@
             +String(r.cleanup_date).slice(5,7) === m)
           evs.push({m:m, d:+String(r.cleanup_date).slice(8,10), kind:"waste", label:"廢棄物",
             text:"放射性廢棄物 " + (Number(r.total) || 0) + " 包待測量，尚未填劑量率", who:r.measurer || ""});
+      });
+      (REAL.wastewater || []).forEach(function(r){
+        var ds = localDateStr(r.recorded_at);
+        if (wwOpenItems(r).length && +ds.slice(0,4) === yearView && +ds.slice(5,7) === m)
+          evs.push({m:m, d:+ds.slice(8,10), kind:"wastewater", label:"廢水槽",
+            text:"廢水槽 " + wwOpenItems(r).map(function(it){ return it.name; }).join("、") + " 異常未復歸",
+            who:r.rpo || ""});
       });
       REAL.quake.forEach(function(r){
         var ds = localDateStr(r.occurred_at);
@@ -1383,8 +1457,8 @@
   /* ---------- 核醫科紀錄星圖（真實資料） ---------- */
   var starEl = document.getElementById("starmap");
   var starDetail = document.getElementById("star-detail");
-  var dotColor = {pass:"#2563eb", bad:"#d92d20", warn:"#f2a900", waste:"#2563eb", quake:"#2563eb"};
-  var dotWord = {pass:"合格", bad:"異常", warn:"未確認", waste:"已處置", quake:"巡檢正常"};
+  var dotColor = {pass:"#2563eb", bad:"#d92d20", warn:"#f2a900", waste:"#2563eb", wastewater:"#2563eb", quake:"#2563eb"};
+  var dotWord = {pass:"合格", bad:"異常", warn:"未確認", waste:"已處置", wastewater:"六槽正常", quake:"巡檢正常"};
   function usageDots(parts) {
     var dots = [];
     parts.forEach(function(p){
@@ -1491,6 +1565,13 @@
         wasteCluster.dots.push({s:"warn", who:"", label:"放射性廢棄物 · 待測量"});
       wasteCluster.sub = "";
       starClusters.push(wasteCluster);
+      var wwMonth = Number(ov.wastewater_month) || 0;
+      var wwBad = Math.min(Number(ov.wastewater_bad_month) || 0, wwMonth);
+      var wwCluster = mk("wastewater","廢水槽管理",["廢水槽"], Math.max(wwMonth - wwBad, 0), "wastewater");
+      for (var wwi = 0; wwi < wwBad; wwi++)
+        wwCluster.dots.push({s:"bad", who:"", label:"廢水槽管理"});
+      wwCluster.sub = "";
+      starClusters.push(wwCluster);
       var quakeRecent = ov.quake_recent || [];
       var quakeDotsN = (Number(ov.quake_month) || 0) > 0 ? Number(ov.quake_month)
         : Math.min(2, quakeRecent.length);
@@ -1593,6 +1674,23 @@
         (wasteDots.length - wasteWaitN) + " 包" +
         (wasteWaitN ? "、待測量 " + wasteWaitN + " 包（" + wasteWaitList.join("；") + "）" : "") +
         "。</span>"});
+    var wwMonthRows = (REAL.wastewater || []).filter(function(r){
+      return inCurMonth(localDateStr(r.recorded_at)); });
+    var wwDots = wwMonthRows.map(function(r){
+      var ds = localDateStr(r.recorded_at), open = wwOpenItems(r), bad = wwBadItems(r);
+      return {s:open.length ? "bad" : "wastewater", who:r.rpo || "",
+        label:(+ds.slice(5,7)) + "/" + (+ds.slice(8,10)) + " 廢水槽 " +
+          (open.length ? open.map(function(it){ return it.name; }).join("、") + " 異常未復歸"
+           : bad.length ? "異常已復歸" : "六槽正常") +
+          (r.rpo ? " · " + r.rpo : "")}; });
+    var wwOpenMonth = wwMonthRows.reduce(function(a, r){ return a + wwOpenItems(r).length; }, 0);
+    var wwBadMonth = wwMonthRows.filter(function(r){ return wwBadItems(r).length; }).length;
+    starClusters.push({id:"wastewater", name:"廢水槽管理", lines:["廢水槽"], dots:wwDots,
+      sub:"本月 " + wwMonthRows.length + " 筆",
+      detail:"<b>廢水槽管理</b><span>本月紀錄 " + wwMonthRows.length + " 筆" +
+        (wwBadMonth ? "：異常 " + wwBadMonth + " 筆" +
+          (wwOpenMonth ? "、未復歸 " + wwOpenMonth + " 項" : "，皆已復歸") : "，六槽正常") +
+        "。</span>"});
     var quakeMonth = REAL.quake.filter(function(r){
       return inCurMonth(localDateStr(r.occurred_at)); });
     var quakeRecentAll = REAL.quake.slice().sort(function(a,b){
@@ -1656,8 +1754,14 @@
         return inCurMonth(localDateStr(r.occurred_at)) && r.reporter_name === name; });
       var qDates = qRows.map(function(r){ var ds = localDateStr(r.occurred_at);
         return (+ds.slice(5,7)) + "/" + (+ds.slice(8,10)); });
+      var wwRows = (REAL.wastewater || []).filter(function(r){
+        return inCurMonth(localDateStr(r.recorded_at)) && r.rpo === name; });
+      var wwDates = wwRows.map(function(r){ var ds = localDateStr(r.recorded_at);
+        return (+ds.slice(5,7)) + "/" + (+ds.slice(8,10)); });
       execExtra[name] = (w ? "另登記廢棄物 " + w + " 包" +
           (wWait ? "待測量" : "") + "（" + wDates.join("、") + "）" : "") +
+        (wwRows.length ? ((w || qRows.length) ? "、" : "另") + "廢水槽紀錄 " + wwRows.length +
+          " 筆（" + wwDates.join("、") + "）" : "") +
         (qRows.length ? (w ? "、" : "另") + "地震巡檢 " + qRows.length +
           " 次（" + qDates.join("、") + "）" : "");
     });
@@ -1673,6 +1777,7 @@
       return inCurMonth(localDateStr(u.created_at)); }).length;
     var recN = Object.keys(QC_LATEST).filter(function(k){ return inCurMonth(k) && !qcHoliday(QC_LATEST[k]); }).length +
       REAL.waste.filter(function(r){ return inCurMonth(r.cleanup_date); }).length +
+      (REAL.wastewater || []).filter(function(r){ return inCurMonth(localDateStr(r.recorded_at)); }).length +
       REAL.quake.filter(function(r){ return inMonth(String(r.occurred_at || "").slice(0,10)); }).length;
     document.getElementById("num-records").textContent = recN;
     document.getElementById("num-work").textContent = work;
@@ -1691,22 +1796,22 @@
      排列照範例圖有機散佈：群集錯落不對齊列行，大球小球穿插、
      小球嵌進大球之間的空隙（意見在劑量與教學之間、廢棄物在教學與藥物之間、
      地震在 PDF 與 Symbia 下方），不排格子；任兩球間距都留浮動漂移的餘裕不重疊，
-     12 球手機高 362 一屏看完，電腦同感覺散佈。 */
+     13 球手機高 362 一屏看完，電腦同感覺散佈。 */
   var starLayouts = {
     wide:{w:1000,h:400,scale:1.32,execX:[105,295,490,685,880],execFont:15,cntFont:12,barY:36,barH:11,barUnit:24,
       pos:{nm:[100,128],myo:[320,115],inf:[898,126],sym:[122,312],
-           omni:[648,332],waste:[810,192],quake:[336,348],
+           omni:[648,332],waste:[810,192],wastewater:[928,302],quake:[336,348],
            dose:[222,218],teach:[566,142],pdf:[452,308],drug:[788,278],
            feedback:[472,208]}},
     narrow:{w:430,h:362,scale:.92,execX:[43,129,215,301,387],execFont:15,cntFont:11,barY:34,barH:9,barUnit:12,
       pos:{nm:[44,98],myo:[168,97],inf:[388,109],sym:[88,265],
-           omni:[296,306],waste:[366,168],quake:[150,307],
+           omni:[296,306],waste:[366,168],wastewater:[392,302],quake:[150,307],
            dose:[92,175],teach:[286,132],pdf:[196,250],drug:[342,238],
            feedback:[202,172]}}
   };
 
   /* 星圖浮動：群集整體緩慢漂移（不同相位），連線端點即時跟著群集走。
-     小球呼吸由 CSS animation 處理；這裡只更新 12 個群集 transform 與連線 path，
+     小球呼吸由 CSS animation 處理；這裡只更新 13 個群集 transform 與連線 path，
      約 30fps、離開畫面暫停，累積一年線變多也輕量。 */
   var starFloatRaf = null, starFloatVisible = true, starFloatNodes = null;
   var starReduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1980,7 +2085,7 @@
   window.__setGuest = function(ov) {
     GUEST = true; GUEST_OV = ov || null; GUEST_DAYS = {};
     /* B02 登出/切訪客即清明細，避免登入資料殘留在記憶體與畫面 */
-    REAL = {qc:[], waste:[], quake:[], usage:[]};
+    REAL = {qc:[], waste:[], wastewater:[], quake:[], usage:[]};
     ME = {id:null, name:"", admin:false}; QC_LATEST = {};
     closeFnGroups();
     ((ov && ov.days) || []).forEach(function(x){ GUEST_DAYS[x.d] = x.s; });
@@ -2016,6 +2121,15 @@
       what:"放射性廢棄物 · " + (r.status === "wait"
         ? "登記 " + (Number(r.total) || 0) + " 包" : (Number(r.total) || 0) + " 包已處置"),
       tag:r.status === "wait" ? ["amber","待測量"] : null, who:r.measurer || ""}); });
+    (REAL.wastewater || []).forEach(function(r){
+      var ds = localDateStr(r.recorded_at), open = wwOpenItems(r), bad = wwBadItems(r);
+      records.push({type:"wastewater" + (open.length ? " bad" : ""), sort:ds,
+        when:ds.slice(5,10).replace("-", "/"),
+        what:"廢水槽管理紀錄" + (open.length
+          ? ' · <span class="bad-t">' + esc(open.map(function(it){ return it.name; }).join("、")) + " 異常未復歸</span>"
+          : bad.length ? " · 異常已復歸" : " · 六槽正常"),
+        tag:open.length ? ["red","未復歸"] : (bad.length ? ["grey","已復歸"] : null),
+        who:r.rpo || ""}); });
     REAL.quake.forEach(function(r){ records.push({type:"quake",
       sort:localDateStr(r.occurred_at),
       when:localDateStr(r.occurred_at).slice(5,10).replace("-", "/"),
@@ -2145,8 +2259,8 @@ async function loadGuest(){
 }
 async function loadAll(){
   var my=++authSeq, uid=currentUser&&currentUser.id;
-  var tables=["qc_daily_records","waste_reports","earthquake_reports","usage_events"];
-  var out={qc:[],waste:[],quake:[],usage:[]},keys=["qc","waste","quake","usage"];
+  var tables=["qc_daily_records","waste_reports","wastewater_reports","earthquake_reports","usage_events"];
+  var out={qc:[],waste:[],wastewater:[],quake:[],usage:[]},keys=["qc","waste","wastewater","quake","usage"];
   for(var i=0;i<tables.length;i++){
     var r={data:[],error:null};
     for(var pg=0;;pg++){
