@@ -1464,7 +1464,7 @@ document.addEventListener("error", function(ev){
     }
     if(!r.data){
       authSeq++; currentUser=null; clearAuth(); render(null);
-      document.getElementById("portalLoginMsg").textContent="此帳號不在放射師名單內。";
+      document.getElementById("portalLoginMsg").textContent="登入失敗，請確認帳號密碼或聯絡管理員";
       if(db){try{await db.auth.signOut();}catch(e){}}
       return;
     }
@@ -1497,7 +1497,7 @@ document.addEventListener("error", function(ev){
     if(!db){msg.textContent="登入元件載入中，請稍候。";return;}
     msg.textContent="登入中…";
     var r=await db.auth.signInWithPassword({email:document.getElementById("portalEmail").value.trim(),password:document.getElementById("portalPassword").value});
-    if(r.error){msg.textContent="登入失敗："+r.error.message;return;}
+    if(r.error){msg.textContent="登入失敗，請確認帳號密碼或聯絡管理員";return;}
     /* 後續由 onAuthStateChange 的 guard 處理（含錯誤分開/不在名單登出）；
        若事件已先處理完，guard 會因 profile 已載入直接返回 */
     if(r.data&&r.data.user)guard(r.data.user);

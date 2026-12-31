@@ -1944,7 +1944,7 @@
       showLogin("授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。");
       return;
     }
-    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    if(!r.data){ await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return; }
     profile=r.data; profileUid=uid;
     showApp(); loadRecords();
   }
@@ -1954,7 +1954,7 @@
     var uid=currentUser.id, hadProfile=!!profile, r;
     try{ r=await fetchProfile(); }catch(e){ return; }
     if(r.error||!currentUser||currentUser.id!==uid)return; /* 錯誤保留現況 */
-    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    if(!r.data){ await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return; }
     profile=r.data; profileUid=uid; syncAuthChip();
     if(!hadProfile){showApp();loadRecords();}
   }
@@ -1966,7 +1966,7 @@
     if(!db){showLogin("登入元件載入中，請稍候。");return;}
     var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),
       password:document.getElementById("loginPassword").value});
-    if(r.error)showLogin("登入失敗："+r.error.message);});
+    if(r.error)showLogin("登入失敗，請確認帳號密碼或聯絡管理員");});
   (function loadSb(){var sc=document.createElement("script");
     sc.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js";
     sc.integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena";sc.crossOrigin="anonymous";

@@ -652,7 +652,7 @@ body{background:#F7F3EC;color:#3B2A20}
       showLogin("授權確認失敗（網路或後端暫時無法連線），尚未登出，請稍後重新整理再試。");
       return;
     }
-    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    if(!r.data){ await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return; }
     profile=r.data; profileUid=uid;
     showForm();
   }
@@ -662,7 +662,7 @@ body{background:#F7F3EC;color:#3B2A20}
     var uid=currentUser.id, hadProfile=!!profile, r;
     try{ r=await fetchProfile(); }catch(e){ return; }
     if(r.error||!currentUser||currentUser.id!==uid)return;
-    if(!r.data){ await signOutClear("此帳號不在放射師名單內。"); return; }
+    if(!r.data){ await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return; }
     profile=r.data; profileUid=uid; syncAuthChip();
     if(!hadProfile)showForm();
   }
@@ -676,7 +676,7 @@ body{background:#F7F3EC;color:#3B2A20}
     if(!currentUser||u.id!==currentUser.id){currentUser=u;profile=null;profileUid=null;clearData();guard();}
     else if(!profile)guard();
   }); }; document.head.appendChild(sc); })();
-  document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗："+r.error.message); });
+  document.getElementById("loginBtn").addEventListener("click",async function(){ if(!db){showLogin("登入元件載入中，請稍候。");return;} var r=await db.auth.signInWithPassword({email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value}); if(r.error) showLogin("登入失敗，請確認帳號密碼或聯絡管理員"); });
   async function blobBase64(blob){ var buf=new Uint8Array(await blob.arrayBuffer()); var bin=""; for(var i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
 
 

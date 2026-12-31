@@ -878,7 +878,7 @@ $("loginBtn").onclick = async () => {
   if(!needDb()) return;
   $("loginMsg").className = "msg"; $("loginMsg").textContent = "登入中…";
   const {error} = await db.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
-  $("loginMsg").textContent = error ? "登入失敗：" + error.message : "";
+  $("loginMsg").textContent = error ? "登入失敗，請確認帳號密碼或聯絡管理員" : "";
 };
 async function fetchProfile(){
   return db.from("authorized_users").select("display_name,is_admin").eq("active",true).maybeSingle();
@@ -908,7 +908,7 @@ async function guardUser(){
     return;
   }
   if(!r.data || !r.data.display_name){
-    await signOutClear("此帳號不在授權名單內，已登出。"); return;
+    await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return;
   }
   profile = r.data; profileUid = uid; selReporter = profile.display_name;
   showApp();
@@ -921,7 +921,7 @@ async function refreshProfile(){
   try{ r = await fetchProfile(); }catch(e){ return; }
   if(r.error || !user || user.id !== uid) return; /* 錯誤保留現況 */
   if(!r.data || !r.data.display_name){
-    await signOutClear("此帳號不在授權名單內，已登出。"); return;
+    await signOutClear("登入失敗，請確認帳號密碼或聯絡管理員"); return;
   }
   profile = r.data; profileUid = uid; selReporter = profile.display_name;
   if(hadProfile) $("userEmail").textContent = "Hi, " + selReporter;

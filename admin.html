@@ -2208,7 +2208,7 @@ async function guard(){
   }
   if(!r.data){ /* 不在名單：清明細並登出 */
     clearToGuest(); currentUser=null;
-    msg("此帳號不在放射師名單內。");
+    msg("登入失敗，請確認帳號密碼或聯絡管理員");
     try{await db.auth.signOut({scope:"local"});}catch(e){}
     if(!currentUser&&!profile)loadGuest();
     return;
@@ -2224,7 +2224,7 @@ async function refreshProfile(){
   if(r.error||!currentUser||currentUser.id!==uid)return;
   if(!r.data){ /* 已被移出名單：清明細並登出 */
     authSeq++; clearToGuest(); currentUser=null;
-    msg("此帳號不在放射師名單內。");
+    msg("登入失敗，請確認帳號密碼或聯絡管理員");
     try{await db.auth.signOut({scope:"local"});}catch(e){}
     loadGuest(); return;
   }
@@ -2246,10 +2246,10 @@ async function doLogin(){
   try{
     var r=await db.auth.signInWithPassword({
       email:$("loginEmail").value.trim(),password:$("loginPw").value});
-    if(r.error){msg("帳號或密碼不正確。");return;}
+    if(r.error){msg("登入失敗，請確認帳號密碼或聯絡管理員");return;}
     $("loginPw").value="";
     if(r.data&&r.data.user){currentUser=r.data.user;profile=null;guard();}
-  }catch(e){msg("帳號或密碼不正確。");}
+  }catch(e){msg("登入失敗，請確認帳號密碼或聯絡管理員");}
   finally{btn.disabled=false;}
 }
 $("loginBtn").addEventListener("click",doLogin);
