@@ -553,6 +553,15 @@
           <li>Daily QA Check（Ge-68 環狀假體射源）<span class="qa-std">；合格標準：系統判定合格（依原廠規定）</span></li>
         </ul>
       </section>
+      <section class="qa-machine">
+        <h3>I-131 Probe</h3>
+        <h4>品保-甲狀腺攝取儀（CAPINTEC CAPTUS 4000e，B1 核醫科第二造影室，使用當天執行）</h4>
+        <ul>
+          <li>Cs-137 Efficiency<span class="qa-std">；合格標準：依原廠規定</span></li>
+          <li>Eu-152 Linearity<span class="qa-std">；合格標準：依原廠規定</span></li>
+          <li>Cs-137 Constancy<span class="qa-std">；合格標準：依原廠規定</span></li>
+        </ul>
+      </section>
     </div>
   </details>
 </div>
@@ -605,7 +614,8 @@
     {id:"myospect", name:"MyoSPECT", short:"MyoSPECT", type:"心臟 SPECT"},
     {id:"hawkeye", name:"Infinia Hawkeye", short:"Infinia Hawkeye", type:"SPECT/CT"},
     {id:"intevo", name:"Symbia Intevo", short:"Symbia Intevo", type:"SPECT/CT"},
-    {id:"omni", name:"Omni Legend", short:"Omni Legend", type:"PET/CT"}
+    {id:"omni", name:"Omni Legend", short:"Omni Legend", type:"PET/CT"},
+    {id:"i131probe", name:"I-131 Probe", short:"I-131 Probe", type:"甲狀腺攝取儀"}
   ];
   var RESULT_LABEL = {pass:"合格", abnormal:"異常", notdone:"N/A"};
   var WD = ["日","一","二","三","四","五","六"];
@@ -645,7 +655,7 @@
     if (!d) return DEFAULT_EXECUTOR;
     var code = SCHEDULE_2027[iso(d)];
     if (!code) return DEFAULT_EXECUTOR;
-    return STAFF[Number(code.charAt(machineIdx))] || DEFAULT_EXECUTOR;
+    return STAFF[Number(code.charAt(machineIdx===5?2:machineIdx))] || DEFAULT_EXECUTOR; /* Probe 照 Infinia */
   }
   var RECORD_START = "2026-12-01"; /* 紀錄起始日，之前不計未確認 */
   /* 平日休診日：2026-12-25 行憲紀念日；2027 依亞東紀念醫院國定假日行事曆
@@ -682,7 +692,7 @@
     /* result 白名單化：DB 值只允許 pass/abnormal/notdone（na 相容），未知值視為 N/A，
        之後拼 class / RESULT_LABEL 查表都只會拿到列舉值 */
     var result = m.result==="pass"||m.result==="abnormal"||m.result==="notdone" ? m.result
-      : m.result==="na" ? "notdone" : (m.result ? "notdone" : "pass");
+      : m.result==="na" ? "notdone" : (m.result||i>=5 ? "notdone" : "pass"); /* 舊紀錄無 Probe 顯示 N/A */
     return {id:MACHINES[i].id, result:result, executor:String(m.executor||""),
       note:String(m.note||""),
       analysis:String(m.analysis || (result==="abnormal" ? (m.note||"") : "")),
@@ -696,7 +706,7 @@
     return {
       editing:false, holiday:d?isHoliday(d):false, time:DEFAULT_TIME,
       machines: MACHINES.map(function(m,i){
-        return {id:m.id, result:"pass", executor:scheduleExecutor(d,i), note:"",
+        return {id:m.id, result:i===5?"notdone":"pass", executor:scheduleExecutor(d,i), note:"",
                 analysis:"", improvement:"", recovery:""};
       })
     };
@@ -971,7 +981,7 @@
       selDetail = "休假日待儲存";
     } else {
       selStatus = "未確認"; selClass = "pending";
-      selDetail = "五台待確認";
+      selDetail = "六台待確認";
     }
     el.selectedStatus.textContent = selStatus;
     el.selectedStatus.className = "selected-status "+selClass;
@@ -1188,8 +1198,9 @@
       } else if (rec){
         kind = rec.machines.some(function(m){ return m.result==="abnormal"; }) ? "abnormal" : "pass";
         summary.confirmed++; summary[kind]++;
-        cells = rec.machines.map(function(m){
-          return {result:m.result, status:label[m.result], executor:m.executor||""};
+        cells = machines.map(function(_,i){
+          var m = rec.machines[i] || {result:"notdone", executor:""}; /* 舊紀錄無第六台顯示 N/A */
+          return {result:m.result, status:label[m.result]||"N/A", executor:m.executor||""};
         });
         rec.machines.forEach(function(m,i){
           var analysis = m.analysis || (m.result==="abnormal" ? (m.note||"") : "");
@@ -1289,7 +1300,8 @@
       return "<c r=\""+ref+"\" s=\""+s+"\" t=\"inlineStr\"><is>"
         + cell.runs.map(runXml).join("") + "</is></c>";
     }
-    var COLS = ["A","B","C","D","E","F","G","H","I","J","K"];
+    var COLS = ["A","B","C","D","E","F","G","H","I","J","K","L"];
+    var machineCount = exp.headers.length-6, lastCol = COLS[exp.headers.length-1];
     var sheetRows = [];
     function pushRow(height, cells){
       var r = sheetRows.length+1;
@@ -1311,7 +1323,7 @@
         {runs:[{t:row.weekday, sz:11, color:grey?"C2A98C":"2B2118"}], fill:rowFill},
         {runs:[{t:row.time||"—", sz:11, color:grey?"C2A98C":"2B2118"}], fill:rowFill}
       ];
-      for (var mi=0; mi<5; mi++){
+      for (var mi=0; mi<machineCount; mi++){
         if (row.cells){
           var c = row.cells[mi];
           cells.push({
@@ -1354,18 +1366,18 @@
       },0);
       pushRow(Math.max(30, estLines*15+9), cells);
     });
-    var widths = [13,7,9,17,17,17,17,17,36,36,20];
+    var widths = [13,7,9].concat(Array(machineCount).fill(17),[36,36,20]);
     var sheetXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
       + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
       + "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"
-      + "<dimension ref=\"A1:K"+sheetRows.length+"\"/>"
+      + "<dimension ref=\"A1:"+lastCol+sheetRows.length+"\"/>"
       + "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"4\" topLeftCell=\"A5\" activePane=\"bottomLeft\" state=\"frozen\"/><selection pane=\"bottomLeft\" activeCell=\"A5\" sqref=\"A5\"/></sheetView></sheetViews>"
       + "<sheetFormatPr defaultRowHeight=\"15\"/>"
       + "<cols>"+widths.map(function(w,i){
           return "<col min=\""+(i+1)+"\" max=\""+(i+1)+"\" width=\""+w+"\" customWidth=\"1\"/>";
         }).join("")+"</cols>"
       + "<sheetData>"+sheetRows.join("")+"</sheetData>"
-      + "<mergeCells count=\"3\"><mergeCell ref=\"A1:K1\"/><mergeCell ref=\"A2:K2\"/><mergeCell ref=\"A3:K3\"/></mergeCells>"
+      + "<mergeCells count=\"3\"><mergeCell ref=\"A1:"+lastCol+"1\"/><mergeCell ref=\"A2:"+lastCol+"2\"/><mergeCell ref=\"A3:"+lastCol+"3\"/></mergeCells>"
       + "<pageMargins left=\"0.3\" right=\"0.3\" top=\"0.4\" bottom=\"0.4\" header=\"0.2\" footer=\"0.2\"/>"
       + "<pageSetup paperSize=\"9\" orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>"
       + "</worksheet>";
@@ -1517,12 +1529,14 @@
       ["每日品保-SPECT（NM 530c、MyoSPECT、Infinia Hawkeye、Symbia Intevo）",
        "目視檢查：儀器外觀、指示燈、攝影機臂、檢查床、電腦連線、影像收集、安全連鎖；Touch pad 與緊急停止測試；能峰偵測：Tc-99m、Co-57；影像均勻度：Co-57 平面射源整體均勻度或 Tc-99m 點射源內在均勻度。合格標準：依原廠規定。"],
       ["每日品保-PET（Omni Legend）",
-       "Daily QA Check（Ge-68 環狀假體射源）；合格標準：系統判定合格（依原廠規定）。"]
+       "Daily QA Check（Ge-68 環狀假體射源）；合格標準：系統判定合格（依原廠規定）。"],
+      ["品保-甲狀腺攝取儀（I-131 Probe，CAPINTEC CAPTUS 4000e，B1 核醫科第二造影室，使用當天執行）",
+       "Cs-137 Efficiency；Eu-152 Linearity；Cs-137 Constancy。合格標準：依原廠規定。"]
     ];
-    var colW = [86,54,126,126,126,126,126]; /* 日期 時間 五台 */
+    var colW = [86,54,105,105,105,105,105,105]; /* 日期 時間 六台 */
     var colX = [], cx0 = M;
     colW.forEach(function(w){ colX.push(cx0); cx0 += w; });
-    var machineNames = exp.headers.slice(3,8);
+    var machineNames = exp.headers.slice(3,9);
     var aColW = [64,150,210,210,76]; /* 日期 機器 分析 改進 復歸 */
     var aColX = [], ax0 = M;
     aColW.forEach(function(w){ aColX.push(ax0); ax0 += w; });
@@ -1624,7 +1638,7 @@
           ctx.fillText(row.dateLabel+"（"+row.weekday+"）", colX[0]+colW[0]/2, y+h/2+4);
           ctx.font = "400 11px "+FONT;
           ctx.fillText(row.time||"—", colX[1]+colW[1]/2, y+h/2+4);
-          for (var mi=0;mi<5;mi++){
+          for (var mi=0;mi<6;mi++){
             var ccx = colX[2+mi]+colW[2+mi]/2;
             if (row.cells){
               var c = row.cells[mi];
