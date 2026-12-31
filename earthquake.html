@@ -263,6 +263,12 @@ details.card[open] summary::after{content:"▴"}
 label{font-weight:400}
 input{padding:9px 10px;border-radius:10px}
 @media(min-width:641px){.wrap{padding-top:20px}}
+@media(max-width:640px){
+  .people{display:flex;gap:8px;margin-top:10px}
+  .people .row{flex:1;min-width:0;margin-top:0;gap:6px}
+  .people label{font-size:12.5px}
+  .people input,.people select{padding:9px 6px;font-size:13.5px}
+}
 /* 電腦版排版收斂（2026-12-31）：內容置中限寬、卡片比例與間距一致，手機平板不動 */
 @media(min-width:1025px){
   .wrap{max-width:720px;padding:24px 0 96px}
@@ -354,8 +360,10 @@ input{padding:9px 10px;border-radius:10px}
             <button type="button" id="int1">5弱級以上</button>
           </div></div>
         <div class="level-badge" id="levelBadge"></div>
+        <div class="people">
         <div class="row"><label for="reporterName">通報人員</label><input id="reporterName" readonly value=""></div>
         <div class="row"><label for="inspector">巡檢人員</label><select id="inspector"><option>黃兆駿</option><option>陳雅凰</option><option>賴佳玟</option><option>李柏葦</option><option>張哲瑋</option></select></div>
+        </div>
       </div>
 
       <div class="card"><h2>設備巡檢 <span class="sum" id="sumPill"></span><button type="button" class="allok" id="allOkBtn">全部正常</button></h2>
