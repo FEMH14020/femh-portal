@@ -651,9 +651,15 @@
     "-07:41023,12-08:41023,12-09:41023,12-13:12430,12-14:12430,12-15:12430,12-16:12430,12-17:12430,12-20:23104,12-2" +
     "1:23104,12-22:23104,12-23:23104,12-27:30241,12-28:30241,12-29:30241,12-30:30241"
   ).split(",").reduce(function(acc,p){ acc["2027-"+p.slice(0,5)] = p.slice(6); return acc; },{});
+  /* 2026 年 12 月班表執行人預設（來源：2026 年 12 月放射師班表照片） */
+  var SCHEDULE_2026_12 = (
+    "12-01:23104,12-02:23104,12-03:23104,12-04:23104,12-07:30241,12-08:30241,12-09:30241,12-10:30241,12-11:30241," +
+    "12-14:04312,12-15:04312,12-16:04312,12-17:04312,12-18:04312,12-21:41023,12-22:41023,12-23:41023,12-24:41023," +
+    "12-28:12430,12-29:12430,12-30:12430,12-31:12430"
+  ).split(",").reduce(function(acc,p){ acc["2026-"+p.slice(0,5)] = p.slice(6); return acc; },{});
   function scheduleExecutor(d, machineIdx){
     if (!d) return DEFAULT_EXECUTOR;
-    var code = SCHEDULE_2027[iso(d)];
+    var code = SCHEDULE_2027[iso(d)] || SCHEDULE_2026_12[iso(d)];
     if (!code) return DEFAULT_EXECUTOR;
     return STAFF[Number(code.charAt(machineIdx===5?2:machineIdx))] || DEFAULT_EXECUTOR; /* Probe 照 Infinia */
   }
