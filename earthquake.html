@@ -94,7 +94,7 @@ textarea{min-height:76px;resize:vertical}
 .rec-title{font-weight:900;font-size:17px}
 .rec-who{font-weight:900;text-align:right;white-space:nowrap}
 .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;vertical-align:2px;margin-left:6px}
-.b-normal{background:#E3F2E7;color:#137547}.b-tracking{background:#FFF1D6;color:#8A5A00}.b-resolved{background:#E6EDF7;color:#2F5D8A}
+.b-normal{background:#E3F2E7;color:#137547}
 .detail{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;cursor:default}
 .detail table{width:100%;border-collapse:collapse;font-size:15px}
 .detail td,.detail th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
@@ -141,7 +141,7 @@ textarea{min-height:76px;resize:vertical}
 .submitbar{position:sticky;bottom:12px;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;background:rgba(247,243,236,.92);backdrop-filter:blur(6px);padding:10px;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 34px rgba(90,50,20,.18)}
 @media(max-width:480px){.submitbar{grid-template-columns:1fr 1fr 1.3fr}.submitbar .btn{padding:13px 8px}}
 
-/* ── 追蹤 ── */
+
 .track{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:18px;padding:16px 18px;margin-bottom:12px;background:#FFFCF7}
 .track .equip{font-weight:900;font-size:18px}
 .track .anom-txt{color:var(--bad);font-weight:700}
@@ -178,6 +178,74 @@ textarea{min-height:76px;resize:vertical}
 .doc .supp{border:1px solid #D8CFC4;border-radius:12px;padding:14px 16px;min-height:64px;line-height:1.8;font-size:15px;white-space:pre-wrap}
 .doc .supp:empty::after{content:"（無）";color:#A99B8E}
 .doc-foot{margin-top:auto;padding-top:10px;border-top:1px solid #E5DCD0;font-size:11.5px;color:#A99B8E;display:flex;justify-content:space-between;gap:12px}
+
+/* ── 緊湊版（2026-12-31 預覽規格）── */
+body{background:#F5F0E6;color:#2b2118;font-weight:300}
+.hero{display:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 96px}
+.topbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ead9c2;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 2px 10px rgba(90,50,0,.08);position:sticky;top:10px;z-index:5;margin-bottom:12px}
+.topbar b{font-size:16px;font-weight:600;white-space:nowrap}
+.topbar .back{color:#C2410C;text-decoration:none;font-size:14px;white-space:nowrap}
+.topbar .hi{margin-left:auto;font-size:13px;color:#8a6d4f;white-space:nowrap}
+.topbar button{border:0;background:#C2410C;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.card{background:#fff;border:1px solid #ead9c2;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:none}
+.card h2{font-size:14px;margin:0 0 10px;color:#C2410C;font-weight:600;font-family:inherit}
+.nav{display:flex;gap:6px;margin:0 2px 12px;background:none;padding:0}
+.nav button{flex:1;border:1px solid #ead9c2;background:#fff;border-radius:999px;padding:8px 4px;font-size:13px;color:#6b5138;font-weight:400}
+.nav button.on{background:#C2410C;color:#fff;border-color:#C2410C;box-shadow:none}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}.row:first-of-type{margin-top:0}
+.row label{font-size:13px;color:#6b5138;white-space:nowrap;margin:0;font-weight:400}
+.row input,.row select{flex:1;min-width:0;border:1px solid #e3d2ba;border-radius:10px;padding:9px 10px;font-size:14px;background:#fffdf8;font-family:inherit;width:auto}
+.seg{display:flex;background:#f3e8d7;border-radius:999px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 4px;font-size:13px;color:#6b5138;cursor:pointer;font-weight:400}
+.seg button.on{background:#C2410C;color:#fff;font-weight:600}
+.level-badge{display:none;font-size:12px;color:#C2410C;margin-top:8px;background:none;padding:0;font-weight:400}
+.level-badge.show{display:block}
+.items{display:block;margin-top:0}
+.item{display:flex;align-items:center;gap:8px;padding:9px 2px;border:0;border-bottom:1px solid #f0e2cd;border-radius:0;background:none;flex-wrap:wrap}
+.item:last-child{border-bottom:0}
+.item h3{flex:1;font-size:14px;font-weight:400;margin:0;min-width:0}
+.item .seg{width:132px;flex:none}
+.item .seg button{padding:6px 0;font-size:13px}
+.item .seg button.on-ok{background:#15803d;color:#fff;font-weight:600}
+.item .seg button.on-bad{background:#b42318;color:#fff;font-weight:600}
+.anoms{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px;width:100%;margin:0}
+.anom{border:1px solid #e8b4ac;background:#fff5f3;color:#8c2b1f;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;font-weight:400}
+.anom.on{background:#b42318;color:#fff;border-color:#b42318}
+textarea{width:100%;border:1px solid #e3d2ba;border-radius:10px;padding:9px 10px;font-size:14px;min-height:56px;resize:vertical;background:#fffdf8;font-family:inherit}
+.filebox{display:flex;align-items:center;gap:8px;margin-top:8px;border:1px dashed #d9bd93;border-radius:10px;padding:9px 12px;font-size:13px;color:#6b5138;cursor:pointer;font-weight:400;text-align:left}
+.fab{position:fixed;right:16px;bottom:18px;z-index:6;display:flex;gap:8px;align-items:center}
+.fab .ghost{background:#fff;color:#6b5138;border:1px solid #ead9c2;border-radius:999px;padding:12px 18px;font-size:14px;box-shadow:0 4px 14px rgba(90,50,0,.15);cursor:pointer}
+.fab .save{background:#C2410C;color:#fff;border:0;border-radius:999px;padding:14px 26px;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(194,65,12,.4);cursor:pointer}
+.fab .save:disabled{opacity:.6}
+.sum{font-size:12px;color:#8a6d4f;font-weight:400}
+.allok{float:right;border:1px solid #ead9c2;background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;color:#6b5138;cursor:pointer}
+details.card summary{cursor:pointer;font-size:14px;color:#C2410C;font-weight:600;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"▾";float:right;color:#8a6d4f}
+details.card[open] summary::after{content:"▴"}
+.sop{font-size:13px;line-height:1.65;color:#4a3a2a;margin-top:10px}
+.sop b{color:#2b2118;font-weight:600}.sop p{margin:8px 0 2px}.sop ul{margin:2px 0 8px;padding-left:18px}
+.stats{gap:8px;margin-bottom:10px}
+.stat{border-radius:16px;padding:12px;background:#fff;color:#2b2118;border:1px solid #ead9c2;box-shadow:none}
+.stat .num{font-family:inherit;font-weight:600;font-size:24px;color:#C2410C}
+.stat .num.gold{color:#C2410C}
+.cta{border-radius:16px;padding:14px;margin-bottom:10px;background:#C2410C;box-shadow:none}
+.cta .plus{width:36px;height:36px;font-size:22px}.cta .t{font-size:16px;font-weight:600}
+.rec{border:1px solid #ead9c2;border-left:4px solid #d9bd93;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.rec.bad{border-left-color:#b42318}.rec.done{border-left-color:#d9bd93}
+.rec-title{font-weight:600;font-size:14px}.rec-who{font-weight:400;font-size:13px;color:#6b5138}
+.badge{font-size:12px;font-weight:400}
+.b-normal{background:#E3F2E7;color:#137547}.b-abnormal{background:#FDECEA;color:#b42318}
+.filters{gap:6px;margin-bottom:10px}
+.chip{border:1px solid #ead9c2;padding:6px 14px;font-size:13px;font-weight:400}
+.chip.on{background:#C2410C;border-color:#C2410C;color:#fff}
+.btn{background:#C2410C;border-radius:999px;padding:10px 20px;font-weight:600}
+.btn.ghost{background:#fff;color:#C2410C;border:1px solid #C2410C}
+.btn.small{padding:6px 14px;font-size:13px}
+label{font-weight:400}
+input{padding:9px 10px;border-radius:10px}
+@media(min-width:641px){.wrap{padding-top:20px}}
 </style>
 <!-- banner-v20261226c -->
 <style id="banner-unified-v20261226c">
@@ -202,18 +270,7 @@ textarea{min-height:76px;resize:vertical}
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="auth-chip hidden" id="authChip"><span class="hi" id="userEmail"></span><button type="button" id="logoutBtn">登出</button></div>
-  <div class="hero-inner">
-    <div>
-      <a class="back" href="index.html#radiographer">← 返回</a>
-      <div class="kicker"><a href="index.html#radiographer">核醫科數位管理平台</a></div>
-      <h1>地震<span class="line2"><span class="accent">安全</span>通報</span></h1>
-      <div class="sub">震後巡檢、歷史紀錄、追蹤結案。</div>
-    </div>
-    <img class="pic" src="assets/card-earthquake.jpg" alt="土撥鼠在地震搖晃的核醫控制室裡驚訝看著螢幕的插畫">
-  </div>
-</header>
+<div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer">← 返回</a><b>地震安全通報</b><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
 
 <main class="wrap">
   <!-- 登入 -->
@@ -236,13 +293,12 @@ textarea{min-height:76px;resize:vertical}
       <button type="button" id="navHome" class="on">首頁</button>
       <button type="button" id="navNew">新增通報</button>
       <button type="button" id="navHistory">歷史紀錄</button>
-      <button type="button" id="navTracking">追蹤管理<span class="cnt hidden" id="trackCnt"></span></button>
     </nav>
 
     <!-- 首頁 -->
     <section id="viewHome">
       <div class="stats">
-        <div class="stat"><div class="lab">待結案事項</div><div class="num gold" id="statPending">–</div><div class="sub">異常尚未結案</div></div>
+        <div class="stat"><div class="lab">異常事項</div><div class="num gold" id="statPending">–</div><div class="sub">累計異常項目</div></div>
         <div class="stat"><div class="lab">通報總數</div><div class="num" id="statTotal">–</div><div class="sub">累計通報筆數</div></div>
         <div class="stat"><div class="lab">最近通報</div><div class="num" id="statLast" style="font-size:clamp(19px,3.6vw,27px);padding-top:8px">–</div><div class="sub" id="statLastSub"></div></div>
       </div>
@@ -259,43 +315,47 @@ textarea{min-height:76px;resize:vertical}
 
     <!-- 新增通報 -->
     <form id="viewNew" class="hidden">
-      <div class="card">
-        <div class="step"><span class="no">1</span><h2>地震資訊</h2></div>
-        <label for="occurredAt">地震發生時間</label>
-        <input id="occurredAt" type="datetime-local" required>
-        <label>新北市震度</label>
-        <div class="int-grid">
-          <button type="button" class="int-card" id="int0">
-            <div class="lv">4級以上未達5弱</div><div class="ds">中階巡檢</div>
-          </button>
-          <button type="button" class="int-card" id="int1">
-            <div class="lv">5弱級以上</div><div class="ds">高階巡檢</div>
-          </button>
-        </div>
-        <span class="level-badge" id="levelBadge"></span>
+      <div class="card"><h2>地震資訊</h2>
+        <div class="row"><label for="occurredAt">發生時間</label><input id="occurredAt" type="datetime-local" required></div>
+        <div class="row"><label>新北市震度</label>
+          <div class="seg" style="flex:1">
+            <button type="button" id="int0">4級～未達5弱</button>
+            <button type="button" id="int1">5弱級以上</button>
+          </div></div>
+        <div class="level-badge" id="levelBadge"></div>
+        <div class="row"><label for="reporterName">通報人員</label><input id="reporterName" readonly value=""></div>
+        <div class="row"><label for="inspector">巡檢人員</label><select id="inspector"><option>黃兆駿</option><option>陳雅凰</option><option>賴佳玟</option><option>李柏葦</option><option>張哲瑋</option></select></div>
       </div>
 
-      <div class="card">
-        <div class="step"><span class="no">2</span><h2>設備巡檢</h2><span class="sum-pill" id="sumPill"></span></div>
+      <div class="card"><h2>設備巡檢 <span class="sum" id="sumPill"></span><button type="button" class="allok" id="allOkBtn">全部正常</button></h2>
         <div class="items" id="items"></div>
       </div>
 
-      <div class="card">
-        <div class="step"><span class="no">3</span><h2>補充與附件</h2></div>
-        <label for="supplement">補充說明</label>
+      <div class="card"><h2>補充與附件</h2>
         <textarea id="supplement" placeholder="異常處置、已通知人員等（選填）。請勿填病人姓名、病歷號等病人資料。"></textarea>
-        <label>附件</label>
-        <label class="filebox" for="attachments">
-          <span id="attachNote">＋ 加入照片或檔案</span>
-          <input id="attachments" type="file" multiple>
-        </label>
+        <label class="filebox" for="attachments"><span id="attachNote">＋ 加入照片或檔案</span><input id="attachments" type="file" multiple hidden></label>
         <div class="msg" id="formMsg"></div>
       </div>
 
-      <div class="submitbar">
-        <button type="button" class="btn ghost" id="cancelNew">取消</button>
-        <button type="button" class="btn ghost" id="previewBtn">預覽</button>
-        <button type="submit" class="btn" id="submitBtn">送出</button>
+      <details class="card"><summary>巡檢內容</summary><div class="sop">
+        <p><b>初階巡檢</b>（震度未達 4 級，不須記錄）</p>
+        <ul><li>造影室環境檢查：移除掉落物、溫溼度有無異常、有無漏水情形</li>
+        <li>電動鉛門：鉛門軌道有無變形、開關門是否正常、開關按鈕及感應器功能是否正常</li>
+        <li>儀器外觀（含周邊附屬設備）：基座外觀有無碰撞變形、機身及檢查床是否穩定無明顯搖晃位移、電線有無鬆脫、周邊設備有無毀損</li></ul>
+        <p><b>中階巡檢</b>（震度 4 級以上未達 5 弱，須記錄）</p>
+        <ul><li>初階巡檢全部項目</li>
+        <li>基礎校正：能量尖峰測試（Energy Peak）、均勻度測試（Uniformity）、影像無明顯缺損、裂痕或蜂巢狀紋路</li>
+        <li>碘-131 廢水儲存槽：監測水位高度</li></ul>
+        <p><b>高階巡檢</b>（震度 5 弱以上，須記錄並通報輻防委員會）</p>
+        <ul><li>初階、中階巡檢全部項目</li>
+        <li>儀器效能測試：校正射源測試、CT 水假體測試（Water CT Number）</li>
+        <li>碘-131 廢水儲存槽：維修空間及淹水感知器警報測試</li></ul>
+      </div></details>
+
+      <div class="fab">
+        <button type="button" class="ghost" id="cancelNew">取消</button>
+        <button type="button" class="ghost" id="previewBtn">產生 PDF</button>
+        <button type="submit" class="save" id="submitBtn">✓ 送出通報</button>
       </div>
     </form>
 
@@ -306,12 +366,6 @@ textarea{min-height:76px;resize:vertical}
       <div id="historyList"></div>
     </section>
 
-    <!-- 追蹤管理 -->
-    <section id="viewTracking" class="card hidden">
-      <h2>追蹤管理</h2>
-      <p class="meta" style="margin:2px 0 16px">待結案追蹤事項</p>
-      <div id="trackingList"></div>
-    </section>
   </section>
 </main>
 
@@ -323,6 +377,7 @@ textarea{min-height:76px;resize:vertical}
     <div id="pdfContent"></div>
     <div class="pdf-actions">
       <button type="button" class="btn" id="pdfPrintBtn">分享</button>
+      <button type="button" class="btn ghost" id="pdfDownloadBtn">下載</button>
       <button type="button" class="btn ghost" id="pdfCloseBtn">關閉</button>
     </div>
     <p class="note" id="pdfStatus" style="margin:12px 0 0"></p>
@@ -346,7 +401,7 @@ const ITEMS = [
 ];
 const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
 const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
-const FILTERS = [["all","全部"],["tracking","待結案"],["normal","正常"],["resolved","已結案"]];
+const FILTERS = [["all","全部"],["normal","正常"],["abnormal","異常"]];
 /* 舊版曾把回報人姓名存 localStorage（eqReporter），已不用；載入時清掉殘留 */
 try{ localStorage.removeItem("eqReporter"); }catch(e){}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -363,27 +418,26 @@ let curFilter = "all";
 
 
 /* ══ 畫面切換 ══ */
-const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory", tracking:"viewTracking"};
-const NAVS  = {home:"navHome", new:"navNew", history:"navHistory", tracking:"navTracking"};
+const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory"};
+const NAVS  = {home:"navHome", new:"navNew", history:"navHistory"};
 function show(view){
   Object.entries(VIEWS).forEach(([k,id]) => $(id).classList.toggle("hidden", k !== view));
   Object.entries(NAVS).forEach(([k,id]) => $(id).classList.toggle("on", k === view));
   if(view === "home") renderHome();
   if(view === "history") renderHistory();
-  if(view === "tracking") renderTracking();
   try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){}
 }
 $("navHome").onclick = () => show("home");
 $("navNew").onclick = () => show("new");
 $("navHistory").onclick = () => show("history");
-$("navTracking").onclick = () => show("tracking");
 $("ctaNew").onclick = () => show("new");
 $("goAllHistory").onclick = () => show("history");
 $("cancelNew").onclick = () => show("home");
+$("allOkBtn").onclick = () => { itemState.forEach(s2=>s2.result="正常"); renderItems(); };
 
 function clearData(){ /* B09 登出清紀錄與草稿 */
   reports = []; selReporter = ""; profile = null; profileUid = null;
-  resetForm(); renderHome(); renderHistory(); renderTracking();
+  resetForm(); renderHome(); renderHistory();
   $("pdfContent").innerHTML = ""; $("printArea").innerHTML = "";
   closePdfPreview();
   const pw = $("password"); if(pw) pw.value = "";
@@ -392,9 +446,12 @@ function showApp(){
   const inside = !!user && !!profile;
   $("loginCard").classList.toggle("hidden", inside);
   $("authChip").classList.toggle("hidden", !inside);
+  $("logoutBtn").classList.toggle("hidden", !inside);
   $("app").classList.toggle("hidden", !inside);
   if(inside){
     $("userEmail").textContent = "Hi, " + selReporter;
+    $("reporterName").value = selReporter;
+    if([...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
     loadReports();
     show("home");
   }
@@ -431,7 +488,7 @@ function renderItems(){
     </div>`;
   }).join("");
   const badN = itemState.filter(s => s.result === "異常").length;
-  $("sumPill").innerHTML = `<span class="g">正常 ${ITEMS.length-badN}</span>　<span class="b">異常 ${badN}</span>`;
+  $("sumPill").textContent = badN ? `異常 ${badN} 項` : "全部正常";
 }
 $("items").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
@@ -451,12 +508,14 @@ function currentForm(){
     const st = itemState[i];
     inspection[it.name] = st.result === "異常" ? {result:"異常", anomaly:st.anomaly} : {result:"正常"};
   });
+  inspection._inspector = $("inspector").value;
   const t = new Date($("occurredAt").value);
   return {
     occurred_at:(isNaN(t) ? new Date() : t).toISOString(),
     intensity:selIntensity,
     inspection_level:LEVEL[selIntensity] || "",
     reporter_name:selReporter,
+    inspector_name:$("inspector").value,
     supplement:$("supplement").value.trim(),
     inspection
   };
@@ -467,6 +526,7 @@ function resetForm(){
   $("supplement").value = ""; $("attachments").value = "";
   $("attachNote").textContent = "＋ 加入照片或檔案";
   $("occurredAt").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  if(selReporter && [...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
 }
 
 /* ══ 紀錄呈現 ══ */
@@ -476,14 +536,14 @@ function openItems(r){
     .filter(([,v]) => v.result === "異常" && !v.closed);
 }
 function statusOf(r){
-  const bad = Object.values(r.inspection || {}).map(normItem).filter(v => v.result === "異常");
-  if(!bad.length) return ["normal","正常"];
-  return openItems(r).length ? ["tracking","待結案"] : ["resolved","已結案"];
+  const bad = ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v => v.result === "異常");
+  return bad.length ? ["abnormal","異常"] : ["normal","正常"];
 }
+function inspectorOf(r){ return r.inspector_name || (r.inspection && r.inspection._inspector) || r.reporter_name || ""; }
 function recCard(r, prefix){
   const [cls,label] = statusOf(r);
-  const badN = openItems(r).length;
-  return `<article class="rec${cls==="tracking"?" bad":cls==="resolved"?" done":""}" data-act="toggle" data-prefix="${esc(prefix)}" data-id="${esc(r.id)}">
+  const badN = ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v=>v.result==="異常").length;
+  return `<article class="rec${cls==="abnormal"?" bad":""}" data-act="toggle" data-prefix="${esc(prefix)}" data-id="${esc(r.id)}">
     <div class="rec-top">
       <div>
         <span class="rec-title">${fmt(r.occurred_at)}</span><span class="badge b-${cls}">${label}${badN?" "+badN+" 項":""}</span>
@@ -502,9 +562,10 @@ function toggleDetail(prefix,id){
     const v = normItem((r.inspection || {})[it.name]);
     const mark = v.result === "異常" ? "🔴" : "🟢";
     return `<tr><td>${esc(it.name)}</td><td>${mark} ${esc(v.result)}</td>
-      <td>${v.result==="異常" ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : ""}</td></tr>`;
+      <td>${v.result==="異常" ? esc(v.anomaly||"") : ""}</td></tr>`;
   }).join("");
   box.innerHTML = `<table><tr><th>巡檢項目</th><th>結果</th><th>異常狀態</th></tr>${rows}</table>
+    <p class="meta">通報人員：${esc(r.reporter_name)}｜巡檢人員：${esc(inspectorOf(r))}</p>
     ${r.supplement ? `<p>補充說明：${esc(r.supplement)}</p>` : ""}
     ${(r.attachments||[]).length ? `<p class="meta">附件：${r.attachments.map(a => esc(a.name || a)).join("、")}</p>` : ""}
     <div class="acts">
@@ -515,26 +576,22 @@ function toggleDetail(prefix,id){
   box.classList.remove("hidden");
 };
 
-/* 紀錄卡/追蹤清單點擊委派（data 屬性帶 DB id/key，不拼 inline onclick） */
+/* 紀錄卡點擊委派（data 屬性帶 DB id/key，不拼 inline onclick） */
 function listClick(e){
   const b = e.target.closest("[data-act]"); if(!b) return;
   const act = b.dataset.act;
   if(act === "print"){ e.stopPropagation(); printReport(b.dataset.id); }
   else if(act === "remove"){ e.stopPropagation(); removeReport(b.dataset.id); }
-  else if(act === "close"){ closeItem(b.dataset.id, b.dataset.name); }
   else if(act === "toggle"){ toggleDetail(b.dataset.prefix, b.dataset.id); }
 }
-["homeList","historyList","trackingList"].forEach(id => $(id).addEventListener("click", listClick));
+["homeList","historyList"].forEach(id => $(id).addEventListener("click", listClick));
 
 function renderHome(){
-  const pending = reports.reduce((n,r) => n + openItems(r).length, 0);
+  const pending = reports.reduce((n,r) => n + ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v=>v.result==="異常").length, 0);
   $("statPending").textContent = pending;
   $("statTotal").textContent = reports.length;
   $("statLast").textContent = reports.length ? fmtDay(reports[0].occurred_at) : "—";
   $("statLastSub").textContent = reports.length ? [reports[0].reporter_name, reports[0].intensity].filter(Boolean).join("｜") : "";
-  const cnt = $("trackCnt");
-  cnt.textContent = pending;
-  cnt.classList.toggle("hidden", !pending);
   $("homeList").innerHTML = reports.length
     ? reports.slice(0,4).map(r => recCard(r,"home")).join("")
     : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
@@ -554,33 +611,6 @@ function renderHistory(){
     ? list.map(r => recCard(r,"hist")).join("")
     : `<div class="empty"><div class="big">🗂️</div>沒有符合的紀錄</div>`;
 }
-function renderTracking(){
-  const rows = [];
-  reports.forEach(r => openItems(r).forEach(([name,v]) => rows.push({r,name,v})));
-  $("trackingList").innerHTML = rows.length ? rows.map(({r,name,v}) => `
-    <article class="track">
-      <div>
-        <div class="equip">${esc(name)}</div>
-        <div class="anom-txt">${esc(v.anomaly || "異常")}</div>
-        <div class="meta">${esc(r.reporter_name)}｜${fmt(r.occurred_at)}</div>
-      </div>
-      <div class="right">
-        <button type="button" class="btn small" data-act="close" data-id="${esc(r.id)}" data-name="${esc(name)}">已結案</button>
-      </div>
-    </article>`).join("")
-    : `<div class="empty"><div class="big">✅</div>目前沒有待結案事項</div>`;
-}
-async function closeItem(id,name){
-  const r = reports.find(x => x.id === id); if(!r) return;
-  const inspection = {...r.inspection};
-  inspection[name] = {...normItem(inspection[name]), closed:true, closed_at:new Date().toISOString()};
-  const {data, error} = await db.from("earthquake_reports")
-    .update({inspection, status:openItems({...r,inspection}).length ? "tracking" : "resolved", updated_at:new Date().toISOString()})
-    .eq("id", id).select("id");
-  if(error){ alert("結案失敗：" + error.message); return; }
-  if(!data || !data.length){ alert("結案未生效：僅紀錄本人或管理者可修改。"); await loadReports(); renderTracking(); return; }
-  await loadReports(); renderTracking();
-};
 async function removeReport(id){
   const r = reports.find(x => x.id === id);
   if(!r || !user || !profile) return;
@@ -597,33 +627,38 @@ async function removeReport(id){
 /* ══ PDF（列印存檔） ══ */
 function printHTML(r){
   const vals = ITEMS.map(it => normItem((r.inspection || {})[it.name]));
-  const badN = vals.filter(v => v.result === "異常").length;
   const rows = ITEMS.map((it,i) => {
     const v = vals[i], bad = v.result === "異常";
-    return `<tr class="${bad?"bad":""}"><td>${i+1}</td><td><b>${esc(it.name)}</b></td>
-      <td class="st ${bad?"bad":"ok"}"><span class="dot ${bad?"bad":"ok"}"></span>${esc(v.result)}</td>
-      <td>${bad ? esc(v.anomaly||"") + (v.closed ? "（已結案）" : "") : "—"}</td></tr>`;
+    return `<tr class="${bad?"bad":""}"><td><b>${esc(it.name)}</b></td>
+      <td class="st ${bad?"":"ok"}" style="text-align:center">${bad?"□":"☑"}</td>
+      <td class="st ${bad?"bad":""}" style="text-align:center">${bad?"☑":"□"}</td>
+      <td>${bad ? esc(v.anomaly||"") : ""}</td></tr>`;
   }).join("");
+  const sopRows = [
+    ["初階巡檢","未達 4 級，不須記錄","造影室環境（掉落物、溫溼度、漏水）；電動鉛門（軌道、開關門、按鈕感應器）；儀器外觀（基座、機身檢查床、電線、周邊設備）"],
+    ["中階巡檢","4 級～未達 5 弱，須記錄","初階全部項目；基礎校正（Energy Peak、Uniformity、影像缺損／裂痕／蜂巢紋）；碘-131 廢水儲存槽監測水位"],
+    ["高階巡檢","5 弱以上，須記錄並通報輻防委員會","初階、中階全部項目；儀器效能測試（校正射源、CT 水假體）；廢水儲存槽維修空間及淹水感知器警報測試"]
+  ].map(g=>`<tr><td><b>${g[0]}</b></td><td>${g[1]}</td><td>${g[2]}</td></tr>`).join("");
   return `<div class="doc">
-    <div class="doc-top">
-      <div><div class="doc-org">亞東紀念醫院　核子醫學科</div><div class="doc-title">地震安全通報記錄</div></div>
-    </div>
-    <h3>通報資訊</h3>
+    <div style="text-align:center;color:#6b5138;font-size:13px">亞東紀念醫院　核子醫學科</div>
+    <div style="text-align:center;font-size:clamp(20px,4vw,28px);font-weight:600;margin:6px 0 10px">地震後儀器設備巡檢通報表</div>
+    <div style="height:2.5px;background:#C2410C;margin-bottom:16px"></div>
     <table class="meta">
-      <tr><th>發生時間</th><td>${fmt(r.occurred_at)}</td><th>回報人</th><td>${esc(r.reporter_name)}</td></tr>
-      <tr><th>新北市震度</th><td>${esc(r.intensity || "—")}</td><th>巡檢層級</th><td>${esc(r.inspection_level || "—")}</td></tr>
+      <tr><th>發生時間</th><td>${fmt(r.occurred_at)}</td><th>新北市震度</th><td>${esc(r.intensity || "未選")}</td></tr>
+      <tr><th>巡檢層級</th><td>${esc(r.inspection_level || "—")}</td><th>通報人員</th><td>${esc(r.reporter_name)}</td></tr>
+      <tr><th>巡檢人員</th><td>${esc(inspectorOf(r))}</td><th></th><td></td></tr>
     </table>
-    <h3>設備巡檢結果</h3>
-    <table class="insp"><tr><th style="width:8%">項次</th><th>巡檢項目</th><th style="width:18%">結果</th><th style="width:34%">異常狀態</th></tr>${rows}</table>
-    <div class="summary">
-      <div class="sum ok"><b>${ITEMS.length-badN}</b>項正常</div>
-      <div class="sum bad"><b>${badN}</b>項異常${badN ? "，待追蹤處理" : ""}</div>
+    <h3 style="color:#C2410C">一、設備巡檢結果</h3>
+    <table class="insp"><tr><th>設備名稱</th><th style="width:12%;text-align:center">正常</th><th style="width:12%;text-align:center">異常</th><th style="width:30%">異常說明</th></tr>${rows}</table>
+    <h3 style="color:#C2410C">二、巡檢內容（依巡檢 SOP）</h3>
+    <table class="insp"><tr><th style="width:16%">巡檢階段</th><th style="width:26%">啟動時機</th><th>巡檢項目與內容</th></tr>${sopRows}</table>
+    <h3 style="color:#C2410C">三、補充說明與異常處置</h3>
+    <div class="supp">${esc(r.supplement || "無")}</div>
+    ${(r.attachments||[]).length ? `<h3 style="color:#C2410C">附件</h3><div class="supp" style="min-height:0">${esc(r.attachments.map(a=>a.name||a).join("、"))}</div>` : ""}
+    <div style="display:flex;gap:40px;margin-top:22px;font-size:14px">
+      <span>通報人員：${esc(r.reporter_name)}</span><span>巡檢人員：${esc(inspectorOf(r))}</span>
     </div>
-    <h3>補充說明</h3>
-    <div class="supp">${esc(r.supplement || "")}</div>
-    <h3>附件</h3>
-    <div class="supp" style="min-height:0">${esc((r.attachments||[]).map(a=>a.name||a).join("、"))}</div>
-    <div class="doc-foot"><span>核醫科數位管理平台</span><span>本表由系統產生</span></div>
+    <div class="doc-foot"><span></span><span>第 1 頁 / 共 1 頁</span><span>W14020-03-001 2025-02-18</span></div>
   </div>`;
 }
 /* 頁內預覽先顯示；存檔改產生真正的 PDF 檔（iPhone 分享面板／下載），不依賴 window.print */
@@ -662,60 +697,45 @@ function wrapText(ctx, text, maxW){
   return lines;
 }
 function reportCanvas(r){
-  const W = 1654, H = 2339, M = 130; /* A4 @200dpi */
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const x = c.getContext("2d");
-  const INK="#1F1A17", MUT="#7A6A5E", LINE="#D8CFC4", RED="#B4232A", DARK="#33231B", GREEN="#137547", BAD="#C0272D";
-  x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.textBaseline="top";
-  const F=(size,bold,serif)=>`${bold?"900 ":"400 "}${size}px ${serif?'"Noto Serif TC","Songti TC",serif':'"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'}`;
-  const vals=ITEMS.map(it=>normItem((r.inspection||{})[it.name]));
-  const badN=vals.filter(v=>v.result==="異常").length;
-  let y=M;
-  x.fillStyle="#8A6D5C"; x.font=F(30,true); x.fillText("亞 東 紀 念 醫 院　核 子 醫 學 科",M,y); y+=52;
-  x.fillStyle=INK; x.font=F(76,true,true); x.fillText("地震安全通報記錄",M,y);
-  y+=118; x.fillStyle=RED; x.fillRect(M,y,W-M*2,7); y+=56;
-  const section=t=>{ x.fillStyle=RED; x.font=F(34,true); x.fillText(t,M,y); y+=62; };
-  const cell=(cx,cy,w,h,fill)=>{ if(fill){x.fillStyle=fill;x.fillRect(cx,cy,w,h);} x.strokeStyle=LINE;x.lineWidth=2;x.strokeRect(cx,cy,w,h); };
-  section("通 報 資 訊");
-  const mw=[265,432,265,432], meta=[["發生時間",fmt(r.occurred_at),"回報人",r.reporter_name||""],["新北市震度",r.intensity||"—","巡檢層級",r.inspection_level||"—"]];
-  meta.forEach(row=>{ let cx=M; row.forEach((t,i)=>{ cell(cx,y,mw[i],86,i%2?"":"#F7F1E8");
-    x.fillStyle=i%2?INK:"#5C4A3D"; x.font=F(36,i%2===0); x.fillText(String(t),cx+26,y+22); cx+=mw[i]; }); y+=86; });
-  y+=52; section("設 備 巡 檢 結 果");
-  const iw=[110,620,250,414];
-  let cx=M; ["項次","巡檢項目","結果","異常狀態"].forEach((t,i)=>{ cell(cx,y,iw[i],84,DARK);
-    x.fillStyle="#FFF7EA"; x.font=F(34,true); x.fillText(t,cx+26,y+22); cx+=iw[i]; }); y+=84;
-  ITEMS.forEach((it,i)=>{ const v=vals[i], bad=v.result==="異常"; let cx2=M;
-    const cells=[String(i+1),it.name,"",bad?(v.anomaly||"")+(v.closed?"（已結案）":""):"—"];
-    cells.forEach((t,j)=>{ cell(cx2,y,iw[j],92,bad?"#FDF0EF":(i%2?"#FCFAF6":""));
-      x.fillStyle=INK; x.font=F(37,j===1); if(t) x.fillText(t,cx2+26,y+24); cx2+=iw[j]; });
-    const sx=M+iw[0]+iw[1]+26;
-    x.fillStyle=bad?BAD:"#1B8A4B"; x.beginPath(); x.arc(sx+10,y+46,11,0,7); x.fill();
-    x.fillStyle=bad?BAD:GREEN; x.font=F(37,true); x.fillText(v.result,sx+36,y+24);
-    y+=92; });
-  y+=34;
-  [[`${ITEMS.length-badN} 項正常`,GREEN],[`${badN} 項異常${badN?"，待追蹤處理":""}`,BAD]].forEach(([t,col],i)=>{
-    const bx=M+i*712; x.strokeStyle=LINE; x.lineWidth=2;
-    x.beginPath(); x.roundRect(bx,y,682,104,22); x.stroke();
-    x.fillStyle=col; x.font=F(52,true); x.fillText(t.split(" ")[0],bx+36,y+22);
-    x.fillStyle="#5C4A3D"; x.font=F(36); x.fillText(t.slice(t.indexOf(" ")+1),bx+36+x.measureText(t.split(" ")[0]).width+22,y+34);
-  });
-  y+=156; section("補 充 說 明");
-  x.font=F(37);
-  const suppLines=wrapText(x,r.supplement||"（無）",W-M*2-56);
-  const suppH=Math.max(150,suppLines.length*58+48);
-  x.strokeStyle=LINE; x.beginPath(); x.roundRect(M,y,W-M*2,suppH,22); x.stroke();
-  x.fillStyle=r.supplement?INK:"#A99B8E"; x.font=F(37);
-  suppLines.forEach((l,i)=>x.fillText(l,M+28,y+26+i*58));
-  y+=suppH+52; section("附 件");
-  x.font=F(37);
-  const attLines=wrapText(x,(r.attachments||[]).map(a=>a.name||a).join("、")||"（無）",W-M*2-56);
-  const attH=Math.max(110,attLines.length*58+48);
-  x.strokeStyle=LINE; x.beginPath(); x.roundRect(M,y,W-M*2,attH,22); x.stroke();
-  x.fillStyle=(r.attachments||[]).length?INK:"#A99B8E";
-  attLines.forEach((l,i)=>x.fillText(l,M+28,y+26+i*58));
-  x.strokeStyle="#E5DCD0"; x.beginPath(); x.moveTo(M,H-M-52); x.lineTo(W-M,H-M-52); x.stroke();
-  x.fillStyle="#A99B8E"; x.font=F(27); x.fillText("核醫科數位管理平台",M,H-M-30);
-  x.textAlign="right"; x.fillText("本表由系統產生",W-M,H-M-30); x.textAlign="left";
+  const W=1190,H=1684,S=1,M=84;
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");
+  const F='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',INK="#2b2118",OR="#c2410c",LINE="#c9b299",LBL="#f7ecdc",MUT="#6b5138";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+  const rect=(a,b,w,h,fill)=>{if(fill){x.fillStyle=fill;x.fillRect(a,b,w,h)}x.strokeStyle=LINE;x.lineWidth=1.6;x.strokeRect(a,b,w,h)};
+  const txt=(t,a,b,size=22,weight=300,color=INK,align="left")=>{x.fillStyle=color;x.font=weight+" "+size+"px "+F;x.textAlign=align;x.fillText(t,a,b);x.textAlign="left"};
+  let y=88;
+  txt("亞東紀念醫院　核子醫學科",W/2,y,26,300,MUT,"center");y+=60;
+  txt("地震後儀器設備巡檢通報表",W/2,y,42,600,INK,"center");y+=28;
+  x.fillStyle=OR;x.fillRect(M,y,W-M*2,5);y+=44;
+  const info=[["發生時間",fmt(r.occurred_at),"新北市震度",r.intensity||"未選"],["巡檢層級",r.inspection_level||"—","通報人員",r.reporter_name||""],["巡檢人員",inspectorOf(r),"",""]];
+  const cw=[172,339,172,339];let ix=M;
+  info.forEach(row=>{ix=M;row.forEach((cell,i)=>{rect(ix,y,cw[i],52,i%2?"#fff":LBL);txt(cell,ix+(i%2?20:cw[i]/2),y+34,22,i%2?300:600,i%2?INK:MUT,i%2?"left":"center");ix+=cw[i]});y+=52});
+  y+=40;txt("一、設備巡檢結果",M,y,26,600,OR);y+=20;
+  const cols=[M,M+440,M+580,M+720],widths=[440,140,140,302];
+  ["設備名稱","正常","異常","異常說明"].forEach((h,i)=>{rect(cols[i],y,widths[i],48,LBL);txt(h,cols[i]+widths[i]/2,y+32,22,600,MUT,"center")});y+=48;
+  ITEMS.forEach(it=>{const v=normItem((r.inspection||{})[it.name]),bad=v.result==="異常";
+    rect(cols[0],y,widths[0],48);txt(it.name,cols[0]+20,y+32,22);
+    rect(cols[1],y,widths[1],48);txt(bad?"□":"☑",cols[1]+widths[1]/2,y+32,26,bad?300:600,bad?MUT:"#15803d","center");
+    rect(cols[2],y,widths[2],48);txt(bad?"☑":"□",cols[2]+widths[2]/2,y+32,26,bad?600:300,bad?"#b42318":MUT,"center");
+    rect(cols[3],y,widths[3],48);if(bad)txt(v.anomaly||"",cols[3]+16,y+32,21,600,"#b42318");
+    y+=48});
+  y+=40;txt("二、巡檢內容（依巡檢 SOP）",M,y,26,600,OR);y+=20;
+  const sop=[["初階巡檢","未達 4 級，不須記錄","造影室環境（掉落物、溫溼度、漏水）；電動鉛門（軌道、開關門、按鈕感應器）；儀器外觀（基座、機身檢查床、電線、周邊設備）"],["中階巡檢","4 級～未達 5 弱，須記錄","初階全部項目；基礎校正（Energy Peak、Uniformity、影像缺損／裂痕／蜂巢紋）；碘-131 廢水儲存槽監測水位"],["高階巡檢","5 弱以上，須記錄並通報輻防委員會","初階、中階全部項目；儀器效能測試（校正射源、CT 水假體）；廢水儲存槽維修空間及淹水感知器警報測試"]];
+  const sc=[M,M+164,M+436],sw=[164,272,586];
+  ["巡檢階段","啟動時機","巡檢項目與內容"].forEach((h,i)=>{rect(sc[i],y,sw[i],44,LBL);txt(h,sc[i]+sw[i]/2,y+30,21,600,MUT,"center")});y+=44;
+  sop.forEach(g=>{x.font="300 20px "+F;const lines=wrapText(x,g[2],sw[2]-32),h=Math.max(60,lines.length*28+20);
+    rect(sc[0],y,sw[0],h);txt(g[0],sc[0]+sw[0]/2,y+h/2+8,21,600,INK,"center");
+    rect(sc[1],y,sw[1],h);x.font="300 19px "+F;wrapText(x,g[1],sw[1]-28).forEach((l,i)=>txt(l,sc[1]+14,y+32+i*26,19,300,MUT));
+    rect(sc[2],y,sw[2],h);lines.forEach((l,i)=>txt(l,sc[2]+16,y+32+i*28,20));
+    y+=h});
+  y+=40;txt("三、補充說明與異常處置",M,y,26,600,OR);y+=20;
+  rect(M,y,W-M*2,104);const note=(r.supplement||"").trim();
+  x.font="300 22px "+F;wrapText(x,note||"無",W-M*2-40).slice(0,3).forEach((l,i)=>txt(l,M+20,y+36+i*30,22,300,note?INK:MUT));y+=104;
+  y+=56;txt("通報人員："+(r.reporter_name||""),M,y,22,600,MUT);
+  txt("巡檢人員："+inspectorOf(r),M+540,y,22,600,MUT);
+  txt("第 1 頁 / 共 1 頁",W/2,H-60,18,300,MUT,"center");
+  txt("W14020-03-001 2025-02-18",W-M,H-60,18,300,MUT,"right");
   return c;
 }
 function canvasToPdfBlob(canvas){
@@ -794,6 +814,18 @@ $("pdfPrintBtn").onclick = async () => {
   }finally{
     btn.disabled = false; btn.textContent = "分享";
   }
+};
+$("pdfDownloadBtn").onclick = async () => {
+  const r = pdfReport || currentForm();
+  try{
+    const blob = await canvasToPdfBlob(reportCanvas(r));
+    const name = "地震安全通報-" + String(r.occurred_at || new Date().toISOString()).slice(0,10) + ".pdf";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    $("pdfStatus").textContent = "PDF 已下載：" + name;
+  }catch(e){ $("pdfStatus").textContent = "PDF 產生失敗，請再按一次。"; }
 };
 function printReport(id){
   const r = reports.find(x => x.id === id); if(!r) return;
