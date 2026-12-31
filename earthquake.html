@@ -685,7 +685,7 @@ main.wrap textarea{min-height:48px}
       <span class="today-label">今日</span>
       <span class="today-date" id="todayDate">—</span>
       <span class="today-detail" id="todayDetail"></span>
-      <span class="status-pill" id="todayStatus" role="status">無事件通報紀錄</span>
+      <span class="status-pill" id="todayStatus" role="status">無通報紀錄</span>
     </section>
 
     <!-- 2. 預設填寫通報內容 -->
@@ -717,21 +717,8 @@ main.wrap textarea{min-height:48px}
       </div>
     </form>
 
-    <!-- 4. 事件統計（左）＋匯出紀錄（右），電腦並排、手機上下，照 qc.html -->
+    <!-- 4. 匯出紀錄（左）＋事件統計（右），電腦並排、手機上下 -->
     <div class="secondary-grid">
-      <section class="card secondary-card" aria-label="事件統計">
-        <div class="card-top"><p class="stats-label">事件統計</p>
-          <div class="range-seg" role="group" aria-label="統計範圍">
-            <button type="button" id="statMonth" aria-pressed="true">本月</button>
-            <button type="button" id="statYear" aria-pressed="false">年度</button>
-          </div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-card total"><span class="stat-label"><span class="dot" aria-hidden="true"></span>通報</span><span class="stat-num"><span id="statTotal">—</span><span class="stat-unit">筆</span></span></div>
-          <div class="stat-card normal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span><span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">筆</span></span></div>
-          <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
-        </div>
-      </section>
       <aside class="card secondary-card" aria-label="匯出紀錄">
         <div class="card-top"><p class="export-label">匯出紀錄</p></div>
         <div class="export-month">
@@ -745,6 +732,19 @@ main.wrap textarea{min-height:48px}
           <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
         </div>
       </aside>
+      <section class="card secondary-card" aria-label="事件統計">
+        <div class="card-top"><p class="stats-label">事件統計</p>
+          <div class="range-seg" role="group" aria-label="統計範圍">
+            <button type="button" id="statMonth" aria-pressed="true">本月</button>
+            <button type="button" id="statYear" aria-pressed="false">年度</button>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card total"><span class="stat-label"><span class="dot" aria-hidden="true"></span>通報</span><span class="stat-num"><span id="statTotal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card normal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span><span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
+        </div>
+      </section>
     </div>
 
     <!-- 5. 歷史紀錄 -->
@@ -1010,13 +1010,13 @@ function renderToday(){
   const bad=today.filter(r=>statusOf(r)[0]==="abnormal");
   const pill=$("todayStatus");
   if(!today.length){
-    $("todayDetail").textContent=""; pill.className="status-pill"; pill.textContent="無事件通報紀錄";
+    $("todayDetail").textContent=""; pill.className="status-pill"; pill.textContent="無通報紀錄";
   }else if(bad.length){
     $("todayDetail").textContent="今日通報 "+today.length+" 筆";
     pill.className="status-pill abnormal"; pill.textContent="異常 "+bad.length+" 筆";
   }else{
-    $("todayDetail").textContent="今日通報 "+today.length+" 筆";
-    pill.className="status-pill done"; pill.textContent="正常";
+    $("todayDetail").textContent="";
+    pill.className="status-pill"; pill.textContent="無通報紀錄";
   }
   $("todayBar").setAttribute("aria-label","今日狀態，"+$("todayDate").textContent+"，"+pill.textContent);
 }
