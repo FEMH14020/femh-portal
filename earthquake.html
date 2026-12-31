@@ -413,7 +413,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 outline:2px solid var(--orange);outline-offset:2px}
 </style>
 <style id="qc-architecture-align">
-/* 架構照 qc.html：今日狀態 → 預設填寫 → 儲存 → 事件統計／匯出 → 歷史紀錄 → 巡檢內容；色系 icon 仿管理頁 */
+/* 架構照 qc.html：今日狀態 → 預設填寫 → 儲存 → 匯出／事件統計 → 歷史紀錄 → 巡檢內容；色系 icon 仿管理頁 */
 main.wrap{display:flex;flex-direction:column;gap:12px;padding-bottom:56px}
 main.wrap .card{margin-bottom:0}
 #viewNew{display:flex;flex-direction:column;gap:12px}
@@ -429,7 +429,7 @@ main.wrap .card{margin-bottom:0}
 .submit-row .confirm-btn{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-size:17px;box-shadow:0 8px 18px rgba(194,65,12,.25);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
 .submit-row .confirm-btn:disabled{opacity:.6;cursor:wait}
 .submit-row .cancel-btn{min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:16px;color:var(--sub);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
-.secondary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.secondary-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .secondary-card{padding:14px 16px}
 .stats-label,.export-label{font-weight:700;font-size:15px;margin:0}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -555,21 +555,8 @@ details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
       </div>
     </form>
 
-    <!-- 4. 事件統計＋匯出紀錄（照影像品質管理 secondary-grid） -->
+    <!-- 4. 匯出紀錄＋事件統計（事件統計在匯出紀錄下方） -->
     <div class="secondary-grid">
-      <section class="card secondary-card" aria-label="事件統計">
-        <div class="card-top"><p class="stats-label">事件統計</p>
-          <div class="range-seg" role="group" aria-label="統計範圍">
-            <button type="button" id="statMonth" aria-pressed="true">本月</button>
-            <button type="button" id="statYear" aria-pressed="false">年度</button>
-          </div>
-        </div>
-        <div class="stat-row">
-          <div class="stat-card total"><span class="stat-label"><span class="dot" aria-hidden="true"></span>通報</span><span class="stat-num"><span id="statTotal">—</span><span class="stat-unit">筆</span></span></div>
-          <div class="stat-card normal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span><span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">筆</span></span></div>
-          <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
-        </div>
-      </section>
       <aside class="card secondary-card" aria-label="匯出紀錄">
         <div class="card-top"><p class="export-label">匯出紀錄</p></div>
         <div class="export-month">
@@ -583,13 +570,25 @@ details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
           <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
         </div>
       </aside>
+      <section class="card secondary-card" aria-label="事件統計">
+        <div class="card-top"><p class="stats-label">事件統計</p>
+          <div class="range-seg" role="group" aria-label="統計範圍">
+            <button type="button" id="statMonth" aria-pressed="true">本月</button>
+            <button type="button" id="statYear" aria-pressed="false">年度</button>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card total"><span class="stat-label"><span class="dot" aria-hidden="true"></span>通報</span><span class="stat-num"><span id="statTotal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card normal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span><span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
+        </div>
+      </section>
     </div>
 
     <!-- 5. 歷史紀錄 -->
     <section id="viewHistory" class="card">
       <h2>歷史紀錄</h2>
-      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄分類篩選"></div>
-      <div class="filters filters-time" id="timeFilters" role="group" aria-label="紀錄時間篩選"></div>
+      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄年份篩選"></div>
       <div id="historyList"></div>
     </section>
 
@@ -645,8 +644,7 @@ const ITEMS = [
 ];
 const INTENSITIES = ["4級以上未達5弱","5弱級以上"];
 const LEVEL = {"4級以上未達5弱":"中階巡檢","5弱級以上":"高階巡檢"};
-const FILTERS = [["all","全部"],["normal","正常"],["abnormal","異常"]];
-const RANGES = [["month","本月"],["year","今年"]];
+/* 歷史紀錄篩選：只有全部與年份 */
 /* 舊版曾把回報人姓名存 localStorage（eqReporter），已不用；載入時清掉殘留 */
 try{ localStorage.removeItem("eqReporter"); }catch(e){}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -658,7 +656,7 @@ let profile = null, profileUid = null;
 let authSeq = 0, guardingUid = null; /* B03/B04 序號防 race */
 let selIntensity = "", selReporter = "";
 let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
-let curFilter = "all", curRange = "month";
+let curYear = "all";
 let curStatRange = "month";
 let exportDate = new Date(); exportDate.setDate(1);
 
@@ -674,7 +672,7 @@ $("cancelNew").onclick = () => { resetForm(); $("formMsg").textContent=""; toast
 
 function clearData(){ /* B09 登出清紀錄與草稿 */
   reports = []; selReporter = ""; profile = null; profileUid = null;
-  curFilter = "all"; curRange = "month"; curStatRange = "month";
+  curYear = "all"; curStatRange = "month";
   exportDate = new Date(); exportDate.setDate(1);
   resetForm(); renderAll();
   $("pdfContent").innerHTML = ""; $("printArea").innerHTML = "";
@@ -893,33 +891,28 @@ function tlCard(r){
   </article>`;
 }
 function renderFilters(){
-  $("filters").innerHTML = FILTERS.map(([k,label]) =>
-    `<button type="button" class="chip${curFilter===k?" on":""}" data-act="set-filter" data-key="${esc(k)}" aria-pressed="${curFilter===k}">${esc(label)}</button>`).join("");
-  $("timeFilters").innerHTML = RANGES.map(([k,label]) =>
-    `<button type="button" class="chip${curRange===k?" on":""}" data-act="set-range" data-key="${esc(k)}" aria-pressed="${curRange===k}">${esc(label)}</button>`).join("");
+  const years = [...new Set([new Date().getFullYear(),
+    ...reports.map(r => new Date(r.occurred_at).getFullYear()).filter(y => !isNaN(y))])]
+    .sort((a,b) => b - a);
+  if(curYear !== "all" && !years.includes(Number(curYear))) curYear = "all";
+  const opts = [["all","全部"], ...years.map(y => [String(y), y + "年"])];
+  $("filters").innerHTML = opts.map(([k,label]) =>
+    `<button type="button" class="chip${curYear===k?" on":""}" data-act="set-year" data-key="${esc(k)}" aria-pressed="${curYear===k}">${esc(label)}</button>`).join("");
 }
 $("filters").addEventListener("click", e => {
-  const b = e.target.closest("[data-act='set-filter']"); if(!b) return;
-  curFilter = b.dataset.key; renderHistory();
-});
-$("timeFilters").addEventListener("click", e => {
-  const b = e.target.closest("[data-act='set-range']"); if(!b) return;
-  curRange = b.dataset.key; renderHistory();
+  const b = e.target.closest("[data-act='set-year']"); if(!b) return;
+  curYear = b.dataset.key; renderHistory();
 });
 function renderHistory(){
   renderFilters();
-  const now = new Date();
   const list = reports.filter(r => {
-    if(curFilter !== "all" && statusOf(r)[0] !== curFilter) return false;
+    if(curYear === "all") return true;
     const d = new Date(r.occurred_at);
-    if(isNaN(d)) return false;
-    return curRange === "year"
-      ? d.getFullYear() === now.getFullYear()
-      : d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    return !isNaN(d) && d.getFullYear() === Number(curYear);
   });
   $("historyList").innerHTML = list.length
     ? `<div class="tl">${list.map(r => tlCard(r)).join("")}</div>`
-    : `<div class="empty"><div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg></div>${curRange === "year" ? "今年" : "本月"}沒有符合的紀錄</div>`;
+    : `<div class="empty"><div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg></div>${curYear === "all" ? "尚無通報紀錄" : curYear + "年沒有通報紀錄"}</div>`;
 }
 async function removeReport(id){
   const r = reports.find(x => x.id === id);
