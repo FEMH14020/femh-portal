@@ -522,6 +522,20 @@ main.wrap textarea{min-height:48px}
   .item h3{font-size:15.5px}
 }
 </style>
+<style id="info-two-col">
+/* 電腦版地震資訊兩欄，欄位照 QC：label13/下距5、欄高46、內距9/12、圓角12、欄距12 */
+@media(min-width:861px){
+  .info-card{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .info-card h2{grid-column:1/-1}
+  .info-card .row{flex-direction:column;align-items:stretch;gap:5px;margin-top:0;min-width:0}
+  .info-card .row label{font-size:13px;letter-spacing:.04em}
+  .info-card .row input,.info-card .row select{height:46px;min-height:46px;padding:9px 12px;font-size:16px}
+  .info-card .seg{height:46px;padding:4px;gap:4px;border-radius:12px}
+  .info-card .seg button{min-height:36px;font-size:14px}
+  .info-card .level-badge{grid-column:1/-1;margin-top:0}
+  .info-card .people{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+}
+</style>
 </head>
 <body>
 <div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
@@ -559,7 +573,7 @@ main.wrap textarea{min-height:48px}
 
     <!-- 2. 預設填寫通報內容 -->
     <form id="viewNew">
-      <div class="card"><h2>地震資訊</h2>
+      <div class="card info-card"><h2>地震資訊</h2>
         <div class="row"><label for="occurredAt">發生時間</label><input id="occurredAt" type="datetime-local" required></div>
         <div class="row"><label>新北市震度</label>
           <div class="seg" style="flex:1">
