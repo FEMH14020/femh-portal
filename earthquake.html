@@ -412,6 +412,80 @@ display:inline-flex;align-items:center;gap:7px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
 outline:2px solid var(--orange);outline-offset:2px}
 </style>
+<style id="qc-architecture-align">
+/* 架構照 qc.html：今日狀態 → 預設填寫 → 儲存 → 事件統計／匯出 → 歷史紀錄 → 巡檢內容；色系 icon 仿管理頁 */
+main.wrap{display:flex;flex-direction:column;gap:12px;padding-bottom:56px}
+main.wrap .card{margin-bottom:0}
+#viewNew{display:flex;flex-direction:column;gap:12px}
+.today-bar{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 8px}
+.today-label{flex:none;font-size:12px;letter-spacing:.14em;color:#9a3412;background:#fdf0e4;border-radius:999px;padding:4px 9px 4px 11px;white-space:nowrap}
+.today-date{flex:none;font-size:15px;white-space:nowrap}
+.today-detail{margin-left:auto;font-size:13.5px;color:var(--sub);white-space:nowrap}
+.status-pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border-radius:999px;white-space:nowrap;background:var(--grey-soft);color:var(--sub);border:1px solid var(--line)}
+.status-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.status-pill.done{background:var(--green-soft);color:var(--green);border-color:#bfe3cc}
+.status-pill.abnormal{font-weight:700;background:var(--red-soft);color:var(--red);border-color:#f0b8b2}
+.submit-row{display:flex;gap:10px}
+.submit-row .confirm-btn{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--orange);color:#fff;font-size:17px;box-shadow:0 8px 18px rgba(194,65,12,.25);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.submit-row .confirm-btn:disabled{opacity:.6;cursor:wait}
+.submit-row .cancel-btn{min-width:132px;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:16px;color:var(--sub);padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.secondary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.secondary-card{padding:14px 16px}
+.stats-label,.export-label{font-weight:700;font-size:15px;margin:0}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.range-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--grey-soft);border-radius:10px;padding:3px}
+.range-seg button{min-height:36px;border:0;border-radius:8px;background:transparent;font-size:13px;color:var(--sub);padding:0 12px;cursor:pointer}
+.range-seg button[aria-pressed="true"]{background:#fff;color:#9a3412;box-shadow:0 2px 8px rgba(120,72,20,.14)}
+.stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:7px 6px 5px;text-align:center}
+.stat-card .stat-label{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--sub);letter-spacing:.04em;white-space:nowrap}
+.stat-card .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.stat-card .stat-num{display:block;font-size:24px;line-height:1.2}
+.stat-card .stat-unit{font-size:12px;color:var(--sub);margin-left:2px}
+.stat-card.total{background:var(--orange-soft);border-color:#eec9ab}
+.stat-card.total .dot,.stat-card.total .stat-num{color:var(--orange)}
+.stat-card.normal{background:var(--green-soft);border-color:#bfe3cc}
+.stat-card.normal .dot,.stat-card.normal .stat-num{color:var(--green)}
+.stat-card.abnormal{background:var(--red-soft);border-color:#f0b8b2}
+.stat-card.abnormal .dot,.stat-card.abnormal .stat-num{font-weight:700;color:var(--red)}
+.export-month{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nav-btn{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#9a3412;padding:0 12px;cursor:pointer}
+.nav-btn:hover{background:var(--orange-soft)}
+.nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.month-title{flex:1;min-width:0;font-weight:700;font-size:16px;text-align:center}
+.export-summary{font-size:13px;color:var(--sub);text-align:center;margin:0 0 10px}
+.export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.export-btn{min-height:48px;border-radius:12px;border:1.5px solid var(--orange);background:#fff;color:#9a3412;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.export-btn:hover{background:var(--orange-soft)}
+.export-btn:disabled{opacity:.55;cursor:wait}
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(28px + env(safe-area-inset-bottom,0px));background:#2b2118;color:#fff;padding:13px 20px;border-radius:16px;opacity:0;pointer-events:none;line-height:1.5;transition:opacity .25s,transform .25s;z-index:60;box-shadow:0 12px 28px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:860px){
+  main.wrap{gap:10px;padding-bottom:40px}
+  #viewNew{gap:10px}
+  .secondary-grid{grid-template-columns:1fr;gap:10px}
+  .secondary-card{padding:12px 14px}
+  .today-date{font-size:14.5px}.today-detail{font-size:13px}
+  .submit-row .cancel-btn{min-width:104px;padding:0 12px}
+  .stat-card .stat-num{font-size:22px}
+}
+@media(max-width:480px){
+  .today-detail{display:none}
+  .status-pill{margin-left:auto}
+  .submit-row .cancel-btn{min-width:92px;font-size:15px}
+  .submit-row .confirm-btn{font-size:16px}
+}
+
+/* 巡檢層級說明：比照 QC 品保程序收折樣式 */
+details.card{padding:0;overflow:hidden}
+details.card>summary{list-style:none;cursor:pointer;min-height:52px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:15px;color:var(--ink)}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:none}
+details.card>summary .qa-chevron{flex:none;color:#9a3412;transition:transform .2s}
+details.card[open]>summary .qa-chevron{transform:rotate(180deg)}
+details.card .sop{border-top:1px solid var(--line);padding:6px 16px 14px}
+@media(max-width:860px){details.card>summary{padding:12px 14px}details.card .sop{padding:6px 14px 12px}}
+</style>
 </head>
 <body>
 <div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m14.5 5.5-6 6.5 6 6.5'/></svg>返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
@@ -439,33 +513,16 @@ outline:2px solid var(--orange);outline-offset:2px}
       <div class="rule" aria-hidden="true"></div>
     </header>
 
-    <nav class="nav">
-      <button type="button" id="navHistory">歷史紀錄</button>
-    </nav>
-
-    <!-- 首頁 -->
-    <section id="viewHome">
-      <button type="button" class="cta" id="ctaNew">
-        <span class="plus"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></span>
-        <span><span class="t">新增通報</span><div class="s">地震發生後，逐項巡檢設備並回報</div></span>
-        <span class="arr"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m9.5 5.5 6 6.5-6 6.5'/></svg></span>
-      </button>
-      <div class="card">
-        <div class="sec-head"><h3>最近紀錄</h3><button type="button" class="linkbtn" id="goAllHistory">全部紀錄</button></div>
-        <div id="homeList"></div>
-      </div>
-      <div class="card">
-        <div class="sec-head"><h3>巡檢層級</h3></div>
-        <div class="level-rows">
-          <div class="level-row"><b>初階巡檢</b><span>震度未達 4 級，不須記錄</span></div>
-          <div class="level-row"><b>中階巡檢</b><span>震度 4 級以上未達 5 弱，須記錄</span></div>
-          <div class="level-row"><b>高階巡檢</b><span>震度 5 弱以上，須記錄並通報輻防委員會</span></div>
-        </div>
-      </div>
+    <!-- 1. 今日狀態（照影像品質管理 today-bar） -->
+    <section class="today-bar" id="todayBar" aria-label="今日狀態">
+      <span class="today-label">今日</span>
+      <span class="today-date" id="todayDate">—</span>
+      <span class="today-detail" id="todayDetail"></span>
+      <span class="status-pill" id="todayStatus" role="status">無事件通報紀錄</span>
     </section>
 
-    <!-- 新增通報 -->
-    <form id="viewNew" class="hidden">
+    <!-- 2. 預設填寫通報內容 -->
+    <form id="viewNew">
       <div class="card"><h2>地震資訊</h2>
         <div class="row"><label for="occurredAt">發生時間</label><input id="occurredAt" type="datetime-local" required></div>
         <div class="row"><label>新北市震度</label>
@@ -490,7 +547,54 @@ outline:2px solid var(--orange);outline-offset:2px}
         <div class="msg" id="formMsg"></div>
       </div>
 
-      <details class="card"><summary>巡檢內容</summary><div class="sop">
+
+      <div class="submit-row">
+        <button type="button" class="cancel-btn" id="cancelNew">取消</button>
+        <button type="button" class="cancel-btn" id="previewBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M6 2.5h8L19 7.5v14H6z'/><path d='M14 2.5v5h5'/></svg>產生 PDF</button>
+        <button type="submit" class="confirm-btn" id="submitBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m4.5 12.5 5 5 10-11'/></svg>儲存紀錄</button>
+      </div>
+    </form>
+
+    <!-- 4. 事件統計＋匯出紀錄（照影像品質管理 secondary-grid） -->
+    <div class="secondary-grid">
+      <section class="card secondary-card" aria-label="事件統計">
+        <div class="card-top"><p class="stats-label">事件統計</p>
+          <div class="range-seg" role="group" aria-label="統計範圍">
+            <button type="button" id="statMonth" aria-pressed="true">本月</button>
+            <button type="button" id="statYear" aria-pressed="false">年度</button>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card total"><span class="stat-label"><span class="dot" aria-hidden="true"></span>通報</span><span class="stat-num"><span id="statTotal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card normal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>正常</span><span class="stat-num"><span id="statNormal">—</span><span class="stat-unit">筆</span></span></div>
+          <div class="stat-card abnormal"><span class="stat-label"><span class="dot" aria-hidden="true"></span>異常</span><span class="stat-num"><span id="statAbnormal">—</span><span class="stat-unit">筆</span></span></div>
+        </div>
+      </section>
+      <aside class="card secondary-card" aria-label="匯出紀錄">
+        <div class="card-top"><p class="export-label">匯出紀錄</p></div>
+        <div class="export-month">
+          <button type="button" class="nav-btn" id="exportPrev" aria-label="匯出上一個月">‹</button>
+          <span class="month-title" id="exportMonth" aria-live="polite">—</span>
+          <button type="button" class="nav-btn" id="exportNext" aria-label="匯出下一個月">›</button>
+        </div>
+        <p class="export-summary" id="exportSummary"></p>
+        <div class="export-btns">
+          <button type="button" class="export-btn" id="exportExcel"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Excel</button>
+          <button type="button" class="export-btn" id="exportPdf"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>PDF</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 5. 歷史紀錄 -->
+    <section id="viewHistory" class="card">
+      <h2>歷史紀錄</h2>
+      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄分類篩選"></div>
+      <div class="filters filters-time" id="timeFilters" role="group" aria-label="紀錄時間篩選"></div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- 6. 最下方：巡檢內容（收折） -->
+      <details class="card"><summary><span>巡檢層級說明</span><svg class="qa-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sop">
         <p><b>初階巡檢</b>（震度未達 4 級，不須記錄）</p>
         <ul><li>造影室環境檢查：移除掉落物、溫溼度有無異常、有無漏水情形</li>
         <li>電動鉛門：鉛門軌道有無變形、開關門是否正常、開關按鈕及感應器功能是否正常</li>
@@ -505,24 +609,10 @@ outline:2px solid var(--orange);outline-offset:2px}
         <li>碘-131 廢水儲存槽：維修空間及淹水感知器警報測試</li></ul>
       </div></details>
 
-      <div class="fab">
-        <button type="button" class="ghost" id="cancelNew">取消</button>
-        <button type="button" class="ghost" id="previewBtn">產生 PDF</button>
-        <button type="submit" class="save" id="submitBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m4.5 12.5 5 5 10-11'/></svg>送出通報</button>
-      </div>
-    </form>
-
-    <!-- 歷史紀錄 -->
-    <section id="viewHistory" class="card hidden">
-      <h2>歷史紀錄</h2>
-      <div class="filters" id="filters" style="margin-top:14px" role="group" aria-label="紀錄分類篩選"></div>
-      <div class="filters filters-time" id="timeFilters" role="group" aria-label="紀錄時間篩選"></div>
-      <div id="historyList"></div>
-    </section>
-
   </section>
 </main>
 
+<div class="toast" id="toast" role="status"></div>
 <div id="printArea"></div>
 
 <div id="pdfModal" class="pdf-modal hidden" role="dialog" aria-modal="true" aria-label="PDF 預覽">
@@ -569,29 +659,24 @@ let authSeq = 0, guardingUid = null; /* B03/B04 序號防 race */
 let selIntensity = "", selReporter = "";
 let itemState = ITEMS.map(it => ({result:"正常", anomaly:it.anomalies[0]}));
 let curFilter = "all", curRange = "month";
+let curStatRange = "month";
+let exportDate = new Date(); exportDate.setDate(1);
 
 
 
-/* ══ 畫面切換 ══ */
-const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory"};
-let curView = "home";
-function show(view){
-  curView = view;
-  Object.entries(VIEWS).forEach(([k,id]) => $(id).classList.toggle("hidden", k !== view));
-  $("navHistory").classList.toggle("on", view === "history");
-  if(view === "home") renderHome();
-  if(view === "history") renderHistory();
-  try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){}
+/* ══ 單頁架構（照影像品質管理）：今日狀態→填寫→儲存→統計/匯出→歷史 ══ */
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2800);
 }
-$("navHistory").onclick = () => show(curView === "history" ? "home" : "history");
-$("ctaNew").onclick = () => show("new");
-$("goAllHistory").onclick = () => show("history");
-$("cancelNew").onclick = () => show("home");
+function show(){ renderAll(); try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){} }
+$("cancelNew").onclick = () => { resetForm(); $("formMsg").textContent=""; toast("已取消，表單已重置"); };
 
 function clearData(){ /* B09 登出清紀錄與草稿 */
   reports = []; selReporter = ""; profile = null; profileUid = null;
-  curFilter = "all"; curRange = "month";
-  resetForm(); renderHome(); renderHistory();
+  curFilter = "all"; curRange = "month"; curStatRange = "month";
+  exportDate = new Date(); exportDate.setDate(1);
+  resetForm(); renderAll();
   $("pdfContent").innerHTML = ""; $("printArea").innerHTML = "";
   closePdfPreview();
   const pw = $("password"); if(pw) pw.value = "";
@@ -606,8 +691,8 @@ function showApp(){
     $("userEmail").textContent = "Hi, " + selReporter;
     $("reporterName").value = selReporter;
     if([...$("inspector").options].some(o=>o.value===selReporter)) $("inspector").value = selReporter;
+    renderAll();
     loadReports();
-    show("home");
   }
 }
 $("logoutBtn").onclick = async () => {
@@ -738,13 +823,59 @@ function listClick(e){
   else if(act === "remove"){ e.stopPropagation(); removeReport(b.dataset.id); }
   else if(act === "toggle"){ toggleDetail(b.dataset.prefix, b.dataset.id); }
 }
-["homeList","historyList"].forEach(id => $(id).addEventListener("click", listClick));
+$("historyList").addEventListener("click", listClick);
 
-function renderHome(){
-  $("homeList").innerHTML = reports.length
-    ? reports.slice(0,5).map(r => recCard(r,"home")).join("")
-    : `<div class="empty"><div class="big"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg></div>尚無紀錄</div>`;
+function sameDay(d, ref){ return d.getFullYear()===ref.getFullYear() && d.getMonth()===ref.getMonth() && d.getDate()===ref.getDate(); }
+function inPeriod(r, range, ref){
+  const d=new Date(r.occurred_at); if(isNaN(d)) return false;
+  return range==="year" ? d.getFullYear()===ref.getFullYear()
+    : d.getFullYear()===ref.getFullYear() && d.getMonth()===ref.getMonth();
 }
+function renderToday(){
+  const now=new Date(), WD=["日","一","二","三","四","五","六"];
+  $("todayDate").textContent=(now.getMonth()+1)+"/"+now.getDate()+"（"+WD[now.getDay()]+"）";
+  const today=reports.filter(r=>{const d=new Date(r.occurred_at);return !isNaN(d)&&sameDay(d,now);});
+  const bad=today.filter(r=>statusOf(r)[0]==="abnormal");
+  const pill=$("todayStatus");
+  if(!today.length){
+    $("todayDetail").textContent=""; pill.className="status-pill"; pill.textContent="無事件通報紀錄";
+  }else if(bad.length){
+    $("todayDetail").textContent="今日通報 "+today.length+" 筆";
+    pill.className="status-pill abnormal"; pill.textContent="異常 "+bad.length+" 筆";
+  }else{
+    $("todayDetail").textContent="今日通報 "+today.length+" 筆";
+    pill.className="status-pill done"; pill.textContent="正常";
+  }
+  $("todayBar").setAttribute("aria-label","今日狀態，"+$("todayDate").textContent+"，"+pill.textContent);
+}
+function renderStats(){
+  $("statMonth").setAttribute("aria-pressed", curStatRange==="month");
+  $("statYear").setAttribute("aria-pressed", curStatRange==="year");
+  const list=reports.filter(r=>inPeriod(r,curStatRange,new Date()));
+  $("statTotal").textContent=list.length;
+  $("statNormal").textContent=list.filter(r=>statusOf(r)[0]==="normal").length;
+  $("statAbnormal").textContent=list.filter(r=>statusOf(r)[0]==="abnormal").length;
+}
+$("statMonth").onclick=()=>{curStatRange="month";renderStats();};
+$("statYear").onclick=()=>{curStatRange="year";renderStats();};
+function exportList(){
+  return reports.filter(r=>inPeriod(r,"month",exportDate))
+    .slice().sort((a,b)=>new Date(a.occurred_at)-new Date(b.occurred_at));
+}
+function renderExport(){
+  const now=new Date();
+  $("exportMonth").textContent=exportDate.getFullYear()+" 年 "+(exportDate.getMonth()+1)+" 月";
+  const list=exportList();
+  const bad=list.filter(r=>statusOf(r)[0]==="abnormal").length;
+  $("exportSummary").textContent=list.length
+    ? "通報 "+list.length+" 筆 · 正常 "+(list.length-bad)+" 筆 · 異常 "+bad+" 筆"
+    : "本月無通報紀錄";
+  $("exportNext").disabled = exportDate.getFullYear()===now.getFullYear() && exportDate.getMonth()===now.getMonth();
+}
+$("exportPrev").onclick=()=>{exportDate.setMonth(exportDate.getMonth()-1);renderExport();};
+$("exportNext").onclick=()=>{exportDate.setMonth(exportDate.getMonth()+1);renderExport();};
+function renderAll(){ renderToday(); renderStats(); renderExport(); renderHistory(); }
+function renderHome(){ renderAll(); }
 function tlCard(r){
   const [cls] = statusOf(r);
   const badN = ITEMS.map(it=>normItem((r.inspection||{})[it.name])).filter(v=>v.result==="異常").length;
@@ -800,7 +931,7 @@ async function removeReport(id){
   const {data, error} = await db.from("earthquake_reports").delete().eq("id", id).select("id");
   if(error){ alert("刪除失敗：" + error.message); return; }
   if(!data || !data.length){ alert("刪除未生效：此紀錄不是你新增的，或已被刪除。"); }
-  await loadReports(); renderHistory();
+  await loadReports();
 };
 
 /* ══ PDF（列印存檔） ══ */
@@ -962,22 +1093,6 @@ function canvasToPdfBlob(canvas){
   });
 }
 
-async function blobBase64(blob){ const buf=new Uint8Array(await blob.arrayBuffer()); let bin=""; for(let i=0;i<buf.length;i+=32768) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(bin); }
-async function emailPdf(blob, filename, subject, text){
-  if(!db || !user) throw new Error("尚未登入");
-  const {error}=await db.functions.invoke("send-report-email",{body:{to:user.email,subject,text,filename,pdf_base64:await blobBase64(blob)}});
-  if(error) throw error;
-}
-async function sharePdfFallback(blob, filename, subject, text){
-  const file=new File([blob],filename,{type:"application/pdf"});
-  if(navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file],title:subject,text:text+" 收件人："+(user?.email||"")}); }
-    catch(e){ if(e && e.name === "AbortError") return "已取消分享，PDF 尚未寄出；可至歷史紀錄重新產生 PDF。"; throw e; }
-    return "已開啟分享，請選郵件並填收件人 "+(user?.email||"")+" 後寄出（自動寄信服務尚未啟用）。"; }
-  const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
-  location.href="mailto:"+encodeURIComponent(user?.email||"")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(text+"\n\nPDF 已下載，請附上 "+filename+" 後寄出。");
-  return "PDF 已下載並開啟寄給 "+(user?.email||"")+" 的郵件草稿，請附上 PDF 後寄出（自動寄信服務尚未啟用）。";
-}
 $("pdfPrintBtn").onclick = async () => {
   const btn = $("pdfPrintBtn"), status = $("pdfStatus");
   const r = pdfReport || currentForm();
@@ -1029,20 +1144,20 @@ function printReport(id){
   openPdfPreview(printHTML(r), "", r);
 };
 $("previewBtn").onclick = () => {
-  if(!selIntensity){ $("formMsg").className="msg"; $("formMsg").textContent="請選新北市震度（必填）。"; show("new"); return; }
+  if(!selIntensity){ $("formMsg").className="msg"; $("formMsg").textContent="請選新北市震度（必填）。"; return; }
   $("formMsg").textContent = "";
   const f = currentForm();
   openPdfPreview(printHTML(f), "", f);
 };
 
-/* ══ 送出＋寄信 ══ */
+/* ══ 儲存（儲存才寫後台；產生 PDF 獨立，不寫紀錄、不寄信） ══ */
 $("viewNew").onsubmit = async e => {
   e.preventDefault();
-  if(!selIntensity){ const m=$("formMsg"); m.className="msg"; m.textContent="請選新北市震度（必填）。"; show("new"); return; }
+  if(!selIntensity){ const m=$("formMsg"); m.className="msg"; m.textContent="請選新北市震度（必填）。"; return; }
   const msg = $("formMsg");
   const f = currentForm();
-  if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再送出。"; return; }
-  const status=msg; msg.className="msg"; status.textContent="送出中…";
+  if(!db || !user){ msg.className = "msg"; msg.textContent = "尚未登入，請先登入再儲存。"; return; }
+  msg.className="msg"; msg.textContent="儲存中…";
   $("submitBtn").disabled = true;
   try{
     const attachments = [];
@@ -1062,28 +1177,171 @@ $("viewNew").onsubmit = async e => {
     });
     if(error) throw new Error(/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行最新建表 SQL。"
-      : "送出失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
-    const blob=await canvasToPdfBlob(reportCanvas(f));
-    const filename="地震安全通報-"+String(f.occurred_at).slice(0,10)+".pdf";
-    let mailMsg;
-    try{ await emailPdf(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); mailMsg="已送出，PDF 已寄到 "+user.email+"。"; }
-    catch(mailErr){
-      try{ mailMsg="已送出存檔。"+await sharePdfFallback(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); }
-      catch(shareErr){ mailMsg = (shareErr && shareErr.name === "AbortError")
-        ? "已送出存檔，已取消分享，PDF 尚未寄出；可至歷史紀錄重新產生 PDF。"
-        : "已送出存檔，PDF 分享未完成；可至歷史紀錄重新產生 PDF。"; }
-    }
-    status.textContent=mailMsg;
+      : "儲存失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
     resetForm(); msg.textContent = "";
-    await loadReports(); show("home"); alert(mailMsg);
+    await loadReports();
+    toast("已儲存紀錄");
+    try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(err){}
   }catch(err){
     msg.className="msg";
-    msg.textContent = (err && err.name === "AbortError")
-      ? "已取消分享，PDF 尚未寄出。"
-      : (/[\u4e00-\u9fff]/.test(err && err.message || "") ? err.message : "送出失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
+    msg.textContent = (/[\u4e00-\u9fff]/.test(err && err.message || "") ? err.message : "儲存失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
   }finally{
     $("submitBtn").disabled = false;
   }
+};
+
+
+/* ══ 匯出紀錄（Excel / PDF，比照影像品質管理：選月份、分享或下載） ══ */
+function downloadBlob(blob, filename){
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function shareOrDownload(blob, filename, mime){
+  const file=new File([blob],filename,{type:mime});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:filename}); return "已開啟分享"; }
+    catch(e){ if(e && e.name==="AbortError") return "已取消分享"; throw e; }
+  }
+  downloadBlob(blob,filename); return "已下載："+filename;
+}
+function exportRows(list){
+  return list.map(r=>{
+    const bad=ITEMS.map(it=>{const v=normItem((r.inspection||{})[it.name]);
+      return v.result==="異常" ? it.name+(v.anomaly?"（"+v.anomaly+"）":"") : "";}).filter(Boolean);
+    return [fmt(r.occurred_at), r.intensity||"", r.inspection_level||"",
+      statusOf(r)[1], bad.join("、"), r.reporter_name||"", inspectorOf(r), r.supplement||""];
+  });
+}
+const EXPORT_HEADERS=["發生時間","新北市震度","巡檢層級","結果","異常項目","通報人員","巡檢人員","補充說明"];
+function crc32(bytes){
+  if(!crc32.t){ crc32.t=[]; for(let n=0;n<256;n++){let c=n;
+    for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); crc32.t[n]=c>>>0;} }
+  let crc=-1; for(let i=0;i<bytes.length;i++) crc=(crc>>>8)^crc32.t[(crc^bytes[i])&0xFF];
+  return (crc^-1)>>>0;
+}
+function zipStore(files){
+  const enc=new TextEncoder(), chunks=[], central=[]; let offset=0;
+  const u16=v=>[v&255,(v>>8)&255], u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];
+  files.forEach(f=>{
+    const name=enc.encode(f.name), crc=crc32(f.data), size=f.data.length;
+    const local=new Uint8Array([].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(size),u32(size),u16(name.length),u16(0)));
+    chunks.push(local,name,f.data);
+    central.push(new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(size),u32(size),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset))),name);
+    offset+=local.length+name.length+size;
+  });
+  const centralSize=central.reduce((a,c)=>a+c.length,0);
+  const end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(centralSize),u32(offset),u16(0)));
+  const all=chunks.concat(central,[end]);
+  const out=new Uint8Array(all.reduce((a,c)=>a+c.length,0)); let pos=0;
+  all.forEach(c=>{out.set(c,pos);pos+=c.length;});
+  return out;
+}
+function buildXlsx(list){
+  const enc=new TextEncoder();
+  const rows=[EXPORT_HEADERS].concat(exportRows(list));
+  const col=i=>String.fromCharCode(65+i);
+  const sheetRows=rows.map((row,ri)=>'<row r="'+(ri+1)+'">'+row.map((v,ci)=>
+    '<c r="'+col(ci)+(ri+1)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>').join("")+"</row>").join("");
+  const widths=[19,16,12,10,34,12,12,36];
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'
+    +widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")
+    +"</cols><sheetData>"+sheetRows+"</sheetData></worksheet>";
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="地震通報" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+  return new Blob([zipStore([
+    {name:"[Content_Types].xml",data:enc.encode(ct)},
+    {name:"_rels/.rels",data:enc.encode(rels)},
+    {name:"xl/workbook.xml",data:enc.encode(wb)},
+    {name:"xl/_rels/workbook.xml.rels",data:enc.encode(wbRels)},
+    {name:"xl/worksheets/sheet1.xml",data:enc.encode(sheet)}
+  ])],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function exportPdfCanvas(list, pageRows, pageNo, pageTotal){
+  const W=1190,H=1684,M=84,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");
+  const F='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',INK="#2b2118",OR="#c2410c",LINE="#c9b299",LBL="#f7ecdc",MUT="#6b5138";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const rect=(a,b,w,h,fill)=>{if(fill){x.fillStyle=fill;x.fillRect(a,b,w,h)}x.strokeStyle=LINE;x.lineWidth=1.6;x.strokeRect(a,b,w,h)};
+  const txt=(t,a,b,size=20,weight=300,color=INK,align="left")=>{x.fillStyle=color;x.font=weight+" "+size+"px "+F;x.textAlign=align;x.fillText(t,a,b);x.textAlign="left"};
+  let y=96;
+  txt("亞東紀念醫院　核子醫學科",W/2,y,26,300,MUT,"center");y+=64;
+  txt("地震安全通報紀錄",W/2,y,42,600,INK,"center");y+=34;
+  x.fillStyle=OR;x.fillRect(M,y,W-M*2,5);y+=48;
+  const bad=list.filter(r=>statusOf(r)[0]==="abnormal").length;
+  txt(exportDate.getFullYear()+" 年 "+(exportDate.getMonth()+1)+" 月　通報 "+list.length+" 筆 · 正常 "+(list.length-bad)+" 筆 · 異常 "+bad+" 筆",M,y,22,300,MUT);y+=40;
+  const cols=[M,M+218,M+392,M+512,M+612],widths=[218,174,120,100,410];
+  ["發生時間","新北市震度","巡檢層級","結果","通報／巡檢人員"].forEach((h,i)=>{
+    rect(cols[i],y,widths[i],50,LBL);txt(h,cols[i]+widths[i]/2,y+33,20,600,MUT,"center");});
+  y+=50;
+  if(!pageRows.length){ rect(M,y,W-M*2,64);txt("本月無通報紀錄",W/2,y+40,22,300,MUT,"center");y+=64; }
+  pageRows.forEach(r=>{
+    const isBad=statusOf(r)[0]==="abnormal";
+    const badItems=ITEMS.map(it=>{const v=normItem((r.inspection||{})[it.name]);
+      return v.result==="異常"?it.name:"";}).filter(Boolean).join("、");
+    const h=badItems?92:58;
+    rect(cols[0],y,widths[0],h);txt(fmt(r.occurred_at),cols[0]+14,y+36,19);
+    rect(cols[1],y,widths[1],h);txt(r.intensity||"",cols[1]+14,y+36,19);
+    rect(cols[2],y,widths[2],h);txt(r.inspection_level||"",cols[2]+14,y+36,19);
+    rect(cols[3],y,widths[3],h);txt(statusOf(r)[1],cols[3]+widths[3]/2,y+36,20,isBad?600:300,isBad?"#b42318":"#15803d","center");
+    rect(cols[4],y,widths[4],h);
+    txt((r.reporter_name||"")+"／"+inspectorOf(r),cols[4]+14,y+36,19);
+    if(badItems) txt("異常："+badItems,cols[4]+14,y+72,18,600,"#b42318");
+    y+=h;
+  });
+  txt("第 "+pageNo+" 頁 / 共 "+pageTotal+" 頁",W/2,H-56,18,300,MUT,"center");
+  txt("W14020-03-001 2025-02-18",W-M,H-56,18,300,MUT,"right");
+  return c;
+}
+async function canvasesToPdfBlob(canvases){
+  const jpgs=[];
+  for(const cv of canvases){
+    const b=await new Promise(res=>cv.toBlob(res,"image/jpeg",0.92));
+    jpgs.push(new Uint8Array(await b.arrayBuffer()));
+  }
+  const enc=new TextEncoder(),parts=[],offsets=[];let len=0;
+  const push=b=>{const u=typeof b==="string"?enc.encode(b):b;parts.push(u);len+=u.length;};
+  push("%PDF-1.4\n");
+  const obj=(n,body)=>{offsets[n]=len;push(n+" 0 obj\n");body();push("\nendobj\n");};
+  const pageNums=canvases.map((_,i)=>3+i*3), total=2+canvases.length*3;
+  obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>push("<< /Type /Pages /Kids ["+pageNums.map(n=>n+" 0 R").join(" ")+"] /Count "+canvases.length+" >>"));
+  canvases.forEach((cv,i)=>{
+    const pn=pageNums[i];
+    obj(pn,()=>push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 "+(pn+2)+" 0 R >> >> /Contents "+(pn+1)+" 0 R >>"));
+    const content="q 595 0 0 842 0 0 cm /Im0 Do Q";
+    obj(pn+1,()=>push("<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream"));
+    obj(pn+2,()=>{push("<< /Type /XObject /Subtype /Image /Width "+cv.width+" /Height "+cv.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpgs[i].length+" >>\nstream\n");push(jpgs[i]);push("\nendstream");});
+  });
+  const xrefAt=len;let xref="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
+  for(let i=1;i<=total;i++) xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+  push(xref+"trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xrefAt+"\n%%EOF");
+  return new Blob(parts,{type:"application/pdf"});
+}
+function exportBaseName(){
+  return "地震安全通報紀錄-"+exportDate.getFullYear()+"-"+String(exportDate.getMonth()+1).padStart(2,"0");
+}
+$("exportExcel").onclick=async()=>{
+  const btn=$("exportExcel");btn.disabled=true;
+  try{ toast(await shareOrDownload(buildXlsx(exportList()),exportBaseName()+".xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")); }
+  catch(e){ toast("Excel 匯出失敗，請再試一次"); }
+  finally{ btn.disabled=false; }
+};
+$("exportPdf").onclick=async()=>{
+  const btn=$("exportPdf");btn.disabled=true;
+  try{
+    const list=exportList(), per=14, pages=[];
+    const total=Math.max(1,Math.ceil(list.length/per));
+    for(let i=0;i<total;i++) pages.push(exportPdfCanvas(list,list.slice(i*per,(i+1)*per),i+1,total));
+    toast(await shareOrDownload(await canvasesToPdfBlob(pages),exportBaseName()+".pdf","application/pdf"));
+  }catch(e){ toast("PDF 匯出失敗，請再試一次"); }
+  finally{ btn.disabled=false; }
 };
 
 /* ══ 資料載入 ══ */
@@ -1091,11 +1349,11 @@ async function loadReports(){
   if(!db){ reports = []; renderHome(); return; }
   const my = ++authSeq, uid = user && user.id;
   const {data, error} = await db.from("earthquake_reports")
-    .select("*").order("occurred_at",{ascending:false}).limit(200);
+    .select("*").order("occurred_at",{ascending:false}).limit(1000);
   if(my !== authSeq || !user || user.id !== uid || !profile) return; /* 登出/換帳號丟棄 */
   if(error){
     reports = []; renderHome();
-    $("homeList").innerHTML = `<p class="note">${/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
+    $("historyList").innerHTML = `<p class="note">${/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行建表 SQL，執行後重新整理即可。"
        : "載入失敗：" + esc(error.message) + "（若顯示 permission denied，請在 SQL Editor 執行 grant select, insert, update, delete on public.earthquake_reports to authenticated;）"}</p>`;
     return;
@@ -1199,8 +1457,8 @@ function loadSupabase(){
 
 /* ══ 初始化 ══ */
 renderIntensity();
-
 renderItems();
+renderAll();
 loadSupabase();
 </script>
 </body>
