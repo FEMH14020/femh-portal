@@ -167,6 +167,7 @@ textarea{min-height:76px;resize:vertical}
 .doc .insp th{background:#33231B;color:#FFF7EA;border-color:#33231B;letter-spacing:.08em}
 .doc .insp tr:nth-child(even) td{background:#FCFAF6}
 .doc .insp tr.bad td{background:#FDF0EF}
+.doc .insp td{text-align:justify;text-justify:inter-ideograph}
 .doc .st{font-weight:900;white-space:nowrap}
 .doc .st.ok{color:#137547}.doc .st.bad{color:#C0272D}
 .doc .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
@@ -224,7 +225,7 @@ details.card summary{cursor:pointer;font-size:14px;color:#C2410C;font-weight:600
 details.card summary::-webkit-details-marker{display:none}
 details.card summary::after{content:"▾";float:right;color:#8a6d4f}
 details.card[open] summary::after{content:"▴"}
-.sop{font-size:13px;line-height:1.65;color:#4a3a2a;margin-top:10px}
+.sop{font-size:13px;line-height:1.65;color:#4a3a2a;margin-top:10px;text-align:justify;text-justify:inter-ideograph}
 .sop b{color:#2b2118;font-weight:600}.sop p{margin:8px 0 2px}.sop ul{margin:2px 0 8px;padding-left:18px}
 .stats{gap:8px;margin-bottom:10px}
 .stat{border-radius:16px;padding:12px;background:#fff;color:#2b2118;border:1px solid #ead9c2;box-shadow:none}
@@ -732,6 +733,11 @@ function reportCanvas(r){
   x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
   const rect=(a,b,w,h,fill)=>{if(fill){x.fillStyle=fill;x.fillRect(a,b,w,h)}x.strokeStyle=LINE;x.lineWidth=1.6;x.strokeRect(a,b,w,h)};
   const txt=(t,a,b,size=22,weight=300,color=INK,align="left")=>{x.fillStyle=color;x.font=weight+" "+size+"px "+F;x.textAlign=align;x.fillText(t,a,b);x.textAlign="left"};
+  const txtJust=(t,a,b,maxW,size=20,weight=300,color=INK,last=false)=>{x.fillStyle=color;x.font=weight+" "+size+"px "+F;x.textAlign="left";
+    const chars=[...t]; if(last||chars.length<2){x.fillText(t,a,b);return}
+    const w=x.measureText(t).width, gap=(maxW-w)/(chars.length-1);
+    if(gap<=0||gap>size){x.fillText(t,a,b);return}
+    let cx=a; chars.forEach(ch=>{x.fillText(ch,cx,b);cx+=x.measureText(ch).width+gap})};
   let y=88;
   txt("亞東紀念醫院　核子醫學科",W/2,y,26,300,MUT,"center");y+=60;
   txt("地震後儀器設備巡檢通報表",W/2,y,42,600,INK,"center");y+=28;
@@ -754,8 +760,8 @@ function reportCanvas(r){
   ["巡檢階段","啟動時機","巡檢項目與內容"].forEach((h,i)=>{rect(sc[i],y,sw[i],44,LBL);txt(h,sc[i]+sw[i]/2,y+30,21,600,MUT,"center")});y+=44;
   sop.forEach(g=>{x.font="300 20px "+F;const lines=wrapText(x,g[2],sw[2]-32),h=Math.max(60,lines.length*28+20);
     rect(sc[0],y,sw[0],h);txt(g[0],sc[0]+sw[0]/2,y+h/2+8,21,600,INK,"center");
-    rect(sc[1],y,sw[1],h);x.font="300 19px "+F;wrapText(x,g[1],sw[1]-28).forEach((l,i)=>txt(l,sc[1]+14,y+32+i*26,19,300,MUT));
-    rect(sc[2],y,sw[2],h);lines.forEach((l,i)=>txt(l,sc[2]+16,y+32+i*28,20));
+    rect(sc[1],y,sw[1],h);x.font="300 19px "+F;const gl=wrapText(x,g[1],sw[1]-28);gl.forEach((l,i)=>txtJust(l,sc[1]+14,y+32+i*26,sw[1]-28,19,300,MUT,i===gl.length-1));
+    rect(sc[2],y,sw[2],h);lines.forEach((l,i)=>txtJust(l,sc[2]+16,y+32+i*28,sw[2]-32,20,300,INK,i===lines.length-1));
     y+=h});
   y+=40;txt("三、補充說明與異常處置",M,y,26,600,OR);y+=20;
   rect(M,y,W-M*2,104);const note=(r.supplement||"").trim();
