@@ -187,9 +187,21 @@ body{background:#F5F0E6;color:#2b2118;font-weight:300}
 .wrap{max-width:760px;margin:0 auto;padding:12px 12px 96px}
 .topbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ead9c2;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 2px 10px rgba(90,50,0,.08);position:sticky;top:10px;z-index:5;margin-bottom:12px}
 .topbar b{font-size:16px;font-weight:600;white-space:nowrap}
-.topbar .back{color:#C2410C;text-decoration:none;font-size:14px;white-space:nowrap}
-.topbar .hi{margin-left:auto;font-size:13px;color:#8a6d4f;white-space:nowrap}
-.topbar button{border:0;background:#C2410C;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+/* 頁面標題區：與 qc.html 影像品質管理同一規格 */
+.page-head{text-align:center;padding:8px 8px 4px;margin-bottom:12px}
+.page-head .org{margin:0;font-size:14.5px;font-weight:700;color:#9a3412;letter-spacing:.14em}
+.page-head h1{margin:3px 0 0;font-size:27px;font-weight:700;line-height:1.25;letter-spacing:.06em;color:#2b2118}
+.page-head .rule{width:56px;height:4px;border-radius:999px;background:#c2410c;margin:10px auto 0}
+@media(max-width:860px){.page-head{padding:4px 8px 2px}.page-head .org{font-size:13.5px}.page-head h1{font-size:24px}}
+/* 頂列膠囊：與 qc.html 同規格（左返回、右 Hi＋登出，同列同高 36px） */
+.topbar{background:none;border:0;box-shadow:none;border-radius:0;padding:6px 2px 0;margin-bottom:4px;position:static}
+.topbar .back,.topbar .hi,.topbar button{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:400;box-sizing:border-box;white-space:nowrap}
+.topbar .back{border:1px solid #e3d5c2;background:#fff;color:#7c2d12;text-decoration:none}
+.topbar .hi{margin-left:auto;background:#fff;border:1px solid #e3d5c2;color:#3B2A20}
+.topbar button{border:1px solid #C2410C;background:#C2410C;color:#fff;cursor:pointer;font:inherit}
+.topbar .back{color:#7c2d12}
+.topbar .hi{color:#3B2A20}
+.topbar button{font-size:13.5px}
 .card{background:#fff;border:1px solid #ead9c2;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:none}
 .card h2{font-size:14px;margin:0 0 10px;color:#C2410C;font-weight:600;font-family:inherit}
 .nav{display:flex;gap:6px;margin:0 2px 12px;background:none;padding:0}
@@ -279,7 +291,7 @@ input{padding:9px 10px;border-radius:10px}
 /* 電腦版排版收斂（2026-12-31）：內容置中限寬、卡片比例與間距一致，手機平板不動 */
 @media(min-width:1025px){
   .wrap{max-width:720px;padding:24px 0 96px}
-  .topbar{margin-bottom:16px;padding:10px 10px 10px 20px}
+  .topbar{margin-bottom:8px;padding:10px 2px 0}
   .nav{margin:0 0 16px;gap:8px}
   .nav button{padding:10px 4px;font-size:14px}
   .stats{gap:12px;margin-bottom:12px;align-items:stretch}
@@ -314,7 +326,7 @@ input{padding:9px 10px;border-radius:10px}
 </style>
 </head>
 <body>
-<div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer">← 返回</a><b>地震安全通報</b><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
+<div class="wrap" style="padding-bottom:0"><div class="topbar"><a class="back" href="index.html#radiographer">← 返回</a><span class="hi hidden" id="authChip"><span id="userEmail"></span></span><button type="button" id="logoutBtn" class="hidden">登出</button></div></div>
 
 <main class="wrap">
   <!-- 登入 -->
@@ -332,6 +344,12 @@ input{padding:9px 10px;border-radius:10px}
   </section>
 
   <section id="app" class="hidden">
+
+    <header class="page-head">
+      <p class="org">亞東紀念醫院 核子醫學科</p>
+      <h1>地震安全通報</h1>
+      <div class="rule" aria-hidden="true"></div>
+    </header>
 
     <nav class="nav">
       <button type="button" id="navHome" class="on">首頁</button>
