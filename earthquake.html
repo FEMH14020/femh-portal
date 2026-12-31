@@ -153,8 +153,9 @@ textarea{min-height:76px;resize:vertical}
 .pdf-modal{position:fixed;inset:0;z-index:99;background:rgba(43,26,18,.62);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
 .pdf-sheet{background:#EFE9DF;color:#222;width:min(820px,100%);border-radius:20px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .pdf-warn{background:#FFF1D6;color:#8A5A00;font-weight:700;border-radius:12px;padding:10px 14px;margin-bottom:12px}
-.pdf-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.pdf-actions .btn{flex:1;min-width:130px}
+.pdf-actions{display:flex;gap:10px;flex-wrap:nowrap;margin-top:16px}
+.pdf-actions .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+body.pdf-open .fab{display:none}
 .doc{background:#fff;color:#1F1A17;aspect-ratio:210/297;padding:7% 8% 6%;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(60,35,15,.16);font-family:"Noto Sans TC",sans-serif}
 .doc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #B4232A;padding-bottom:14px}
 .doc-org{font-size:13px;letter-spacing:.22em;color:#8A6D5C;font-weight:700}
@@ -694,19 +695,28 @@ function printHTML(r){
 let pdfReport = null;
 function openPdfPreview(html, warn, report){
   pdfReport = report || null;
-  $("pdfContent").innerHTML = html;
+  /* 預覽直接顯示與 PDF 本體同一張 A4 canvas 圖，等比縮小完整顯示，手機不跑版 */
+  if(report){
+    try{
+      const img = document.createElement("img");
+      img.src = reportCanvas(report).toDataURL("image/jpeg", 0.92);
+      img.alt = "地震後儀器設備巡檢通報表 PDF 預覽";
+      img.style.cssText = "display:block;width:100%;height:auto;background:#fff;box-shadow:0 6px 24px rgba(60,35,15,.16)";
+      $("pdfContent").replaceChildren(img);
+    }catch(e){ $("pdfContent").innerHTML = html; }
+  }else $("pdfContent").innerHTML = html;
   $("printArea").innerHTML = html;
   const w = $("pdfWarn");
   w.textContent = warn || "";
   w.classList.toggle("hidden", !warn);
   $("pdfStatus").textContent = "";
   $("pdfModal").classList.remove("hidden");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = "hidden"; document.body.classList.add("pdf-open");
   $("pdfModal").scrollTop = 0;
 }
 function closePdfPreview(){
   $("pdfModal").classList.add("hidden");
-  document.body.style.overflow = "";
+  document.body.style.overflow = ""; document.body.classList.remove("pdf-open");
 }
 $("pdfCloseBtn").onclick = closePdfPreview;
 $("pdfModal").addEventListener("click", e => { if(e.target === $("pdfModal")) closePdfPreview(); });
