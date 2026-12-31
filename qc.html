@@ -1744,9 +1744,6 @@
         ctx.textAlign = "left";
         var reviewerText = "覆核人員："+(reviewer||"");
         ctx.fillText(reviewerText, M, PH-M+14);
-        var sigX = M + ctx.measureText(reviewerText).width + 10;
-        ctx.strokeStyle = "#8a7a68"; ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.moveTo(sigX, PH-M+16); ctx.lineTo(sigX+110, PH-M+16); ctx.stroke();
       }
       return new Promise(function(resolve){
         canvas.toBlob(function(blob){
