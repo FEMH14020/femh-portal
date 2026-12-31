@@ -160,9 +160,9 @@ body.pdf-open .fab{display:none}
 .doc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:3px solid #B4232A;padding-bottom:14px}
 .doc-org{font-size:13px;letter-spacing:.22em;color:#8A6D5C;font-weight:700}
 .doc-title{font-family:"Noto Serif TC",serif;font-size:clamp(24px,4.6vw,36px);font-weight:900;line-height:1.2;margin-top:4px}
-.doc h3{font-size:15px;letter-spacing:.14em;color:#B4232A;margin:22px 0 10px}
+.doc h3{font-size:15px;letter-spacing:.14em;color:#B4232A;margin:28px 0 12px}
 .doc table{width:100%;border-collapse:collapse;font-size:clamp(13px,2.2vw,15.5px)}
-.doc th,.doc td{border:1px solid #D8CFC4;padding:10px 12px;text-align:left;vertical-align:middle}
+.doc th,.doc td{border:1px solid #D8CFC4;padding:13px 12px;text-align:left;vertical-align:middle;font-size:15px;line-height:1.65}
 .doc .meta th{background:#F7F1E8;width:19%;font-weight:700;color:#5C4A3D;white-space:nowrap}
 .doc .meta td{width:31%}
 .doc .insp th{background:#33231B;color:#FFF7EA;border-color:#33231B;letter-spacing:.08em}
@@ -177,7 +177,7 @@ body.pdf-open .fab{display:none}
 .doc .sum{flex:1;border:1px solid #D8CFC4;border-radius:12px;padding:12px 16px;font-size:14px;color:#5C4A3D}
 .doc .sum b{font-size:22px;margin-right:4px}
 .doc .sum.ok b{color:#137547}.doc .sum.bad b{color:#C0272D}
-.doc .supp{border:1px solid #D8CFC4;border-radius:12px;padding:14px 16px;min-height:64px;line-height:1.8;font-size:15px;white-space:pre-wrap}
+.doc .supp{border:1px solid #D8CFC4;border-radius:12px;padding:16px;min-height:104px;line-height:1.8;font-size:15px;white-space:pre-wrap}
 .doc .supp:empty::after{content:"（無）";color:#A99B8E}
 .doc-foot{margin-top:auto;padding-top:10px;border-top:1px solid #E5DCD0;font-size:11.5px;color:#A99B8E;display:flex;justify-content:space-between;gap:12px}
 
@@ -271,6 +271,11 @@ input{padding:9px 10px;border-radius:10px}
   .people label{font-size:12.5px}
   .people input,.people select{padding:9px 6px;font-size:13.5px}
 }
+.level-rows{display:grid;gap:0}
+.level-row{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #f0e2cd;font-size:13.5px}
+.level-row:last-child{border-bottom:0}
+.level-row b{flex:none;width:64px;font-weight:600;color:#C2410C}
+.level-row span{color:#6b5138;line-height:1.55}
 /* 電腦版排版收斂（2026-12-31）：內容置中限寬、卡片比例與間距一致，手機平板不動 */
 @media(min-width:1025px){
   .wrap{max-width:720px;padding:24px 0 96px}
@@ -330,7 +335,6 @@ input{padding:9px 10px;border-radius:10px}
 
     <nav class="nav">
       <button type="button" id="navHome" class="on">首頁</button>
-      <button type="button" id="navNew">新增通報</button>
       <button type="button" id="navHistory">歷史紀錄</button>
     </nav>
 
@@ -344,6 +348,14 @@ input{padding:9px 10px;border-radius:10px}
       <div class="card">
         <div class="sec-head"><h3>最近紀錄</h3><button type="button" class="linkbtn" id="goAllHistory">全部紀錄 ›</button></div>
         <div id="homeList"></div>
+      </div>
+      <div class="card">
+        <div class="sec-head"><h3>巡檢層級</h3></div>
+        <div class="level-rows">
+          <div class="level-row"><b>初階巡檢</b><span>震度未達 4 級，不須記錄</span></div>
+          <div class="level-row"><b>中階巡檢</b><span>震度 4 級以上未達 5 弱，須記錄</span></div>
+          <div class="level-row"><b>高階巡檢</b><span>震度 5 弱以上，須記錄並通報輻防委員會</span></div>
+        </div>
       </div>
     </section>
 
@@ -455,7 +467,7 @@ let curFilter = "all";
 
 /* ══ 畫面切換 ══ */
 const VIEWS = {home:"viewHome", new:"viewNew", history:"viewHistory"};
-const NAVS  = {home:"navHome", new:"navNew", history:"navHistory"};
+const NAVS  = {home:"navHome", history:"navHistory"};
 function show(view){
   Object.entries(VIEWS).forEach(([k,id]) => $(id).classList.toggle("hidden", k !== view));
   Object.entries(NAVS).forEach(([k,id]) => $(id).classList.toggle("on", k === view));
@@ -464,7 +476,6 @@ function show(view){
   try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){}
 }
 $("navHome").onclick = () => show("home");
-$("navNew").onclick = () => show("new");
 $("navHistory").onclick = () => show("history");
 $("ctaNew").onclick = () => show("new");
 $("goAllHistory").onclick = () => show("history");
@@ -623,7 +634,7 @@ function listClick(e){
 
 function renderHome(){
   $("homeList").innerHTML = reports.length
-    ? reports.slice(0,4).map(r => recCard(r,"home")).join("")
+    ? reports.slice(0,5).map(r => recCard(r,"home")).join("")
     : `<div class="empty"><div class="big">🗂️</div>尚無紀錄</div>`;
 }
 function renderFilters(){
@@ -676,7 +687,7 @@ function printHTML(r){
     <table class="meta">
       <tr><th>發生時間</th><td>${fmt(r.occurred_at)}</td><th>新北市震度</th><td>${esc(r.intensity || "未選")}</td></tr>
       <tr><th>巡檢層級</th><td>${esc(r.inspection_level || "—")}</td><th>通報人員</th><td>${esc(r.reporter_name)}</td></tr>
-      <tr><th>巡檢人員</th><td>${esc(inspectorOf(r))}</td><th></th><td></td></tr>
+      <tr><th>巡檢人員</th><td colspan="3">${esc(inspectorOf(r))}</td></tr>
     </table>
     <h3 style="color:#C2410C">一、設備巡檢結果</h3>
     <table class="insp"><tr><th>設備名稱</th><th style="width:12%;text-align:center">正常</th><th style="width:12%;text-align:center">異常</th><th style="width:30%">異常說明</th></tr>${rows}</table>
@@ -685,9 +696,6 @@ function printHTML(r){
     <h3 style="color:#C2410C">三、補充說明與異常處置</h3>
     <div class="supp">${esc(r.supplement || "無")}</div>
     ${(r.attachments||[]).length ? `<h3 style="color:#C2410C">附件</h3><div class="supp" style="min-height:0">${esc(r.attachments.map(a=>a.name||a).join("、"))}</div>` : ""}
-    <div style="display:flex;gap:40px;margin-top:22px;font-size:14px">
-      <span>通報人員：${esc(r.reporter_name)}</span><span>巡檢人員：${esc(inspectorOf(r))}</span>
-    </div>
     <div class="doc-foot"><span></span><span>第 1 頁 / 共 1 頁</span><span>W14020-03-001 2025-02-18</span></div>
   </div>`;
 }
@@ -748,38 +756,42 @@ function reportCanvas(r){
     const w=x.measureText(t).width, gap=(maxW-w)/(chars.length-1);
     if(gap<=0||gap>size){x.fillText(t,a,b);return}
     let cx=a; chars.forEach(ch=>{x.fillText(ch,cx,b);cx+=x.measureText(ch).width+gap})};
-  let y=88;
-  txt("亞東紀念醫院　核子醫學科",W/2,y,26,300,MUT,"center");y+=60;
-  txt("地震後儀器設備巡檢通報表",W/2,y,42,600,INK,"center");y+=28;
-  x.fillStyle=OR;x.fillRect(M,y,W-M*2,5);y+=44;
-  const info=[["發生時間",fmt(r.occurred_at),"新北市震度",r.intensity||"未選"],["巡檢層級",r.inspection_level||"—","通報人員",r.reporter_name||""],["巡檢人員",inspectorOf(r),"",""]];
-  const cw=[172,339,172,339];let ix=M;
-  info.forEach(row=>{ix=M;row.forEach((cell,i)=>{rect(ix,y,cw[i],52,i%2?"#fff":LBL);txt(cell,ix+(i%2?20:cw[i]/2),y+34,22,i%2?300:600,i%2?INK:MUT,i%2?"left":"center");ix+=cw[i]});y+=52});
-  y+=40;txt("一、設備巡檢結果",M,y,26,600,OR);y+=20;
+  let y=96;
+  txt("亞東紀念醫院　核子醫學科",W/2,y,26,300,MUT,"center");y+=64;
+  txt("地震後儀器設備巡檢通報表",W/2,y,42,600,INK,"center");y+=34;
+  x.fillStyle=OR;x.fillRect(M,y,W-M*2,5);y+=52;
+  const info=[["發生時間",fmt(r.occurred_at),"新北市震度",r.intensity||"未選"],["巡檢層級",r.inspection_level||"—","通報人員",r.reporter_name||""]];
+  const cw=[172,339,172,339];
+  info.forEach(row=>{let ix=M;row.forEach((cell,i)=>{rect(ix,y,cw[i],58,i%2?"#fff":LBL);txt(cell,ix+(i%2?20:cw[i]/2),y+37,22,i%2?300:600,i%2?INK:MUT,i%2?"left":"center");ix+=cw[i]});y+=58});
+  rect(M,y,cw[0],58,LBL);txt("巡檢人員",M+cw[0]/2,y+37,22,600,MUT,"center");
+  rect(M+cw[0],y,cw[1]+cw[2]+cw[3],58);txt(inspectorOf(r),M+cw[0]+20,y+37,22);y+=58;
+  y+=50;txt("一、設備巡檢結果",M,y,26,600,OR);y+=22;
   const cols=[M,M+440,M+580,M+720],widths=[440,140,140,302];
-  ["設備名稱","正常","異常","異常說明"].forEach((h,i)=>{rect(cols[i],y,widths[i],48,LBL);txt(h,cols[i]+widths[i]/2,y+32,22,600,MUT,"center")});y+=48;
+  ["設備名稱","正常","異常","異常說明"].forEach((h,i)=>{rect(cols[i],y,widths[i],54,LBL);txt(h,cols[i]+widths[i]/2,y+35,22,600,MUT,"center")});y+=54;
   ITEMS.forEach(it=>{const v=normItem((r.inspection||{})[it.name]),bad=v.result==="異常";
-    rect(cols[0],y,widths[0],48);txt(it.name,cols[0]+20,y+32,22);
-    rect(cols[1],y,widths[1],48);txt(bad?"□":"☑",cols[1]+widths[1]/2,y+32,26,bad?300:600,bad?MUT:"#15803d","center");
-    rect(cols[2],y,widths[2],48);txt(bad?"☑":"□",cols[2]+widths[2]/2,y+32,26,bad?600:300,bad?"#b42318":MUT,"center");
-    rect(cols[3],y,widths[3],48);if(bad)txt(v.anomaly||"",cols[3]+16,y+32,21,600,"#b42318");
-    y+=48});
-  y+=40;txt("二、巡檢內容（依巡檢 SOP）",M,y,26,600,OR);y+=20;
+    rect(cols[0],y,widths[0],56);txt(it.name,cols[0]+20,y+36,22);
+    rect(cols[1],y,widths[1],56);txt(bad?"□":"☑",cols[1]+widths[1]/2,y+36,26,bad?300:600,bad?MUT:"#15803d","center");
+    rect(cols[2],y,widths[2],56);txt(bad?"☑":"□",cols[2]+widths[2]/2,y+36,26,bad?600:300,bad?"#b42318":MUT,"center");
+    rect(cols[3],y,widths[3],56);if(bad)txt(v.anomaly||"",cols[3]+16,y+36,21,600,"#b42318");
+    y+=56});
+  y+=50;txt("二、巡檢內容（依巡檢 SOP）",M,y,26,600,OR);y+=22;
   const sop=[["初階巡檢","未達 4 級，不須記錄","造影室環境（掉落物、溫溼度、漏水）；電動鉛門（軌道、開關門、按鈕感應器）；儀器外觀（基座、機身檢查床、電線、周邊設備）"],["中階巡檢","4 級～未達 5 弱，須記錄","初階全部項目；基礎校正（Energy Peak、Uniformity、影像缺損／裂痕／蜂巢紋）；碘-131 廢水儲存槽監測水位"],["高階巡檢","5 弱以上，須記錄並通報輻防委員會","初階、中階全部項目；儀器效能測試（校正射源、CT 水假體）；廢水儲存槽維修空間及淹水感知器警報測試"]];
   const sc=[M,M+164,M+436],sw=[164,272,586];
-  ["巡檢階段","啟動時機","巡檢項目與內容"].forEach((h,i)=>{rect(sc[i],y,sw[i],44,LBL);txt(h,sc[i]+sw[i]/2,y+30,21,600,MUT,"center")});y+=44;
-  sop.forEach(g=>{x.font="300 20px "+F;const lines=wrapText(x,g[2],sw[2]-32),h=Math.max(60,lines.length*28+20);
-    rect(sc[0],y,sw[0],h);txt(g[0],sc[0]+sw[0]/2,y+h/2+8,21,600,INK,"center");
-    rect(sc[1],y,sw[1],h);x.font="300 19px "+F;const gl=wrapText(x,g[1],sw[1]-28);gl.forEach((l,i)=>txtJust(l,sc[1]+14,y+32+i*26,sw[1]-28,19,300,MUT,i===gl.length-1));
-    rect(sc[2],y,sw[2],h);lines.forEach((l,i)=>txtJust(l,sc[2]+16,y+32+i*28,sw[2]-32,20,300,INK,i===lines.length-1));
+  ["巡檢階段","啟動時機","巡檢項目與內容"].forEach((h,i)=>{rect(sc[i],y,sw[i],50,LBL);txt(h,sc[i]+sw[i]/2,y+33,21,600,MUT,"center")});y+=50;
+  sop.forEach(g=>{x.font="300 20px "+F;
+    const gl=wrapText(x,g[1],sw[1]-28),lines=wrapText(x,g[2],sw[2]-32);
+    const h=Math.max(116,Math.max(gl.length,lines.length)*30+28);
+    rect(sc[0],y,sw[0],h);txt(g[0],sc[0]+sw[0]/2,y+h/2+7,20,600,INK,"center");
+    rect(sc[1],y,sw[1],h);const gy=y+(h-gl.length*30)/2+21;
+    gl.forEach((l,i)=>txtJust(l,sc[1]+14,gy+i*30,sw[1]-28,20,300,MUT,i===gl.length-1));
+    rect(sc[2],y,sw[2],h);const ly=y+(h-lines.length*30)/2+21;
+    lines.forEach((l,i)=>txtJust(l,sc[2]+16,ly+i*30,sw[2]-32,20,300,INK,i===lines.length-1));
     y+=h});
-  y+=40;txt("三、補充說明與異常處置",M,y,26,600,OR);y+=20;
-  rect(M,y,W-M*2,104);const note=(r.supplement||"").trim();
-  x.font="300 22px "+F;wrapText(x,note||"無",W-M*2-40).slice(0,3).forEach((l,i)=>txt(l,M+20,y+36+i*30,22,300,note?INK:MUT));y+=104;
-  y+=56;txt("通報人員："+(r.reporter_name||""),M,y,22,600,MUT);
-  txt("巡檢人員："+inspectorOf(r),M+540,y,22,600,MUT);
-  txt("第 1 頁 / 共 1 頁",W/2,H-60,18,300,MUT,"center");
-  txt("W14020-03-001 2025-02-18",W-M,H-60,18,300,MUT,"right");
+  y+=50;txt("三、補充說明與異常處置",M,y,26,600,OR);y+=22;
+  rect(M,y,W-M*2,168);const note=(r.supplement||"").trim();
+  x.font="300 22px "+F;wrapText(x,note||"無",W-M*2-40).slice(0,3).forEach((l,i)=>txt(l,M+20,y+42+i*34,22,300,note?INK:MUT));y+=168;
+  txt("第 1 頁 / 共 1 頁",W/2,H-56,18,300,MUT,"center");
+  txt("W14020-03-001 2025-02-18",W-M,H-56,18,300,MUT,"right");
   return c;
 }
 function canvasToPdfBlob(canvas){
@@ -820,7 +832,10 @@ async function emailPdf(blob, filename, subject, text){
 }
 async function sharePdfFallback(blob, filename, subject, text){
   const file=new File([blob],filename,{type:"application/pdf"});
-  if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:subject,text:text+" 收件人："+(user?.email||"")}); return "已開啟分享，請選郵件並填收件人 "+(user?.email||"")+" 後寄出（自動寄信服務尚未啟用）。"; }
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:subject,text:text+" 收件人："+(user?.email||"")}); }
+    catch(e){ if(e && e.name === "AbortError") return "已取消分享，PDF 尚未寄出；可至歷史紀錄重新產生 PDF。"; throw e; }
+    return "已開啟分享，請選郵件並填收件人 "+(user?.email||"")+" 後寄出（自動寄信服務尚未啟用）。"; }
   const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
   location.href="mailto:"+encodeURIComponent(user?.email||"")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(text+"\n\nPDF 已下載，請附上 "+filename+" 後寄出。");
   return "PDF 已下載並開啟寄給 "+(user?.email||"")+" 的郵件草稿，請附上 PDF 後寄出（自動寄信服務尚未啟用）。";
@@ -896,7 +911,7 @@ $("viewNew").onsubmit = async e => {
     for(const file of $("attachments").files){
       const path = `${user.id}/${Date.now()}-${file.name}`;
       const {error} = await db.storage.from("earthquake-attachments").upload(path, file);
-      if(error) throw new Error("附件上傳失敗：" + error.message + "（請確認已執行最新建表 SQL）");
+      if(error) throw new Error("附件上傳失敗，請確認網路後再試一次。");
       attachments.push({name:file.name, path});
     }
     const hasBad = Object.values(f.inspection).some(v => v.result === "異常");
@@ -909,17 +924,25 @@ $("viewNew").onsubmit = async e => {
     });
     if(error) throw new Error(/PGRST205|could not find the table|relation .* does not exist/i.test(error.message+" "+(error.code||""))
       ? "資料表尚未建立（或需更新），請先在 Supabase SQL Editor 執行最新建表 SQL。"
-      : "送出失敗：" + error.message);
+      : "送出失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
     const blob=await canvasToPdfBlob(reportCanvas(f));
     const filename="地震安全通報-"+String(f.occurred_at).slice(0,10)+".pdf";
     let mailMsg;
     try{ await emailPdf(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); mailMsg="已送出，PDF 已寄到 "+user.email+"。"; }
-    catch(mailErr){ mailMsg="已送出存檔。"+await sharePdfFallback(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); }
+    catch(mailErr){
+      try{ mailMsg="已送出存檔。"+await sharePdfFallback(blob,filename,"地震安全通報 "+String(f.occurred_at).slice(0,10),"地震安全通報 PDF 如附件。"); }
+      catch(shareErr){ mailMsg = (shareErr && shareErr.name === "AbortError")
+        ? "已送出存檔，已取消分享，PDF 尚未寄出；可至歷史紀錄重新產生 PDF。"
+        : "已送出存檔，PDF 分享未完成；可至歷史紀錄重新產生 PDF。"; }
+    }
     status.textContent=mailMsg;
     resetForm(); msg.textContent = "";
     await loadReports(); show("home"); alert(mailMsg);
   }catch(err){
-    msg.className="msg"; msg.textContent = err.message;
+    msg.className="msg";
+    msg.textContent = (err && err.name === "AbortError")
+      ? "已取消分享，PDF 尚未寄出。"
+      : (/[\u4e00-\u9fff]/.test(err && err.message || "") ? err.message : "送出失敗，請確認網路後再試一次；若持續失敗請聯絡管理員。");
   }finally{
     $("submitBtn").disabled = false;
   }
