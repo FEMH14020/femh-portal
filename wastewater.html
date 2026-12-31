@@ -159,6 +159,23 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
  .pdf-page .meta-table td{padding:6px}.pdf-page .detail-table th{width:26%;white-space:nowrap}
  .pdf-page .doc-foot{font-size:10px;gap:6px;white-space:nowrap}
 }
+.followup-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.followup-form .wide{grid-column:1/-1}
+.followup-form input[readonly]{background:#f3ecdd;color:var(--ink)}
+.add-followup{width:100%;min-height:48px;border-radius:12px;border:0;background:var(--orange);color:#fff;font-size:15.5px}
+.add-followup:disabled{background:#f0e9da;color:#a99a86;cursor:not-allowed}
+.followup-timeline{margin-top:4px}
+.followup-del{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #f0b8b2;background:#fff;color:var(--red);font-size:13.5px}
+.followup-empty{font-size:13.5px;color:var(--muted);padding:4px 0}
+.recovery-pill{font-size:12.5px;font-weight:400;border-radius:999px;padding:3px 10px;border:1px solid}
+.recovery-pill.pending{color:var(--red);background:var(--red-soft);border-color:#f0b8b2}
+.recovery-pill.done{color:var(--green);background:var(--green-soft);border-color:#bfe3cc}
+.pending-tag{font-size:12px;font-weight:400;color:var(--amber);background:var(--amber-soft);border:1px solid #f0dcb2;border-radius:999px;padding:3px 9px}
+@media(max-width:860px){.followup-form{grid-template-columns:1fr;gap:10px}.followup-form .field label{width:76px}}
+.copy-bar{display:flex}
+.copy-btn{flex:1;min-height:54px;border-radius:14px;border:1.5px solid var(--orange);background:var(--orange-soft);color:var(--orange-dark);font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px}
+.copy-btn:disabled{background:#f0e9da;border-color:#e3d5c2;color:#a99a86;cursor:not-allowed}
+.copy-text{width:100%;min-height:46vh;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf8;font-size:15px;line-height:1.7;resize:vertical}
 .hidden{display:none!important}
 .login-card{max-width:848px;margin:16px auto 28px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;width:calc(100% - 32px);box-sizing:border-box}
 .login-card h2{margin:0 0 22px;font-size:24px;font-weight:500}
@@ -184,6 +201,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 <main class="wrap hidden" id="app"></main>
 <div class="toast" id="toast"></div>
 <div class="lightbox" id="lightbox"><button type="button" id="lightboxClose" aria-label="關閉">×</button><img id="lightboxImg" alt="照片預覽"></div>
+<div class="modal" id="copyModal"><div class="modal-box" style="width:min(640px,100%)">
+<h2>複製給主管</h2><p class="modal-sub">自動複製失敗，請長按或全選下方文字手動複製。</p>
+<textarea class="copy-text" id="copyText" readonly></textarea>
+<div class="modal-btns" style="grid-template-columns:1fr 1fr"><button class="primary" id="copyRetry">再複製一次</button><button id="copyClose">關閉</button></div>
+</div></div>
 <div class="modal" id="pdfModal"><div class="modal-box">
 <h2>PDF 預覽</h2><p class="modal-sub" id="pdfSub"></p>
 <div class="pdf-pages"><div class="pdf-page" id="pdfPage"></div></div>
@@ -207,6 +229,7 @@ const FORM_CONFIG={
  infoBody:`<h3>巡檢內容</h3><ul>
  <li>暫存槽 1、暫存槽 2、暫存槽 3、暫存槽 4、臨時槽、檢測槽，預設正常，異常填寫異常說明、初步措施、原因分析、維修內容、復歸時間。</li></ul>
  <h3>編輯紀錄</h3><ul><li>歷史紀錄按「編輯」可回去修改內容（本人或管理員），改完按「更新紀錄」存回同一筆，不新增一筆。</li></ul>
+ <h3>後續追蹤</h3><ul><li>編輯既有異常紀錄時，可新增後續追蹤（日期時間、內容、記錄人），依時間排序，不覆蓋原異常五欄；記錄人為登入者，只能刪除自己新增的追蹤（管理員可刪全部）。</li><li>復歸時間空白顯示未復歸／需要處理，填復歸時間後顯示已復歸。</li><li>儲存後可按「複製給主管」，把整理好的回報文字貼給主管。</li></ul>
  <h3>照片</h3><ul><li>最多 6 張，加入後自動縮小；存私人儲存區，未登入看不到，PDF 附照片。</li></ul>
  <h3>待確認</h3><ul>
  <li>檢查頻率。</li>
@@ -222,7 +245,11 @@ const ICON={doc:icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0
 let records=[]; // 正式版由後台 wastewater_reports 讀取，未登入擋
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const blankItems=()=>FORM_CONFIG.items.map(()=>({bad:false,note:"",measure:"",cause:"",repair:"",recovery:""}));
-let state={items:blankItems(),statRange:"month",year:"all",month:new Date(),saved:false,dirty:false,histOpen:null,photos:[],editingId:null,editingPhotoPaths:[],type:"異常通報",values:{occurredAt:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}};
+let state={items:blankItems(),statRange:"month",year:"all",month:new Date(),saved:false,dirty:false,histOpen:null,photos:[],editingId:null,editingPhotoPaths:[],type:"異常通報",followups:[],deletedFollowupIds:[],followupDraft:{},values:{occurredAt:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}};
+let followupsAvailable=true; // 後台追蹤表未建（SQL 未跑）時為 false，追蹤功能停用但其他功能照常
+const sortFollowups=list=>[...(list||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+const recoveryStateOf=items=>{const bad=(items||[]).filter(i=>i.bad||i.result==="異常");if(!bad.length)return null;return bad.every(i=>String(i.recovery||"").trim())?"done":"pending"};
+const canDeleteFollowup=f=>!!(currentUser&&profile&&(f.pending||f.created_by===currentUser.id||profile.is_admin===true));
 const canEdit=r=>!!(currentUser&&profile&&(r.created_by===currentUser.id||profile.is_admin===true));
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2200)}
 function fmtDate(d){return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`}
@@ -243,6 +270,23 @@ function render(){
  const statsCard=`<section class="card secondary-card"><div class="card-top"><h2>事件統計</h2>
   <span class="switch"><button data-range="month" class="${state.statRange==="month"?"on":""}">本月</button><button data-range="year" class="${state.statRange==="year"?"on":""}">年度</button></span></div>
   <div class="stat-row">${stats.map((n,i)=>`<div class="stat-card ${["","normal","abnormal"][i]}"><span class="stat-label"><span class="dot"></span>${FORM_CONFIG.stats.labels[i]}</span><span class="stat-num">${n}<span class="stat-unit">${FORM_CONFIG.stats.unit}</span></span></div>`).join("")}</div></section>`;
+ const recState=recoveryStateOf(state.items);
+ const followups=sortFollowups(state.followups);
+ const fuDraft=state.followupDraft||{};
+ const fuDraftAt=fuDraft.at||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const myName=(profile&&profile.display_name)||"";
+ const followupCard=(state.editingId&&state.items.some(i=>i.bad))?`<section class="card form-card"><h2>後續追蹤${recState==="pending"?'<span class="recovery-pill pending">未復歸／需要處理</span>':recState==="done"?'<span class="recovery-pill done">已復歸</span>':""}</h2>
+  ${followupsAvailable?`<div class="followup-form">
+   <div class="field"><label>日期時間</label><input type="datetime-local" id="fuAt" value="${esc(fuDraftAt)}"></div>
+   <div class="field"><label>記錄人</label><input id="fuBy" value="${esc(myName)}" readonly></div>
+   <div class="field wide"><label>追蹤內容</label><textarea id="fuContent" placeholder="例如：收到報價、公文核准、維修進度">${esc(fuDraft.content||"")}</textarea></div>
+  </div>
+  <button type="button" class="add-followup" id="addFollowup">＋ 新增追蹤</button>`
+  :`<p class="followup-empty">後續追蹤尚未啟用（後台設定未完成），目前無法新增追蹤；其他紀錄功能照常。</p>`}
+  <div class="timeline followup-timeline">${followups.map(f=>`<div class="tl-item ${recState==="pending"?"abnormal":""}"><div class="tl-row"><div class="tl-main">
+   <div class="tl-time">${esc(String(f.at).slice(0,10).replaceAll("-","/"))} ${esc(String(f.at).slice(11,16))}・${esc(f.by||"")}${f.pending?' <span class="pending-tag">未儲存</span>':""}</div>
+   <div class="tl-detail" style="color:var(--ink)">${esc(f.content)}</div></div>
+   ${canDeleteFollowup(f)?`<button type="button" class="followup-del" data-fu-del="${esc(f.id)}">刪除</button>`:""}</div></div>`).join("")||'<div class="followup-empty">尚無後續追蹤</div>'}</div></section>`:"";
  $("#app").innerHTML=`
  <div class="page-head"><div class="org">${FORM_CONFIG.org}</div><h1>${FORM_CONFIG.title}</h1><div class="rule"></div></div>
  <div class="today-bar"><span class="today-label">今日</span><span class="today-date">${fmtDate(today)}</span>
@@ -268,6 +312,7 @@ function render(){
     <div class="field item-note"><label>復歸時間</label><input type="datetime-local" data-recovery="${i}" value="${esc(it.recovery||"")}"></div>`:""}
    </div></div>`}).join("")}
  </section>
+ ${followupCard}
  <section class="card form-card"><h2>補充與附件</h2><div class="fields" style="grid-template-columns:1fr">
   <div class="field"><label>補充說明</label><textarea id="note" placeholder="選填">${esc(state.values.note||"")}</textarea></div></div>
   <div style="margin-top:12px"><label class="photo-add" for="photos">${ICON.cam}加入照片${state.photos.length?`（${state.photos.length}/6）`:""}</label>
@@ -277,6 +322,7 @@ function render(){
  <div class="save-bar"><button class="cancel-btn" id="cancelBtn">${state.editingId?"取消編輯":"取消"}</button>
   <button class="pdf-btn" id="pdfBtn" ${state.saved?"":"disabled"}>${ICON.doc}產生 PDF</button>
   <button class="save-btn" id="saveBtn">${ICON.check}${state.editingId?"更新紀錄":"儲存紀錄"}</button></div>
+ <div class="copy-bar"><button class="copy-btn" id="copyBtn" ${state.saved?"":"disabled"}>${ICON.doc}複製給主管</button></div>
  <div class="secondary-grid">${FORM_CONFIG.exportFirst?exportCard+statsCard:statsCard+exportCard}</div>
  <section class="card"><h2>歷史紀錄</h2>
   <div class="filters"><button data-year="all" class="${state.year==="all"?"on":""}">全部</button>
@@ -284,9 +330,10 @@ function render(){
   <div class="timeline">${hist.map(r=>`<div class="tl-item ${r.bad?"abnormal":""}" data-hist="${esc(r.id)}"><div class="tl-row"><div class="tl-main">
    <div class="tl-time">${esc(r.at.slice(5,10).replace("-","/"))} ${esc(r.at.slice(11,16))}</div>
    <div class="tl-title">${esc(r.type||"異常通報")}・${r.bad?`<b>異常 ${r.bad} 項</b>`:"全部正常"}</div>
-   <div class="tl-meta">${esc(r.who)}${(r.attachments||[]).length?`・照片 ${r.attachments.length} 張`:""}</div></div>
+   <div class="tl-meta">${esc(r.who)}${recoveryStateOf(r.items)==="pending"?"・未復歸／需要處理":recoveryStateOf(r.items)==="done"?"・已復歸":""}${(r.attachments||[]).length?`・照片 ${r.attachments.length} 張`:""}${(r.followups||[]).length?`・追蹤 ${r.followups.length} 條`:""}</div>
+   ${(r.followups||[]).length?`<div class="tl-detail">最新追蹤 ${esc(sortFollowups(r.followups).at(-1).at.slice(5,10).replace("-","/"))} ${esc(sortFollowups(r.followups).at(-1).at.slice(11,16))}：${esc(sortFollowups(r.followups).at(-1).content)}</div>`:""}</div>
    ${canEdit(r)?`<button type="button" class="edit-btn ${state.editingId===r.id?"on":""}" data-edit="${esc(r.id)}">${state.editingId===r.id?"編輯中":"編輯"}</button>`:""}</div>
-   ${state.histOpen===r.id?`<div class="tl-detail">${(r.items||[]).map(it=>`${esc(it.name)}：${esc(it.result)}${it.result==="異常"?[it.note&&"異常說明："+esc(it.note),it.measure&&"初步措施："+esc(it.measure),it.cause&&"原因分析："+esc(it.cause),it.repair&&"維修內容："+esc(it.repair),it.recovery&&"復歸時間："+esc(String(it.recovery).replace("T"," "))].filter(Boolean).map(x=>"<br>　"+x).join(""):""}`).join("<br>")}${r.note?`<br>補充說明：${esc(r.note)}`:""}</div>`:""}
+   ${state.histOpen===r.id?`<div class="tl-detail">${(r.items||[]).map(it=>`${esc(it.name)}：${esc(it.result)}${it.result==="異常"?[it.note&&"異常說明："+esc(it.note),it.measure&&"初步措施："+esc(it.measure),it.cause&&"原因分析："+esc(it.cause),it.repair&&"維修內容："+esc(it.repair),it.recovery&&"復歸時間："+esc(String(it.recovery).replace("T"," "))].filter(Boolean).map(x=>"<br>　"+x).join(""):""}`).join("<br>")}${r.note?`<br>補充說明：${esc(r.note)}`:""}${(r.followups||[]).length?`<br><b>後續追蹤</b>${sortFollowups(r.followups).map(f=>`<br>　${esc(String(f.at).slice(0,10).replaceAll("-","/"))} ${esc(String(f.at).slice(11,16))}（${esc(f.by||"")}）：${esc(f.content)}`).join("")}`:""}</div>`:""}
    </div>`).join("")||'<div class="tl-meta">無紀錄</div>'}</div></section>
  <details class="card info"><summary>${FORM_CONFIG.infoTitle}${ICON.chev}</summary>
   <div class="info-body">${FORM_CONFIG.infoBody}</div></details>`;
@@ -306,8 +353,8 @@ function openPdf(mode){
    <h3>一、數量統計</h3><table><tbody>
    <tr><th>紀錄筆數</th><td class="num">${rs.length} 筆</td><th>正常</th><td class="num">${rs.filter(r=>!r.bad).length} 筆</td><th>異常</th><td class="num">${rs.filter(r=>r.bad).length} 筆</td></tr>
    </tbody></table>
-   <h3>二、紀錄明細</h3><table><thead><tr><th>紀錄時間</th><th>紀錄類型</th><th>結果</th><th>輻防人員</th><th class="num">照片</th></tr></thead><tbody>
-   ${rs.map(r=>`<tr><td>${esc(r.at.replace("T"," "))}</td><td>${esc(r.type)}</td><td>${r.bad?`異常 ${r.bad} 項`:"全部正常"}</td><td>${esc(r.who)}</td><td class="num">${(r.attachments||[]).length} 張</td></tr>`).join("")||`<tr><td colspan="5">本月無紀錄</td></tr>`}
+   <h3>二、紀錄明細</h3><table><thead><tr><th>紀錄時間</th><th>紀錄類型</th><th>結果</th><th>復歸狀態</th><th>輻防人員</th><th class="num">照片</th><th class="num">追蹤</th><th>最新追蹤</th></tr></thead><tbody>
+   ${rs.map(r=>{const fus=sortFollowups(r.followups||[]),last=fus.at(-1);return `<tr><td>${esc(r.at.replace("T"," "))}</td><td>${esc(r.type)}</td><td>${r.bad?`異常 ${r.bad} 項`:"全部正常"}</td><td>${recoveryStateOf(r.items)==="pending"?"未復歸":recoveryStateOf(r.items)==="done"?"已復歸":"—"}</td><td>${esc(r.who)}</td><td class="num">${(r.attachments||[]).length} 張</td><td class="num">${fus.length} 條</td><td>${last?esc(last.at.slice(0,10).replaceAll("-","/")+" "+last.at.slice(11,16)+" "+last.content):"—"}</td></tr>`}).join("")||`<tr><td colspan="8">本月無紀錄</td></tr>`}
    </tbody></table>
    <div class="doc-foot"><span>核醫科數位管理平台</span><span class="pg">第 1 頁 / 共 1 頁</span><span>本表由系統產生</span></div>`;
  }else{
@@ -318,7 +365,7 @@ function openPdf(mode){
    <div class="doc-title">廢水槽管理紀錄</div><div class="doc-rule"></div>
    <table class="meta-table"><tbody>
    <tr><th>紀錄時間</th><td>${esc((v.occurredAt||"").replace("T"," "))}</td><th>輻防人員</th><td>${esc(who)}</td></tr>
-   <tr><th>紀錄類型</th><td colspan="3">${esc(state.type)}</td></tr>
+   <tr><th>紀錄類型</th><td>${esc(state.type)}</td><th>復歸狀態</th><td>${recoveryStateOf(state.items)==="pending"?"未復歸／需要處理":recoveryStateOf(state.items)==="done"?"已復歸":"—"}</td></tr>
    </tbody></table>
    <h3>一、廢水槽巡檢結果</h3><table><thead><tr><th>槽體</th><th class="num">結果</th></tr></thead><tbody>
    ${FORM_CONFIG.items.map((n,i)=>`<tr><td>${esc(n)}</td><td class="num">${state.items[i].bad?"異常":"正常"}</td></tr>`).join("")}
@@ -333,12 +380,48 @@ function openPdf(mode){
    <tr><th>復歸時間</th><td>${esc(it.recovery?String(it.recovery).replace("T"," "):"—")}</td></tr>
    </tbody></table>`).join(""):`<table><tbody><tr><td>本筆無異常。</td></tr></tbody></table>`}
    ${v.note?`<p class="note">補充說明：${esc(v.note)}</p>`:""}
-   ${state.photos.length?`<h3>三、照片（${state.photos.length} 張）</h3><div class="pdf-photos">${state.photos.map(ph=>`<figure><img src="${esc(ph.url)}" alt=""><figcaption>${esc(ph.name)}</figcaption></figure>`).join("")}</div>`:""}
+   ${sortFollowups(state.followups).length?`<h3>三、後續追蹤</h3><table><thead><tr><th>日期時間</th><th>記錄人</th><th>追蹤內容</th></tr></thead><tbody>
+   ${sortFollowups(state.followups).map(f=>`<tr><td>${esc(String(f.at).slice(0,10).replaceAll("-","/"))} ${esc(String(f.at).slice(11,16))}</td><td>${esc(f.by||"")}</td><td>${esc(f.content)}</td></tr>`).join("")}
+   </tbody></table>`:""}
+   ${state.photos.length?`<h3>${sortFollowups(state.followups).length?"四":"三"}、照片（${state.photos.length} 張）</h3><div class="pdf-photos">${state.photos.map(ph=>`<figure><img src="${esc(ph.url)}" alt=""><figcaption>${esc(ph.name)}</figcaption></figure>`).join("")}</div>`:""}
    <div class="signs"><div class="sig">輻防人員：<b>${esc(who)}</b>（簽名）</div></div>
    <div class="doc-foot"><span>核醫科數位管理平台</span><span class="pg">第 1 頁 / 共 1 頁</span><span>本表由系統產生</span></div>`;
  }
  $("#pdfModal").classList.add("open");}
-function syncPdfBtn(){const b=$("#pdfBtn");if(b){b.disabled=!state.saved;b.title=state.saved?"產生 PDF":"請先儲存紀錄"}}
+function syncPdfBtn(){const b=$("#pdfBtn");if(b){b.disabled=!state.saved;b.title=state.saved?"產生 PDF":"請先儲存紀錄"}
+ const c=$("#copyBtn");if(c){c.disabled=!state.saved;c.title=state.saved?"複製給主管":"請先儲存紀錄"}}
+function fmtDT(x){return String(x||"").slice(0,10).replaceAll("-","/")+" "+String(x||"").slice(11,16)}
+function supervisorText(){
+ const v=state.values,who=v.who||FORM_CONFIG.reporter;
+ const badIdx=FORM_CONFIG.items.map((n,i)=>i).filter(i=>state.items[i].bad);
+ const lines=["廢水槽異常回報",`發生時間：${fmtDT(v.occurredAt)}`];
+ if(badIdx.length)lines.push(`異常槽體：${badIdx.map(i=>FORM_CONFIG.items[i]).join("、")}`);
+ const rs=recoveryStateOf(state.items);
+ if(rs==="done"){const latest=badIdx.map(i=>state.items[i].recovery).filter(Boolean).sort().at(-1);lines.push(`目前狀態：已復歸（復歸時間：${fmtDT(latest)}）`)}
+ else if(rs==="pending")lines.push("目前狀態：未復歸");
+ else lines.push("目前狀態：六槽正常");
+ [["異常說明","note"],["初步措施","measure"],["原因分析","cause"],["維修內容","repair"]].forEach(([label,k])=>{
+   const vals=badIdx.map(i=>({name:FORM_CONFIG.items[i],val:String(state.items[i][k]||"").trim()})).filter(x=>x.val);
+   if(!vals.length)return;
+   const uniq=[...new Set(vals.map(x=>x.val))];
+   if(uniq.length===1)lines.push(`${label}：${uniq[0]}`);
+   else vals.forEach(x=>lines.push(`${label}（${x.name}）：${x.val}`));
+ });
+ if(v.note&&String(v.note).trim())lines.push(`補充說明：${String(v.note).trim()}`);
+ const fus=sortFollowups(state.followups);
+ if(fus.length){lines.push("後續追蹤：");fus.forEach(f=>lines.push(`- ${fmtDT(f.at)} ${f.content}`))}
+ lines.push(`記錄人：${who}`);
+ return lines.join("\n");
+}
+async function copySupervisor(){
+ if(!state.saved)return;
+ const text=supervisorText();
+ try{await navigator.clipboard.writeText(text);toast("已複製，可貼給主管")}
+ catch(e){
+  $("#copyText").value=text;$("#copyModal").classList.add("open");
+  const ta=$("#copyText");ta.focus();ta.select();
+ }
+}
 async function addPhotos(files){
  const imgs=files.filter(f=>f.type.startsWith("image/"));
  if(imgs.length<files.length)toast("只能加入照片");
@@ -367,7 +450,7 @@ async function addPhotos(files){
 }
 function clearFormPhotos(){state.photos.forEach(ph=>{if(ph.blob&&ph.url)URL.revokeObjectURL(ph.url)});state.photos=[]}
 function resetForm(){
- clearFormPhotos();state.items=blankItems();state.type="異常通報";state.editingId=null;state.editingPhotoPaths=[];
+ clearFormPhotos();state.items=blankItems();state.type="異常通報";state.editingId=null;state.editingPhotoPaths=[];state.followups=[];state.deletedFollowupIds=[];state.followupDraft={};
  state.values={occurredAt:nowLocal(),who:(profile&&FORM_CONFIG.people.includes(profile.display_name))?profile.display_name:FORM_CONFIG.reporter};
  state.dirty=false;state.saved=false;
 }
@@ -402,7 +485,27 @@ function bind(){
   const byName={};(r.items||[]).forEach(it=>byName[it.name]=it);
   state.items=FORM_CONFIG.items.map(name=>{const it=byName[name]||{};const bad=it.result==="異常";
    return{bad,open:bad,note:it.note||"",measure:it.measure||"",cause:it.cause||"",repair:it.repair||"",recovery:it.recovery||""}});
+  state.followups=sortFollowups(r.followups||[]).map(f=>({...f}));state.deletedFollowupIds=[];state.followupDraft={};
   state.dirty=false;state.saved=false;render();window.scrollTo({top:0,behavior:"smooth"});toast("已載入紀錄，修改後按更新紀錄")});
+ const fuAt=$("#fuAt"),fuContent=$("#fuContent");
+ if(fuAt)fuAt.oninput=fuAt.onchange=()=>{state.followupDraft.at=fuAt.value};
+ if(fuContent)fuContent.oninput=()=>{state.followupDraft.content=fuContent.value};
+ const addFu=$("#addFollowup");
+ if(addFu)addFu.onclick=()=>{
+  if(!followupsAvailable){toast("後續追蹤尚未啟用");return}
+  const content=(fuContent.value||"").trim();
+  if(!fuAt.value){toast("請填追蹤日期時間");return}
+  if(!content){toast("請填追蹤內容");fuContent.focus();return}
+  if(content.length>2000){toast("追蹤內容太長（上限 2000 字）");return}
+  state.followups=sortFollowups([...state.followups,{id:"pending-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),at:fuAt.value,content,by:(profile&&profile.display_name)||"",created_by:currentUser?currentUser.id:null,pending:true}]);
+  state.followupDraft={};state.dirty=true;state.saved=false;render();toast("已新增追蹤，按更新紀錄儲存")};
+ document.querySelectorAll("[data-fu-del]").forEach(b=>b.onclick=()=>{
+  const f=state.followups.find(x=>x.id===b.dataset.fuDel);
+  if(!f||!canDeleteFollowup(f)){toast("只能刪除自己新增的追蹤");return}
+  state.followups=state.followups.filter(x=>x.id!==f.id);
+  if(!f.pending)state.deletedFollowupIds.push(f.id);
+  state.dirty=true;state.saved=false;render();toast("已刪除追蹤，按更新紀錄儲存")});
+ const copyBtn=$("#copyBtn");if(copyBtn)copyBtn.onclick=copySupervisor;
  $("#cancelBtn").onclick=()=>{const wasEditing=!!state.editingId;resetForm();render();toast(wasEditing?"已取消編輯":"已取消")};
  // 儲存才寫後台；新增 insert、編輯 update 同一 id；照片先上傳私人儲存區，全部成功才寫紀錄
  $("#saveBtn").onclick=async()=>{
@@ -436,6 +539,22 @@ function bind(){
        if(ins.error)throw ins.error;
        savedId=ins.data.id;
      }
+     state.editingId=savedId; // 先綁定 id，追蹤同步失敗重試時更新同一筆、不重複新增
+     // 後續追蹤同步：新增 pending、刪除已移除；失敗則整筆標未儲存，避免 PDF/複製用到未存版
+     if(followupsAvailable&&(state.followups.some(f=>f.pending)||state.deletedFollowupIds.length)){
+       for(const f of state.followups.filter(x=>x.pending)){
+         const insFu=await db.from("wastewater_followups").insert({
+           report_id:savedId,followup_at:new Date(f.at).toISOString(),content:f.content,
+           recorded_by_name:(profile&&profile.display_name)||f.by||""}).select("id,created_by").single();
+         if(insFu.error)throw insFu.error;
+         f.id=insFu.data.id;f.created_by=insFu.data.created_by;delete f.pending;
+       }
+       if(state.deletedFollowupIds.length){
+         const delFu=await db.from("wastewater_followups").delete().in("id",state.deletedFollowupIds);
+         if(delFu.error)throw delFu.error;
+         state.deletedFollowupIds=[];
+       }
+     }
      // 更新成功後，刪掉編輯時移除的舊照片（失敗不影響紀錄）
      const removed=state.editingPhotoPaths.filter(path=>!attachments.some(a=>a.path===path));
      if(removed.length)await db.storage.from("wastewater-photos").remove(removed).catch(()=>{});
@@ -446,7 +565,7 @@ function bind(){
      toast(wasEditing?"已更新紀錄":"已儲存紀錄");
    }catch(e){
      if(uploaded.length)await db.storage.from("wastewater-photos").remove(uploaded).catch(()=>{});
-     toast("儲存失敗，請再試一次");
+     state.dirty=true;state.saved=false;render();toast("儲存失敗，請再試一次");
    }
    finally{const b=$("#saveBtn");if(b)b.disabled=false}};
  $("#pdfBtn").onclick=()=>{if(state.saved)openPdf("single")};
@@ -455,6 +574,10 @@ function bind(){
 }
 function nowLocal(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)}
 $("#pdfClose").onclick=()=>$("#pdfModal").classList.remove("open");
+$("#copyClose").onclick=()=>$("#copyModal").classList.remove("open");
+$("#copyRetry").onclick=async()=>{const ta=$("#copyText");ta.focus();ta.select();
+ try{await navigator.clipboard.writeText(ta.value);$("#copyModal").classList.remove("open");toast("已複製，可貼給主管")}
+ catch(e){try{document.execCommand("copy");$("#copyModal").classList.remove("open");toast("已複製，可貼給主管")}catch(e2){toast("請長按文字手動複製")}}};
 $("#lightboxClose").onclick=()=>$("#lightbox").classList.remove("open");
 $("#lightbox").onclick=e=>{if(e.target.id==="lightbox")$("#lightbox").classList.remove("open")};
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -546,15 +669,19 @@ function buildXlsx(rows,widths,sheetName){
 async function exportExcel(){
  const y=state.month.getFullYear(),m=state.month.getMonth()+1,key=`${y}-${String(m).padStart(2,"0")}`;
  const list=records.filter(r=>r.at.slice(0,7)===key).slice().sort((a,b)=>a.at<b.at?-1:1);
- const rows=[["紀錄時間","紀錄類型","輻防人員","槽體","結果","異常說明","初步措施","原因分析","維修內容","復歸時間","補充說明","照片張數"]];
+ const rows=[["紀錄時間","紀錄類型","輻防人員","槽體","結果","異常說明","初步措施","原因分析","維修內容","復歸時間","復歸狀態","補充說明","照片張數","追蹤條數","最新追蹤時間","最新追蹤內容","最新追蹤記錄人"]];
  list.forEach(r=>{
    const items=Array.isArray(r.items)&&r.items.length?r.items:[{name:"",result:""}];
+   const fus=sortFollowups(r.followups||[]),last=fus.at(-1);
+   const recSt=recoveryStateOf(r.items)==="pending"?"未復歸":recoveryStateOf(r.items)==="done"?"已復歸":"";
+   const safe=v=>{const t=String(v??"");return /^[=+\-@]/.test(t)?"'"+t:t};
    items.forEach(it=>rows.push([r.at.replace("T"," "),r.type,r.who,it.name||"",it.result||"",
-     it.note||"",it.measure||"",it.cause||"",it.repair||"",String(it.recovery||"").replace("T"," "),r.note||"",(r.attachments||[]).length]));
+     safe(it.note||""),safe(it.measure||""),safe(it.cause||""),safe(it.repair||""),String(it.recovery||"").replace("T"," "),recSt,safe(r.note||""),(r.attachments||[]).length,
+     fus.length,last?String(last.at).replace("T"," "):"",last?safe(last.content):"",last?(last.by||""):""]));
  });
  const filename=`廢水槽管理紀錄-${key}.xlsx`;
  const b1=$("#exportExcel"),b2=$("#exportPdf");if(b1)b1.disabled=true;if(b2)b2.disabled=true;
- try{toast(await shareOrDownload(buildXlsx(rows,[17,12,12,12,9,24,24,24,24,17,24,10],"廢水槽紀錄"),filename,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}
+ try{toast(await shareOrDownload(buildXlsx(rows,[17,12,12,12,9,24,24,24,24,17,11,24,10,10,17,30,13],"廢水槽紀錄"),filename,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}
  catch(e){toast("匯出失敗，請再試一次")}
  finally{const e1=$("#exportExcel"),e2=$("#exportPdf");if(e1)e1.disabled=false;if(e2)e2.disabled=false}
 }
@@ -607,7 +734,25 @@ async function loadRecords(){
  if(r.error){records=[];render();toast("紀錄載入失敗，請重新整理再試");return}
  records=(r.data||[]).map(row=>({id:row.id,at:localAt(row.recorded_at),
    bad:row.abnormal_count||0,who:row.rpo||"",type:row.record_type||"異常通報",
-   items:Array.isArray(row.items)?row.items:[],note:row.note||"",attachments:Array.isArray(row.attachments)?row.attachments:[],created_by:row.created_by}));
+   items:Array.isArray(row.items)?row.items:[],note:row.note||"",attachments:Array.isArray(row.attachments)?row.attachments:[],created_by:row.created_by,followups:[]}));
+ // 後續追蹤（表未建/SQL 未跑時停用追蹤功能，不影響其他紀錄）
+ try{
+   const fr=await db.from("wastewater_followups").select("id,report_id,followup_at,content,recorded_by_name,created_by")
+     .order("followup_at",{ascending:true}).limit(5000);
+   if(my!==authSeq||!currentUser||currentUser.id!==uid||!profile)return;
+   if(fr.error){followupsAvailable=false}
+   else{
+     followupsAvailable=true;
+     const byReport={};
+     (fr.data||[]).forEach(f=>{(byReport[f.report_id]=byReport[f.report_id]||[]).push(
+       {id:f.id,at:localAt(f.followup_at),content:f.content||"",by:f.recorded_by_name||"",created_by:f.created_by})});
+     records.forEach(rec=>{rec.followups=sortFollowups(byReport[rec.id]||[])});
+     if(state.editingId&&!state.dirty){
+       const cur=records.find(rec=>rec.id===state.editingId);
+       if(cur)state.followups=cur.followups.map(f=>({...f}));
+     }
+   }
+ }catch(e){followupsAvailable=false}
  render();
 }
 async function guard(){
