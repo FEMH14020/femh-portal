@@ -301,9 +301,9 @@ input{padding:9px 10px;border-radius:10px}
 .level-row:last-child{border-bottom:0}
 .level-row b{flex:none;width:64px;font-weight:600;color:#C2410C}
 .level-row span{color:#6b5138;line-height:1.55}
-/* 電腦版排版收斂（2026-12-31）：內容置中限寬、卡片比例與間距一致，手機平板不動 */
+/* 電腦版寬度比照影像品質管理 qc.html（量測：wrap 880px、左右 padding 16px、卡片 848px） */
 @media(min-width:1025px){
-  .wrap{max-width:720px;padding:24px 0 96px}
+  .wrap{max-width:880px;padding:24px 16px 96px}
   .topbar{margin-bottom:8px;padding:10px 2px 0}
   .nav{margin:0 0 16px;gap:8px}
   .nav button{padding:10px 4px;font-size:14px}
