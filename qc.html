@@ -1743,7 +1743,7 @@
         ctx.fillStyle = "#2b2118"; ctx.font = "400 11px "+FONT;
         ctx.textAlign = "left";
         var reviewerText = "覆核人員："+(reviewer||"");
-        ctx.fillText(reviewerText, M, PH-M+14);
+        ctx.fillText(reviewerText, M, PH-M-12);
       }
       return new Promise(function(resolve){
         canvas.toBlob(function(blob){
